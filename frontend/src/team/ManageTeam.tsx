@@ -24,7 +24,7 @@ export function ManageTeam({
   const names = roster.departments
   const registers = roster.workers.map((w) => w.register)
   const [tab, setTab] = useState('Departments & teams')
-  const [problem, error] = useState('')
+  const [problem, setError] = useState('')
   const [batch, preview] = useState<Roster | null>(null)
   const [loading, setLoading] = useState(false)
   const [lastDepartment, setLastDepartment] = useState(current)
@@ -37,7 +37,9 @@ export function ManageTeam({
       else return apply(parsed)
     } catch (e) {
       const message = (e as Error).message
-      error(tab === 'Import Excel' ? message : message.replace(/^Row 2 · /, ''))
+      setError(
+        tab === 'Import Excel' ? message : message.replace(/^Row 2 · /, ''),
+      )
     }
   }
   return (
@@ -51,7 +53,7 @@ export function ManageTeam({
               aria-pressed={t === tab}
               onClick={() => {
                 setTab(t)
-                error('')
+                setError('')
                 preview(null)
               }}
             >
@@ -89,14 +91,16 @@ export function ManageTeam({
                   const file = e.target.files?.[0]
                   if (!file) return
                   preview(null)
-                  error('')
+                  setError('')
                   setLoading(true)
                   try {
                     const { readSheet } =
                       await import('read-excel-file/browser')
                     check(await readSheet(file, 1))
                   } catch {
-                    error('We couldn’t open this file. Try another .xlsx file.')
+                    setError(
+                      'We couldn’t open this file. Try another .xlsx file.',
+                    )
                   } finally {
                     setLoading(false)
                   }
@@ -162,18 +166,18 @@ export function ManageTeam({
                     (n) => n.toUpperCase() === department.toUpperCase(),
                   )
                 )
-                  return error('This department already exists.')
-                if (!team) return error('Enter a team name.')
+                  return setError('This department already exists.')
+                if (!team) return setError('Enter a team name.')
                 if (
                   form.has('newTeam') &&
                   findTeam(roster.teams, department, team)
                 )
-                  return error('This team already exists.')
+                  return setError('This team already exists.')
                 if (tab === 'Worker' && (!surname || !givenName || !id))
-                  return error(
+                  return setError(
                     'Enter a surname, given name and register number.',
                   )
-                error('')
+                setError('')
                 if (check([headers, values]) && directory) {
                   setLastDepartment(department)
                   requestAnimationFrame(() => {

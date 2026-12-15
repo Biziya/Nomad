@@ -1,16 +1,7 @@
 import { useStored } from './shared/useStored'
 import { loadBrowserStore, type openStore } from './shared/storage'
 import { Review } from './components/Review'
-import {
-  ArrowRightLeft,
-  Trash2,
-  UserRoundPen,
-  PencilLine,
-  Redo2,
-  Undo2,
-  X,
-  Check,
-} from 'lucide-react'
+import { ArrowRightLeft, Redo2, Undo2, X, Check } from 'lucide-react'
 import { useMemo, useState, useRef, useEffect } from 'react'
 import { Sidebar, Header } from './components/Layout'
 import { SettingsPage, AddCodeDialog } from './settings/SettingsPage'
@@ -26,7 +17,7 @@ import { useWorkerDrag } from './team/useWorkerDrag'
 import { useRange } from './schedule/useRange'
 import { validateSchedule } from './schedule/rules'
 import { ManageTeam } from './team/ManageTeam'
-import { RosterEditor, type EditTarget } from './team/RosterEditor'
+import { RosterDialog, type EditTarget } from './team/RosterEditor'
 import {
   moveWorker,
   displayName,
@@ -72,7 +63,9 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
   })
   const guest = role === 'Guest'
   const manager = role === 'Manager'
-  const [settingsPage, setSettings] = useState(location.hash === '#settings')
+  const [settingsPage, setSettingsPage] = useState(
+    location.hash === '#settings',
+  )
   const settings = !guest && settingsPage
   useEffect(() => {
     const navigate = () => {
@@ -80,7 +73,7 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
       if (guest && location.hash === '#settings') {
         history.replaceState(null, '', '#schedule')
       }
-      setSettings(location.hash === '#settings')
+      setSettingsPage(location.hash === '#settings')
     }
     navigate()
     window.addEventListener('hashchange', navigate)
@@ -89,36 +82,45 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
   const [collapsed, toggle] = useState(false)
 
   const [help, showHelp] = useState(false)
-  const [manage, showTeam] = useState(false)
+  const [managingTeam, setManagingTeam] = useState(false)
   const [directoryRevision, refreshDirectory] = useState(0)
   const [validationError, setValidationError] = useState('')
 
-  const [saved, storeTeam] = useStored(store, 'nomad.team')
-  const roster = useMemo(() => loadRoster(saved, sampleRoster), [saved])
+  const [savedRoster, saveRoster] = useStored(store, 'nomad.team')
+  const roster = useMemo(
+    () => loadRoster(savedRoster, sampleRoster),
+    [savedRoster],
+  )
   const editHistory = useHistory(role)
-  const [transfer, askMove] = useState<{ worker: Worker; unit: Unit } | null>(
-    null,
-  )
+  const [transfer, setPendingTransfer] = useState<{
+    worker: Worker
+    unit: Unit
+  } | null>(null)
   const drag = useWorkerDrag(manager, (worker, unit) =>
-    askMove({ worker, unit }),
+    setPendingTransfer({ worker, unit }),
   )
-  const [target, edit] = useState<EditTarget | null>(null)
+  const [target, setEditTarget] = useState<EditTarget | null>(null)
   function updateRoster(next: Roster, label = 'team changes') {
-    if (!editHistory.commit<Roster>(label, roster, next, storeTeam, true))
+    if (!editHistory.commit<Roster>(label, roster, next, saveRoster, true))
       return false
     grid.reset()
     setSearchQuery('')
     setSelectedDepartments(null)
-    edit(null)
+    setEditTarget(null)
     return true
   }
-  const [adding, add] = useState(false)
-  const [extra, saveCodes] = useStored(store, 'nomad.codes')
-  const [changes, save] = useStored(store, 'nomad.schedule.2026')
+  const [addingCode, setAddingCode] = useState(false)
+  const [customCodes, saveCodes] = useStored(store, 'nomad.codes')
+  const [scheduleChanges, saveSchedule] = useStored(
+    store,
+    'nomad.schedule.2026',
+  )
   const [query, setSearchQuery] = useState('')
-  const [selection, setSelectedDepartments] = useState<string[] | null>(null)
-  const names = roster.departments
-  const selected = selection ?? names
+  const [departmentFilter, setSelectedDepartments] = useState<string[] | null>(
+    null,
+  )
+  const departmentNames = roster.departments
+  const selected = departmentFilter ?? departmentNames
   const frame = useRef<HTMLDivElement>(null)
   function jumpToToday() {
     const container = frame.current
@@ -138,7 +140,7 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
   useEffect(() => {
     if (!settings && month === today.getMonth()) jumpToToday()
   }, [month, settings])
-  const entries = useMemo(() => [...codes, ...extra], [extra])
+  const entries = useMemo(() => [...codes, ...customCodes], [customCodes])
   const lookup = useMemo(
     () => Object.fromEntries(entries.map((c) => [c.code, c])),
     [entries],
@@ -153,13 +155,18 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
     rows,
     days[0].index,
     days.length,
-    changes,
+    scheduleChanges,
     (next, affected) => {
       if (guest) return false
       try {
-        const checked = validateSchedule(affected, changes, next, year)
+        const checked = validateSchedule(affected, scheduleChanges, next, year)
         setValidationError('')
-        return editHistory.commit('schedule edit', changes, checked, save)
+        return editHistory.commit(
+          'schedule edit',
+          scheduleChanges,
+          checked,
+          saveSchedule,
+        )
       } catch (e) {
         setValidationError((e as Error).message)
         return false
@@ -173,7 +180,7 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
       transfer ||
       drag.worker ||
       grid.editing ||
-      adding ||
+      addingCode ||
       help ||
       validationError
     )
@@ -185,7 +192,7 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
       setSearchQuery('')
       setSelectedDepartments(null)
       grid.reset()
-    } else if (manage) showTeam(false)
+    } else if (managingTeam) setManagingTeam(false)
   }
   useEffect(() => {
     function shortcuts(e: KeyboardEvent) {
@@ -271,7 +278,7 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
           }}
         />
         {settings ? (
-          <SettingsPage entries={entries} add={add} />
+          <SettingsPage entries={entries} add={setAddingCode} />
         ) : (
           <>
             <ScheduleToolbar
@@ -280,10 +287,10 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
               reset={grid.reset}
               jumpToToday={jumpToToday}
               manager={manager}
-              showTeam={showTeam}
+              showTeam={setManagingTeam}
               query={query}
               search={setSearchQuery}
-              names={names}
+              names={departmentNames}
               selected={selected}
               filter={setSelectedDepartments}
             />
@@ -296,8 +303,8 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
               guest={guest}
               drag={drag}
               grid={grid}
-              edit={edit}
-              changes={changes}
+              edit={setEditTarget}
+              changes={scheduleChanges}
               lookup={lookup}
               selected={selected}
             />
@@ -339,7 +346,7 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
           </span>
         </footer>
       </main>
-      {manager && drag.worker && !manage && (
+      {manager && drag.worker && !managingTeam && (
         <aside className="drop-list">
           <strong>Move {displayName(drag.worker)} to</strong>
           {roster.teams.map((unit) => (
@@ -353,7 +360,7 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
         <Modal
           icon={ArrowRightLeft}
           title={'Move ' + displayName(transfer.worker) + '?'}
-          close={() => askMove(null)}
+          close={() => setPendingTransfer(null)}
         >
           <Review
             changes={[
@@ -369,7 +376,7 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
             ]}
             note="Their shifts stay the same."
             action="Move worker"
-            onCancel={() => askMove(null)}
+            onCancel={() => setPendingTransfer(null)}
             onAccept={() => {
               if (
                 updateRoster(
@@ -377,7 +384,7 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
                   'worker move',
                 )
               )
-                askMove(null)
+                setPendingTransfer(null)
             }}
           />
         </Modal>
@@ -393,20 +400,20 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
           </button>
         </Modal>
       )}
-      {manager && manage && (
-        <Modal title="Manage team" close={() => showTeam(false)}>
+      {manager && managingTeam && (
+        <Modal title="Manage team" close={() => setManagingTeam(false)}>
           <ManageTeam
             key={directoryRevision}
             controls={controls}
             drag={drag}
             roster={roster}
-            edit={edit}
+            edit={setEditTarget}
             current={selected.length === 1 ? selected[0] : ''}
             apply={(batch) => {
               if (updateRoster(mergeRoster(roster, batch))) {
                 if (batch.workers.length === 1)
                   setSelectedDepartments([batch.workers[0].department])
-                if (batch.workers.length) showTeam(false)
+                if (batch.workers.length) setManagingTeam(false)
                 return true
               }
               return false
@@ -415,32 +422,12 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
         </Modal>
       )}
       {manager && target && (
-        <Modal
-          icon={
-            target.kind === 'delete'
-              ? Trash2
-              : target.kind === 'worker'
-                ? UserRoundPen
-                : PencilLine
-          }
-          title={
-            target.kind === 'delete'
-              ? target.team
-                ? 'Delete team?'
-                : 'Delete department?'
-              : target.kind === 'worker'
-                ? 'Edit ' + displayName(target.worker)
-                : 'Rename ' + target.kind
-          }
-          close={() => edit(null)}
-        >
-          <RosterEditor
-            roster={roster}
-            target={target}
-            apply={updateRoster}
-            close={() => edit(null)}
-          />
-        </Modal>
+        <RosterDialog
+          roster={roster}
+          target={target}
+          apply={updateRoster}
+          close={() => setEditTarget(null)}
+        />
       )}
       {help && (
         <HelpDialog guest={guest} manager={manager} showHelp={showHelp} />
@@ -464,15 +451,15 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
           </button>
         </Modal>
       )}
-      {!guest && adding && (
+      {!guest && addingCode && (
         <AddCodeDialog
           lookup={lookup}
-          add={add}
+          add={setAddingCode}
           onSave={(item) =>
             editHistory.commit<Entry[]>(
               'code addition',
-              extra,
-              [...extra, item],
+              customCodes,
+              [...customCodes, item],
               saveCodes,
             )
           }
