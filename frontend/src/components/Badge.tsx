@@ -11,7 +11,10 @@ export function codeStyle(color?: string) {
 }
 export function Badge({ item }: { item: Entry }) {
   return (
-    <b className="badge" style={codeStyle(item.color)}>
+    <b
+      className="badge inline-grid h-[23px] place-items-center rounded-[5px] px-[4px] text-[11px] font-[650] text-[#243543]"
+      style={codeStyle(item.color)}
+    >
       {item.code}
     </b>
   )

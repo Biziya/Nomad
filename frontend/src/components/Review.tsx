@@ -24,11 +24,17 @@ export function Review({
 }) {
   return (
     <div className="review-action">
-      <dl aria-live="polite">
+      <dl
+        className="m-0 rounded-[10px] border border-solid border-line bg-[#f8fafb] text-[13px]"
+        aria-live="polite"
+      >
         {changes.map(({ label, before, after }) => (
-          <div key={label}>
+          <div
+            className="grid grid-cols-[minmax(70px,25%)_1fr] items-baseline gap-[10px] px-[14px] py-[12px] leading-normal"
+            key={label}
+          >
             <dt>{label}</dt>
-            <dd>
+            <dd className="flex min-w-0 flex-wrap items-center gap-[6px] text-left">
               {before !== undefined && (
                 <>
                   <span>{before || 'None'}</span>
@@ -40,9 +46,13 @@ export function Review({
           </div>
         ))}
       </dl>
-      {note && <p>{note}</p>}
+      {note && (
+        <p className="m-0 mt-[12px] text-[13px] leading-normal text-muted">
+          {note}
+        </p>
+      )}
       {children}
-      <div className="review-buttons">
+      <div className="review-buttons mt-[22px] flex flex-wrap justify-end gap-[9px]">
         <button
           autoFocus={cancel === 'Back'}
           className="control"

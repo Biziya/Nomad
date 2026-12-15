@@ -21,7 +21,7 @@ export function useRange(
   offset: number,
   width: number,
   changes: Changes,
-  save: (next: Changes, affected: Employee[]) => boolean,
+  save: (next: Changes, affected: Employee[], message?: string) => boolean,
 ) {
   const [range, select] = useState<Range | null>(null)
   const [target, preview] = useState<Range | null>(null)
@@ -44,14 +44,22 @@ export function useRange(
   function value(p: Point) {
     return changes[key(p)] ?? rows[p.row].days[offset + p.col]
   }
-  function commit(next: Changes, ...ranges: Range[]) {
-    if (!save(next, affectedRows(rows, ...ranges))) return false
+  function commit(
+    next: Changes,
+    message: string | undefined,
+    ...ranges: Range[]
+  ) {
+    if (!save(next, affectedRows(rows, ...ranges), message)) return false
     edit(false)
     return true
   }
   function assign(code: string) {
     if (!range) return
-    commit(applyRange(rows, offset, changes, range, code), range)
+    commit(
+      applyRange(rows, offset, changes, range, code),
+      count > 1 ? count + ' cells updated.' : undefined,
+      range,
+    )
   }
   function begin(e: PointerEvent<HTMLTableElement>, p: Point) {
     if (e.button !== 0 || !e.isPrimary) return
@@ -106,7 +114,11 @@ export function useRange(
       dy,
       copy,
     })
-    if (commit(next, action.source, dest)) select(dest)
+    const message =
+      count +
+      (count === 1 ? ' cell ' : ' cells ') +
+      (copy ? 'copied.' : 'moved.')
+    if (commit(next, message, action.source, dest)) select(dest)
   }
 
   // Delegate events so unchanged rows always use the latest selection and edits.
