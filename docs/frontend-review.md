@@ -43,3 +43,54 @@ Keep nomad.team (including legacy rosters), nomad.codes, nomad.schedule.2026 and
 the session-only nomad.previewRole. The app handles 365 days in 2026. Other years
 require a separate migration decision. Keep all roles, confirmations, bilingual codes,
 Excel aliases, visual layout and existing exceptions. Never publish local schedules or environment files.
+
+## Follow-up on the merged work
+
+The priorities above describe the original MVP. By 1f6ce20, browser snapshot checks,
+history and range tests, component extraction, CSS cleanup, lazy Excel loading,
+affected-worker validation, row windowing and the local check script had landed.
+The following work builds on that revision. Effort and risk refer to implementing each fix.
+
+| Priority | Finding and impact | Change and benefit | Effort / risk |
+| --- | --- | --- | --- |
+| Critical | `storage.ts` in `validTeam` accepted a current worker without the teams array. Legacy loading could then replace a stable ID with an edited register. Duplicate IDs share shifts and missing team links hide workers. | Reject incomplete current records and broken links before opening the workspace. Leave stored bytes intact and keep valid legacy loading. | S / Med |
+| High | `RosterEditor.tsx` repeated the team lookup after `updateWorker`. Tests covered the individual worker but skipped the final roster change. | Stage the worker and any new team together in `team.ts`. Confirm once, with the original roster unchanged until acceptance. | S / Low |
+| Medium | `useRowWindow.ts` expanded every row permanently on the first Tab, even from search. | Keep both ends, the focused row and its neighbors available in `ScheduleTable.tsx`. Preserve full rendering for find and print. | M / Med |
+
+### Reproducing the keyboard measurement
+
+Use an isolated copy of tracked frontend files without local shifts or environment
+files. Set each of the four demo counts in `data.ts` to 125 in that copy only.
+Build and preview December 2026 in Developer mode on a fresh local origin.
+In headless Chromium, reload before each of five trials, wait two animation
+frames, dispatch a bubbling Tab keydown on the employee search input and
+time through two more animation frames with `performance.now()`.
+
+| 500 workers, 31 days | Before | After |
+| --- | ---: | ---: |
+| Median keydown to second frame | 369 ms | 33 ms |
+| Mounted day buttons before and after Tab | 899 → 15,500 | 930 → 930 |
+
+This isolates the key handler. Separate native Tab and Shift+Tab checks crossed
+the first and last row boundaries and Manager name controls. Enter opened the
+picker and a beforeprint event restored 15,500 cells. Guest editing was disabled.
+A Manager register edit waited for confirmation, then survived undo, redo and
+reload. No console errors appeared. These timings do not remeasure the other
+operations in the baseline table.
+
+### Local verification in priority order
+
+1. Run `npm run check` in frontend and `dotnet build ../backend`.
+   On a disposable origin only, verify a valid legacy roster loads and a damaged
+   current roster shows the read error without changing any saved key.
+2. As Manager, edit a register and change departments into a new team. Cancel,
+   then repeat and confirm. Verify shifts stay with the worker through undo,
+   redo and reload. Import the fixture twice and check duplicate rejection.
+3. With 500 workers, scroll to the middle, Tab from the toolbar and reverse
+   from the footer. Cross rows in both directions, open and dismiss the picker,
+   Shift-click a range, move it and Ctrl-drag an overlapping copy. Check sticky
+   headers and columns at desktop and phone widths. Check Ctrl+F and print.
+
+Keep the sample order fixed while IDs depend on position. Existing unmatched
+travel starts retain their tested exception. The schedule key and calendar
+remain limited to 2026. Changing those contracts requires a separate decision.
