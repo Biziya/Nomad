@@ -189,3 +189,39 @@ test('save failures report quota and stale writes without reporting success', ()
   assert.equal(persist(failed, codes, [], report), false)
   assert.match(errors.pop(), /full/)
 })
+
+test('refresh compares against the latest local save and accepts a complete external snapshot', () => {
+  const db = fake()
+  const current = openStore(db)
+  current.save(schedule, { 'worker-1': 'AL' })
+  assert.equal(current.refresh(), null)
+  const external = openStore(db)
+  external.save(codes, [
+    { code: 'NEW', en: 'Example', mn: 'Example', color: '#00886c' },
+  ])
+  external.save(schedule, { 'worker-1': 'NEW' })
+  const next = current.refresh()
+  assert.equal(next.initial[schedule]['worker-1'], 'NEW')
+  assert.equal(next.initial[codes][0].code, 'NEW')
+  assert.throws(() => current.save(schedule, {}))
+  next.save(schedule, { 'worker-1': 'S' })
+  assert.equal(next.refresh(), null)
+})
+
+test('invalid or inaccessible refresh leaves the previous snapshot and stored bytes alone', () => {
+  const db = fake()
+  const current = openStore(db)
+  const before = { 'worker-1': 'S' }
+  current.save(schedule, before)
+  db.setItem(team, '{')
+  assert.throws(() => current.refresh(), /invalid/i)
+  assert.equal(db.getItem(team), '{')
+  assert.deepEqual(JSON.parse(db.getItem(schedule)), before)
+  assert.throws(() => current.save(schedule, {}))
+  db.setItem(team, null)
+  assert.equal(current.refresh(), null)
+  db.getItem = () => {
+    throw Error('blocked')
+  }
+  assert.throws(() => current.refresh(), /blocked/)
+})

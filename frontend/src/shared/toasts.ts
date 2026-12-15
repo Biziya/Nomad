@@ -9,7 +9,7 @@ export function enqueue(items: Notice[], next: Notice) {
   queue.push(next)
   if (queue.length > 3) {
     const index = queue.findIndex((item) => item.type !== 'error')
-    queue.splice(Math.max(0, index), 1)
+    if (index !== -1) queue.splice(index, 1)
   }
   return queue
 }
