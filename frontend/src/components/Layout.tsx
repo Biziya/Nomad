@@ -1,9 +1,11 @@
+import { useState, useEffect } from 'react'
 import {
   CalendarDays,
   Settings,
   ChevronsLeft,
   ChevronsRight,
   CircleHelp,
+  RefreshCw,
 } from 'lucide-react'
 export function Sidebar({
   collapsed,
@@ -62,9 +64,11 @@ export function Sidebar({
 export function Header({
   role,
   setRole,
+  refresh,
   showHelp,
   settings,
 }: {
+  refresh: () => void
   role: string
   setRole: (r: string) => void
   showHelp: (v: boolean) => void
@@ -76,6 +80,7 @@ export function Header({
         {settings ? 'Settings' : 'Employee schedule'}
       </h1>
       <div className="actions">
+        <RefreshButton refresh={refresh} />
         <button
           aria-label="Help"
           className="size-[38px] rounded-full text-[#536170] hover:bg-[#edf1f4] max-[691px]:size-[32px]"
@@ -118,5 +123,35 @@ export function Header({
         <small className="text-muted">Preview · Saved in this browser</small>
       </div>
     </header>
+  )
+}
+
+function RefreshButton({ refresh }: { refresh: () => void }) {
+  const [spinning, setSpinning] = useState(false)
+  useEffect(() => {
+    if (!spinning) return
+    const timer = window.setTimeout(() => setSpinning(false), 600)
+    return () => window.clearTimeout(timer)
+  }, [spinning])
+  return (
+    <button
+      type="button"
+      title="Refresh data"
+      aria-label="Refresh data"
+      disabled={spinning}
+      className="size-[38px] rounded-full text-[#536170] hover:bg-[#dcf3eb] hover:text-primary disabled:opacity-100 max-[691px]:size-[32px]"
+      onClick={() => {
+        setSpinning(true)
+        refresh()
+      }}
+    >
+      <RefreshCw
+        className={
+          spinning
+            ? 'size-[21px] motion-safe:animate-[spin_600ms_linear_1]'
+            : 'size-[21px]'
+        }
+      />
+    </button>
   )
 }

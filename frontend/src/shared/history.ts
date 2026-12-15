@@ -13,6 +13,13 @@ export function createHistory() {
   const past: Step[] = []
   const future: Step[] = []
   return {
+    get hasEntries() {
+      return past.length + future.length > 0
+    },
+    clear() {
+      past.length = 0
+      future.length = 0
+    },
     get undo() {
       return past.at(-1)
     },

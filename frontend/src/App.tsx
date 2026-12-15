@@ -1,7 +1,7 @@
 import { Toasts } from './components/Toast'
 import { useToast } from './shared/useToast'
 import { useStored } from './shared/useStored'
-import { loadBrowserStore, type openStore } from './shared/storage'
+import { loadBrowserStore, type BrowserStore } from './shared/storage'
 import { Review } from './components/Review'
 import { ArrowRightLeft, Redo2, Undo2, X, Check } from 'lucide-react'
 import { useMemo, useState, useRef, useEffect } from 'react'
@@ -55,7 +55,7 @@ export default function App() {
     )
   return <Workspace store={store} />
 }
-function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
+function Workspace({ store }: { store: BrowserStore }) {
   const { notify, items, dismiss } = useToast()
   const [role, setRole] = useState(() => {
     try {
@@ -87,7 +87,8 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
   const [help, showHelp] = useState(false)
   const [managingTeam, setManagingTeam] = useState(false)
   const [directoryRevision, refreshDirectory] = useState(0)
-  const { records, save } = useStored(store, notify)
+  const [confirmRefresh, setConfirmRefresh] = useState(false)
+  const { records, save, refresh } = useStored(store, notify)
   const savedRoster = records['nomad.team']
   const customCodes = records['nomad.codes']
   const scheduleChanges = records['nomad.schedule.2026']
@@ -176,9 +177,23 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
       }
     },
   )
+  function refreshData(confirmed = false) {
+    // Read again on confirmation in case another tab saved while the prompt was open.
+    const result = refresh(!confirmed && editHistory.hasEntries)
+    setConfirmRefresh(result === 'confirm')
+    if (typeof result === 'string') return
+    editHistory.clear()
+    grid.reset()
+    const names = loadRoster(result['nomad.team'], sampleRoster).departments
+    setSelectedDepartments(
+      (current) => current?.filter((name) => names.includes(name)) ?? null,
+    )
+  }
+
   function applyHistory(forward: boolean) {
     if (
       guest ||
+      confirmRefresh ||
       target ||
       transfer ||
       drag.worker ||
@@ -277,6 +292,7 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
       />
       <main className="flex min-h-0 flex-col px-[26px] max-[981px]:px-[14px] max-[691px]:flex-1">
         <Header
+          refresh={() => refreshData()}
           role={role}
           settings={settings}
           showHelp={showHelp}
@@ -360,6 +376,30 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
           </span>
         </footer>
       </main>
+      {confirmRefresh && (
+        <Modal title="Refresh data?" close={() => setConfirmRefresh(false)}>
+          <p>
+            Another tab changed the saved data. Refreshing will clear undo and
+            redo history for this tab.
+          </p>
+          <div className="line">
+            <button
+              type="button"
+              className="control"
+              onClick={() => setConfirmRefresh(false)}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="primary"
+              onClick={() => refreshData(true)}
+            >
+              Refresh
+            </button>
+          </div>
+        </Modal>
+      )}
       {manager && drag.worker && !managingTeam && (
         <aside className="drop-list fixed right-[20px] top-[90px] z-9 max-h-[70vh] w-[min(300px,90vw)] flex-col items-stretch justify-start gap-[6px] rounded-[12px] border border-solid border-line bg-surface p-[14px] text-[13px] wrap-anywhere shadow-[0_6px_26px_#102e4930]">
           <strong>Move {displayName(drag.worker)} to</strong>

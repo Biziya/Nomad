@@ -1,8 +1,14 @@
 import { useState } from 'react'
-import { persist, type openStore, type Records } from './storage'
+import {
+  persist,
+  type BrowserStore,
+  InvalidData,
+  type Records,
+} from './storage'
 import type { Notify } from './toasts'
 
-export function useStored(store: ReturnType<typeof openStore>, notify: Notify) {
+export function useStored(initial: BrowserStore, notify: Notify) {
+  const [store, setStore] = useState(initial)
   const [records, setRecords] = useState(store.initial)
 
   function save<K extends keyof Records>(key: K) {
@@ -13,5 +19,27 @@ export function useStored(store: ReturnType<typeof openStore>, notify: Notify) {
       return true
     }
   }
-  return { records, save }
+  function refresh(confirmRequired: boolean) {
+    try {
+      const next = store.refresh()
+      if (!next) {
+        notify('info', 'Already up to date.')
+        return 'unchanged'
+      }
+      if (confirmRequired) return 'confirm'
+      setStore(next)
+      setRecords(next.initial)
+      notify('success', 'Data refreshed.')
+      return next.initial
+    } catch (error) {
+      notify(
+        'error',
+        error instanceof InvalidData
+          ? 'Saved data is invalid. Your current data was preserved.'
+          : 'Couldn’t refresh data. Check browser storage and try again.',
+      )
+      return 'failed'
+    }
+  }
+  return { records, save, refresh }
 }
