@@ -3,6 +3,8 @@
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities) source('./');
 
+@source not './shifts.json';
+
 @theme {
   --spacing: 4px;
   --color-primary: #00785f;
@@ -47,7 +49,7 @@
   }
   button,
   a {
-    @apply flex items-center justify-center gap-[8px] border-0 cursor-pointer;
+    @apply flex items-center justify-center gap-2 border-0 cursor-pointer;
     background: none;
     text-decoration: none;
   }
@@ -65,12 +67,12 @@
 @layer components {
   /* Layout and navigation */
   aside {
-    @apply flex flex-col bg-canvas overflow-auto gap-[20px];
+    @apply flex flex-col bg-canvas overflow-auto gap-5;
     padding: 0 14px 18px;
     border-right: 1px solid var(--color-line);
   }
   .brand {
-    @apply h-[76px] flex-none justify-start rounded-[9px] flex items-center gap-[9px] text-[23px];
+    @apply h-19 flex-none justify-start rounded-[9px] flex items-center gap-[9px] text-[23px];
     padding-left: 9px;
     font-weight: 750;
     letter-spacing: -0.9px;
@@ -79,7 +81,7 @@
     @apply w-[33px] h-[33px];
   }
   nav a {
-    @apply gap-[12px] rounded-[8px] mb-[5px];
+    @apply gap-3 rounded-[8px] mb-[5px];
     justify-content: start;
     padding: 12px 14px;
     color: #536170;
@@ -150,7 +152,7 @@
     @apply flex items-center gap-[6px];
   }
   footer button {
-    @apply text-primary p-[6px] gap-[4px] rounded-[5px];
+    @apply text-primary p-[6px] gap-1 rounded-[5px];
     font-weight: 630;
   }
   footer button:hover {
@@ -198,7 +200,7 @@
     outline: 2px solid var(--color-primary);
   }
   .control svg {
-    @apply w-[16px];
+    @apply w-4;
     color: #617080;
   }
   .control input {
@@ -256,7 +258,7 @@
     font-variant-numeric: tabular-nums;
   }
   .schedule thead th {
-    @apply h-[24px] text-[11px];
+    @apply h-6 text-[11px];
     min-width: 21px;
   }
   .schedule thead tr:last-child th {
@@ -449,10 +451,10 @@
   }
   form,
   form label {
-    @apply grid gap-[8px] text-[13px];
+    @apply grid gap-2 text-[13px];
   }
   form {
-    @apply gap-[16px];
+    @apply gap-4;
   }
   form label:has(:required) > span::after,
   .file-label:has(+ :required)::after {
@@ -519,7 +521,7 @@
       @apply block;
     }
     .brand {
-      @apply gap-[4px];
+      @apply gap-1;
     }
     .brand svg {
       @apply w-[25px];
@@ -563,7 +565,7 @@
   }
   #account dl,
   .guide dl div {
-    @apply grid gap-[12px] text-[13px];
+    @apply grid gap-3 text-[13px];
     grid-template-columns: auto 1fr;
   }
   dt {
@@ -591,10 +593,10 @@
   }
   .tabs,
   .hex {
-    @apply flex gap-[8px] mb-[12px];
+    @apply flex gap-2 mb-3;
   }
   .tabs button {
-    @apply text-[13px] p-[8px] rounded-[6px];
+    @apply text-[13px] p-2 rounded-[6px];
   }
   .tabs button[aria-pressed='true'] {
     @apply text-primary;
@@ -636,7 +638,7 @@
     background: #eaf6f2;
   }
   .bulk button {
-    @apply flex-1 p-[8px] text-primary font-semibold rounded-[5px];
+    @apply flex-1 p-2 text-primary font-semibold rounded-[5px];
   }
 
   @media (max-width: 690px) {
@@ -672,7 +674,7 @@
     @apply whitespace-nowrap overflow-hidden text-ellipsis;
   }
   .rename svg {
-    @apply w-[12px] h-[12px] text-primary;
+    @apply w-3 h-3 text-primary;
   }
   dialog:has(.directory),
   dialog:has(.tabs) {
@@ -714,7 +716,7 @@
     background: #eef4f7;
   }
   .directory-row svg {
-    @apply w-[16px] h-[16px];
+    @apply w-4 h-4;
   }
 
   .directory small {
@@ -750,7 +752,7 @@
     background: #eff8f5;
   }
   .history-controls svg {
-    @apply w-[16px] h-[16px];
+    @apply w-4 h-4;
   }
   .organization p {
     margin: 0 0 14px;
@@ -769,7 +771,7 @@
     padding-left: 6px;
   }
   .directory-row.unit:before {
-    @apply text-[18px] w-[12px] text-center text-primary;
+    @apply text-[18px] w-3 text-center text-primary;
     content: '›';
   }
   .unit-details[open] .directory-row.unit:before {
@@ -808,7 +810,7 @@
     width: min(460px, 94vw);
   }
   .review-icon {
-    @apply grid w-[36px] h-[36px] flex-none rounded-[11px] text-primary;
+    @apply grid w-9 h-9 flex-none rounded-[11px] text-primary;
     place-items: center;
     background: #def4ec;
   }

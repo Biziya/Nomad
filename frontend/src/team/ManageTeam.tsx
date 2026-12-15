@@ -115,7 +115,9 @@ export function ManageTeam({
                       await import('read-excel-file/browser')
                     check(await readSheet(file, 1))
                   } catch {
-                    notify('warning','We couldn’t open this file. Try another .xlsx file.',
+                    notify(
+                      'warning',
+                      'We couldn’t open this file. Try another .xlsx file.',
                     )
                   } finally {
                     setLoading(false)
