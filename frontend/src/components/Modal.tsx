@@ -1,4 +1,4 @@
-import { useRef, useEffect, type ReactNode } from 'react'
+import { useRef, useLayoutEffect, type ReactNode } from 'react'
 import { X, Trash2, type LucideIcon } from 'lucide-react'
 export function Modal({
   icon: Icon,
@@ -12,7 +12,7 @@ export function Modal({
   children: ReactNode
 }) {
   const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => ref.current?.showModal(), [])
+  useLayoutEffect(() => ref.current?.showModal(), [])
   return (
     <dialog
       aria-label={title}
