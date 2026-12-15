@@ -1,0 +1,92 @@
+import { Modal } from './Modal'
+export function HelpDialog({
+  guest,
+  manager,
+  showHelp,
+}: {
+  guest: boolean
+  manager: boolean
+  showHelp: (v: boolean) => void
+}) {
+  return (
+    <Modal title="Help & shortcuts" close={() => showHelp(false)}>
+      <div className="guide">
+        <b>{guest ? 'Find a shift' : 'Change a shift'}</b>
+        {guest ? (
+          <p>
+            Search by name, register number or phone. Hover over a code to see
+            what it means.
+          </p>
+        ) : (
+          <>
+            <p>
+              Click a day twice to pick a code. For several days, drag across
+              the cells and choose <strong>Assign code</strong>.
+            </p>
+            <dl>
+              {[
+                ['Extend selection', 'Shift + click'],
+                ['Move shifts', 'Drag selected cells'],
+                ['Copy shifts', 'Ctrl + drag'],
+                ['Clear shifts', 'Delete or Backspace'],
+                ['Deselect', 'Esc'],
+                ['Undo', 'Ctrl + Z'],
+                ['Redo', 'Ctrl + Y or Ctrl + Shift + Z'],
+              ].map(([label, key]) => (
+                <div key={key}>
+                  <dt>{label}</dt>
+                  <dd>{key}</dd>
+                </div>
+              ))}
+            </dl>
+            <p>
+              On Mac, use ⌘ for Ctrl. You can undo up to 100 changes until you
+              reload the page.
+            </p>
+            <details>
+              <summary>Why can’t I save a shift?</summary>
+              <p>
+                Use UB on weekdays only. Between R+T and S+T, Nomad fills blank
+                days with S. Clear any other codes first.
+              </p>
+            </details>
+            <details>
+              <summary>Add a schedule code</summary>
+              <p>
+                In Settings, choose <strong>Add code</strong>. Enter both
+                descriptions and pick a color or type a hex value like #12AB34.
+              </p>
+            </details>
+            <details>
+              <summary>Manage people and teams</summary>
+              <p>
+                {!manager && 'Switch to Manager under your initials. '}Open{' '}
+                <strong>Manage team</strong> to add workers, import Excel files
+                or create teams. Each new department needs a team.
+              </p>
+              <p>
+                Click a name to edit it. Drag a worker to another team, then
+                choose <strong>Move worker</strong>. You can only delete empty
+                teams and departments.
+              </p>
+            </details>
+          </>
+        )}
+        <details>
+          <summary>Switch access levels</summary>
+          <p>
+            Click your initials and choose an access level. Guests can only view
+            the schedule.
+          </p>
+        </details>
+        <details>
+          <summary>Where are my changes saved?</summary>
+          <p>
+            Only in this browser on this device. Other people won’t see your
+            changes.
+          </p>
+        </details>
+      </div>
+    </Modal>
+  )
+}

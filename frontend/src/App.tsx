@@ -6,40 +6,38 @@ import {
   Trash2,
   UserRoundPen,
   PencilLine,
-  type LucideIcon,
-} from 'lucide-react'
-import { useHistory } from './useHistory'
-import { useWorkerDrag } from './useWorkerDrag'
-import { moveWorker, type Worker, type Unit } from './team'
-import { Redo2 } from 'lucide-react'
-import { DepartmentFilter } from './DepartmentFilter'
-import { ManageTeam } from './ManageTeam'
-import { displayName, loadRoster, mergeRoster, type Roster } from './team'
-import { RosterEditor, type EditTarget } from './RosterEditor'
-import { Pencil } from 'lucide-react'
-import { validateSchedule } from './rules'
-import { CircleHelp, Users } from 'lucide-react'
-import { useRange } from './useRange'
-import { useMemo, useState, useRef, useEffect, type ReactNode } from 'react'
-import {
-  CalendarDays,
-  Settings,
-  ChevronLeft,
-  ChevronRight,
-  Search,
-  Plus,
+  Redo2,
+  Undo2,
   X,
   Check,
-  ChevronsLeft,
-  ChevronsRight,
-  Undo2,
 } from 'lucide-react'
+import { useMemo, useState, useRef, useEffect } from 'react'
+import { Sidebar, Header } from './Layout'
+import { SettingsPage, AddCodeDialog } from './SettingsPage'
+import { HelpDialog } from './HelpDialog'
+import { Modal } from './Modal'
+import { Badge } from './Badge'
+import { ScheduleToolbar } from './ScheduleToolbar'
+import { ScheduleTable } from './ScheduleTable'
+import { groupWorkers } from './groups'
+import { months, year, today, monthDays } from './calendar'
+import { useHistory } from './useHistory'
+import { useWorkerDrag } from './useWorkerDrag'
+import { useRange } from './useRange'
+import { validateSchedule } from './rules'
+import { ManageTeam } from './ManageTeam'
+import { RosterEditor, type EditTarget } from './RosterEditor'
+import {
+  moveWorker,
+  displayName,
+  loadRoster,
+  mergeRoster,
+  type Roster,
+  type Worker,
+  type Unit,
+} from './team'
 import { codes, departments as sample, type Entry } from './data'
 
-const originalDays = new Map(
-  sample.flatMap((g) => g.employees.map((w) => [w.register, w.days] as const)),
-)
-const blankDays = Array<string>(365).fill('')
 const sampleRoster = {
   departments: sample.map((g) => g.name),
   workers: sample.flatMap((g) =>
@@ -51,85 +49,6 @@ const sampleRoster = {
       phone: w.phone,
     })),
   ),
-}
-
-const months =
-  'January February March April May June July August September October November December'.split(
-    ' ',
-  )
-const today = new Date()
-const year = 2026
-const palette = [
-  '#bcf0cf',
-  '#ffe0a1',
-  '#fff2a5',
-  '#c9dcfa',
-  '#bcb7f5',
-  '#ffa9af',
-  '#adf1ef',
-  '#ebd8f5',
-]
-
-function Modal({
-  icon: Icon,
-  title,
-  close,
-  children,
-}: {
-  icon?: LucideIcon
-  title: string
-  close: () => void
-  children: ReactNode
-}) {
-  const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => ref.current?.showModal(), [])
-  return (
-    <dialog
-      aria-label={title}
-      ref={ref}
-      onCancel={close}
-      onClick={(e) => e.target === ref.current && close()}
-    >
-      <section>
-        <div className="line">
-          <h2>
-            {Icon && (
-              <span
-                className={
-                  Icon === Trash2 ? 'review-icon remove' : 'review-icon'
-                }
-              >
-                <Icon />
-              </span>
-            )}
-            {title}
-          </h2>
-          <button aria-label="Close" onClick={close}>
-            <X />
-          </button>
-        </div>
-        {children}
-      </section>
-    </dialog>
-  )
-}
-
-function codeStyle(color?: string) {
-  if (!color) return {}
-  const [r, g, b] = [1, 3, 5]
-    .map((i) => parseInt(color.slice(i, i + 2), 16) / 255)
-    .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
-  return {
-    backgroundColor: color,
-    color: 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.18 ? 'white' : '#102030',
-  }
-}
-function Badge({ item }: { item: Entry }) {
-  return (
-    <b className="badge" style={codeStyle(item.color)}>
-      {item.code}
-    </b>
-  )
 }
 
 export default function App() {
@@ -173,7 +92,7 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
   const [manage, showTeam] = useState(false)
   const [directoryRevision, refreshDirectory] = useState(0)
   const [problem, error] = useState('')
-  const [hex, setHex] = useState(palette[0])
+
   const [saved, storeTeam] = useStored(store, 'nomad.team')
   const roster = useMemo(() => loadRoster(saved, sampleRoster), [saved])
   const log = useHistory(role)
@@ -218,53 +137,16 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
   useEffect(() => {
     if (!settings && month === today.getMonth()) jumpToToday()
   }, [month, settings])
-  const entries = [...codes, ...extra]
-  const lookup = Object.fromEntries(entries.map((c) => [c.code, c]))
-  const groups = names
-    .map((name, index) => {
-      const employees = roster.teams
-        .filter((t) => t.department === name)
-        .flatMap((unit) =>
-          roster.workers
-            .filter((w) => w.department === name && w.team === unit.name)
-            .map((worker) => ({
-              ...worker,
-              unit,
-              name: displayName(worker),
-              days: originalDays.get(worker.id) ?? blankDays,
-            }))
-            .filter((e) =>
-              [e.name, e.register, e.phone, e.team]
-                .join(' ')
-                .toLowerCase()
-                .includes(query.trim().toLowerCase()),
-            ),
-        )
-      return { name, index, employees }
-    })
-    .filter((g) => selected.includes(g.name) && g.employees.length)
-  const days = Array.from(
-    { length: new Date(year, month + 1, 0).getDate() },
-    (_, i) => {
-      const day = i + 1
-      const weekday = new Date(year, month, day).getDay()
-      const current =
-        year === today.getFullYear() &&
-        month === today.getMonth() &&
-        day === today.getDate()
-      return {
-        day,
-        index: (Date.UTC(year, month, day) - Date.UTC(year, 0, 1)) / 86400000,
-        label: ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'][weekday],
-        css: current
-          ? 'today'
-          : weekday === 0 || weekday === 6
-            ? 'weekend'
-            : '',
-      }
-    },
+  const entries = useMemo(() => [...codes, ...extra], [extra])
+  const lookup = useMemo(
+    () => Object.fromEntries(entries.map((c) => [c.code, c])),
+    [entries],
   )
-
+  const groups = useMemo(
+    () => groupWorkers(roster, selected, query),
+    [roster, selected, query],
+  )
+  const days = useMemo(() => monthDays(month), [month])
   const rows = groups.flatMap((g) => g.employees)
   const grid = useRange(
     rows,
@@ -370,395 +252,54 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
         }
       }}
     >
-      <aside>
-        <button
-          className="brand"
-          aria-expanded={!collapsed}
-          aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          onClick={() => toggle(!collapsed)}
-        >
-          <svg viewBox="0 0 36 34" aria-hidden="true">
-            <path
-              fill="#00886c"
-              d="M0 29 14 4h7L7 29zm11 0L23 8l13 21h-8l-5-9-5 9z"
-            />
-          </svg>
-          <span>Nomad</span>
-          {collapsed ? <ChevronsRight /> : <ChevronsLeft />}
-        </button>
-        <nav>
-          <a
-            href="#schedule"
-            aria-label="Schedule"
-            className={!settings ? 'active' : ''}
-          >
-            <CalendarDays />
-            <span>Schedule</span>
-          </a>
-          {!guest && (
-            <a
-              href="#settings"
-              aria-label="Settings"
-              className={settings ? 'active' : ''}
-            >
-              <Settings />
-              <span>Settings</span>
-            </a>
-          )}
-        </nav>
-        <small className="version">v0.0.0.1</small>
-      </aside>
+      <Sidebar
+        collapsed={collapsed}
+        toggle={toggle}
+        guest={guest}
+        settings={settings}
+      />
       <main>
-        <header className="line">
-          <h1>{settings ? 'Settings' : 'Employee schedule'}</h1>
-          <div className="actions">
-            <button
-              aria-label="Help"
-              className="help"
-              onClick={() => showHelp(true)}
-            >
-              <CircleHelp />
-            </button>
-            <button
-              aria-label="User information"
-              className="profile"
-              popoverTarget="account"
-            >
-              BK
-            </button>
-          </div>
-          <div popover="auto" id="account">
-            <strong>User information</strong>
-            <dl>
-              <dt>Domain</dt>
-              <dd>{location.hostname}</dd>
-              <dt>Username</dt>
-              <dd>Bek</dd>
-              <dt>Last verified</dt>
-              <dd>Not verified</dd>
-            </dl>
-            <label>
-              Access level
-              <select
-                value={role}
-                onChange={(e) => {
-                  grid.reset()
-                  error('')
-                  try {
-                    sessionStorage.setItem('nomad.previewRole', e.target.value)
-                  } catch {
-                    alert('Access preview will reset when you reload.')
-                  }
-                  setRole(e.target.value)
-                }}
-              >
-                {['Developer', 'Manager', 'Guest'].map((r) => (
-                  <option key={r}>{r}</option>
-                ))}
-              </select>
-            </label>
-            <small>Preview · Saved in this browser</small>
-          </div>
-        </header>
+        <Header
+          role={role}
+          settings={settings}
+          showHelp={showHelp}
+          setRole={(r) => {
+            grid.reset()
+            error('')
+            setRole(r)
+          }}
+        />
         {settings ? (
-          <>
-            <div className="toolbar line">
-              <h2>Schedule codes</h2>
-              {!guest && (
-                <button
-                  className="primary"
-                  onClick={() => {
-                    setHex(palette[0])
-                    add(true)
-                  }}
-                >
-                  <Plus />
-                  Add code
-                </button>
-              )}
-            </div>
-            <div className="frame">
-              <table className="settings">
-                <thead>
-                  <tr>
-                    <th>Code</th>
-                    <th>Утга</th>
-                    <th>Description</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {entries.map((item) => (
-                    <tr key={item.code}>
-                      <td>
-                        <Badge item={item} />
-                      </td>
-                      <td lang="mn">{item.mn}</td>
-                      <td>{item.en}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </>
+          <SettingsPage entries={entries} add={add} />
         ) : (
           <>
-            <div className="toolbar line">
-              <div className="actions">
-                <div className="control date">
-                  <button
-                    aria-label="Previous month"
-                    disabled={!month}
-                    onClick={() => {
-                      grid.reset()
-                      change(month - 1)
-                    }}
-                  >
-                    <ChevronLeft />
-                  </button>
-                  <label>
-                    {months[month]} {year}
-                    <select
-                      aria-label="Month"
-                      value={month}
-                      onChange={(e) => {
-                        grid.reset()
-                        change(+e.target.value)
-                      }}
-                    >
-                      {months.map((m, i) => (
-                        <option value={i} key={m}>
-                          {m} {year}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <button
-                    aria-label="Next month"
-                    disabled={month === 11}
-                    onClick={() => {
-                      grid.reset()
-                      change(month + 1)
-                    }}
-                  >
-                    <ChevronRight />
-                  </button>
-                </div>
-                {today.getFullYear() === year && (
-                  <button
-                    className="control jump"
-                    onClick={() => {
-                      if (month === today.getMonth()) jumpToToday()
-                      else {
-                        grid.reset()
-                        change(today.getMonth())
-                      }
-                    }}
-                  >
-                    Today ·{' '}
-                    {today.toLocaleDateString('en-GB', {
-                      day: 'numeric',
-                      month: 'short',
-                    })}
-                  </button>
-                )}
-              </div>
-              <div className="filters">
-                {manager && (
-                  <button className="primary" onClick={() => showTeam(true)}>
-                    <Users />
-                    Manage team
-                  </button>
-                )}
-                <label className="control">
-                  <Search />
-                  <input
-                    type="search"
-                    placeholder="Search employees"
-                    aria-label="Search employees"
-                    value={query}
-                    onChange={(e) => {
-                      grid.reset()
-                      search(e.target.value)
-                    }}
-                  />
-                </label>
-                <DepartmentFilter
-                  names={names}
-                  selected={selected}
-                  onChange={(next) => {
-                    grid.reset()
-                    filter(next.length === names.length ? null : next)
-                  }}
-                />
-              </div>
-            </div>
-            <div className="frame" ref={frame} key={month}>
-              <table className="schedule">
-                <thead>
-                  <tr>
-                    <th rowSpan={3} className="dept" aria-label="Department" />
-                    <th rowSpan={3} className="dept team-col">
-                      Team
-                    </th>
-                    <th rowSpan={3} className="name">
-                      Employee name
-                    </th>
-                    <th rowSpan={3} className="reg">
-                      Register no.
-                    </th>
-                    <th rowSpan={3} className="phone">
-                      Phone number
-                    </th>
-                    <th className="month" colSpan={days.length}>
-                      {months[month]}
-                    </th>
-                  </tr>
-                  <tr>
-                    {days.map((d) => (
-                      <th key={d.day} className={d.css}>
-                        {d.label}
-                      </th>
-                    ))}
-                  </tr>
-                  <tr>
-                    {days.map((d) => (
-                      <th
-                        key={d.day}
-                        aria-current={d.css === 'today' ? 'date' : undefined}
-                        className={d.css}
-                      >
-                        {d.day}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                {groups.map((g) => (
-                  <tbody key={g.name} className={'group' + g.index}>
-                    {g.employees.map((employee, i) => (
-                      <tr
-                        key={employee.id}
-                        {...drag.destination(employee.unit)}
-                      >
-                        {!i && (
-                          <th rowSpan={g.employees.length} className="dept">
-                            <span>
-                              {manager ? (
-                                <button
-                                  className="rename"
-                                  aria-label={'Rename department ' + g.name}
-                                  onClick={() =>
-                                    edit({ kind: 'department', name: g.name })
-                                  }
-                                >
-                                  {g.name}
-                                  <Pencil />
-                                </button>
-                              ) : (
-                                g.name
-                              )}
-                            </span>
-                          </th>
-                        )}
-                        {g.employees[i - 1]?.team !== employee.team && (
-                          <th
-                            className="dept team-col"
-                            rowSpan={
-                              g.employees.filter(
-                                (w) => w.team === employee.team,
-                              ).length
-                            }
-                          >
-                            <span>
-                              {manager ? (
-                                <button
-                                  className="rename"
-                                  aria-label={
-                                    'Rename team ' +
-                                    employee.team +
-                                    ' in ' +
-                                    g.name
-                                  }
-                                  onClick={() =>
-                                    edit({ kind: 'team', unit: employee.unit })
-                                  }
-                                >
-                                  {employee.team}
-                                  <Pencil />
-                                </button>
-                              ) : (
-                                employee.team
-                              )}
-                            </span>
-                          </th>
-                        )}
-                        <th className="name" title={employee.name}>
-                          {manager ? (
-                            <button
-                              className="rename"
-                              {...drag.source(employee)}
-                              aria-label={'Edit worker ' + employee.name}
-                              onClick={() =>
-                                edit({
-                                  kind: 'worker',
-                                  worker: roster.workers.find(
-                                    (w) => w.id === employee.id,
-                                  )!,
-                                })
-                              }
-                            >
-                              <span>{employee.name}</span>
-                              <Pencil />
-                            </button>
-                          ) : (
-                            employee.name
-                          )}
-                        </th>
-                        <td className="reg">{employee.register}</td>
-                        <td className="phone" title={employee.phone}>
-                          {employee.phone || '—'}
-                        </td>
-                        {days.map((d) => {
-                          const key = employee.id + '-' + d.index
-                          const code = changes[key] ?? employee.days[d.index]
-                          const item = lookup[code]
-                          const label =
-                            employee.name + ' · ' + months[month] + ' ' + d.day
-                          return (
-                            <td key={key} className={d.css}>
-                              <button
-                                className={code.length > 3 ? 'long' : ''}
-                                style={codeStyle(item?.color)}
-                                title={
-                                  item?.en ||
-                                  (guest ? 'No shift' : 'Assign code')
-                                }
-                                aria-label={label + ' ' + (code || 'Empty')}
-                                disabled={guest}
-                                {...(guest
-                                  ? {}
-                                  : grid.props({
-                                      row: rows.indexOf(employee),
-                                      col: d.day - 1,
-                                    }))}
-                              >
-                                {code}
-                              </button>
-                            </td>
-                          )
-                        })}
-                      </tr>
-                    ))}
-                  </tbody>
-                ))}
-              </table>
-              {!groups.length && (
-                <p className="empty">
-                  {selected.length
-                    ? 'No employees match your filters.'
-                    : 'Choose a department to see its schedule.'}
-                </p>
-              )}
-            </div>
+            <ScheduleToolbar
+              month={month}
+              change={change}
+              reset={grid.reset}
+              jumpToToday={jumpToToday}
+              manager={manager}
+              showTeam={showTeam}
+              query={query}
+              search={search}
+              names={names}
+              selected={selected}
+              filter={filter}
+            />
+            <ScheduleTable
+              frame={frame}
+              month={month}
+              groups={groups}
+              days={days}
+              manager={manager}
+              guest={guest}
+              drag={drag}
+              grid={grid}
+              edit={edit}
+              changes={changes}
+              lookup={lookup}
+              selected={selected}
+            />
           </>
         )}
         <footer className="line">
@@ -898,86 +439,7 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
         </Modal>
       )}
       {help && (
-        <Modal title="Help & shortcuts" close={() => showHelp(false)}>
-          <div className="guide">
-            <b>{guest ? 'Find a shift' : 'Change a shift'}</b>
-            {guest ? (
-              <p>
-                Search by name, register number or phone. Hover over a code to
-                see what it means.
-              </p>
-            ) : (
-              <>
-                <p>
-                  Click a day twice to pick a code. For several days, drag
-                  across the cells and choose <strong>Assign code</strong>.
-                </p>
-                <dl>
-                  {[
-                    ['Extend selection', 'Shift + click'],
-                    ['Move shifts', 'Drag selected cells'],
-                    ['Copy shifts', 'Ctrl + drag'],
-                    ['Clear shifts', 'Delete or Backspace'],
-                    ['Deselect', 'Esc'],
-                    ['Undo', 'Ctrl + Z'],
-                    ['Redo', 'Ctrl + Y or Ctrl + Shift + Z'],
-                  ].map(([label, key]) => (
-                    <div key={key}>
-                      <dt>{label}</dt>
-                      <dd>{key}</dd>
-                    </div>
-                  ))}
-                </dl>
-                <p>
-                  On Mac, use ⌘ for Ctrl. You can undo up to 100 changes until
-                  you reload the page.
-                </p>
-                <details>
-                  <summary>Why can’t I save a shift?</summary>
-                  <p>
-                    Use UB on weekdays only. Between R+T and S+T, Nomad fills
-                    blank days with S. Clear any other codes first.
-                  </p>
-                </details>
-                <details>
-                  <summary>Add a schedule code</summary>
-                  <p>
-                    In Settings, choose <strong>Add code</strong>. Enter both
-                    descriptions and pick a color or type a hex value like
-                    #12AB34.
-                  </p>
-                </details>
-                <details>
-                  <summary>Manage people and teams</summary>
-                  <p>
-                    {!manager && 'Switch to Manager under your initials. '}Open{' '}
-                    <strong>Manage team</strong> to add workers, import Excel
-                    files or create teams. Each new department needs a team.
-                  </p>
-                  <p>
-                    Click a name to edit it. Drag a worker to another team, then
-                    choose <strong>Move worker</strong>. You can only delete
-                    empty teams and departments.
-                  </p>
-                </details>
-              </>
-            )}
-            <details>
-              <summary>Switch access levels</summary>
-              <p>
-                Click your initials and choose an access level. Guests can only
-                view the schedule.
-              </p>
-            </details>
-            <details>
-              <summary>Where are my changes saved?</summary>
-              <p>
-                Only in this browser on this device. Other people won’t see your
-                changes.
-              </p>
-            </details>
-          </div>
-        </Modal>
+        <HelpDialog guest={guest} manager={manager} showHelp={showHelp} />
       )}
       {!guest && grid.editing && (
         <Modal title={title} close={() => grid.edit(false)}>
@@ -999,87 +461,18 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
         </Modal>
       )}
       {!guest && adding && (
-        <Modal title="Add code" close={() => add(false)}>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault()
-              const values = new FormData(e.currentTarget)
-              const code = String(values.get('code')).trim().toUpperCase()
-              if (lookup[code]) return alert('That code is taken. Try another.')
-              if (
-                log.commit<Entry[]>(
-                  'code addition',
-                  extra,
-                  [
-                    ...extra,
-                    {
-                      code,
-                      mn: String(values.get('mn')).trim(),
-                      en: String(values.get('en')).trim(),
-                      color: hex,
-                    },
-                  ],
-                  saveCodes,
-                )
-              )
-                add(false)
-            }}
-          >
-            <label>
-              <span>Code</span>
-              <input
-                name="code"
-                required
-                maxLength={5}
-                pattern="[A-Za-z0-9+]{1,5}"
-                title="Use letters, numbers or +"
-              />
-            </label>
-            <label>
-              <span>Утга</span>
-              <input name="mn" required pattern=".*\S.*" />
-            </label>
-            <label>
-              <span>Description</span>
-              <input name="en" required pattern=".*\S.*" />
-            </label>
-            <fieldset>
-              <legend>Color</legend>
-              {palette.map((color, i) => (
-                <input
-                  key={color}
-                  type="radio"
-                  aria-label={'Color ' + (i + 1)}
-                  name="preset"
-                  value={color}
-                  checked={hex.toLowerCase() === color}
-                  onChange={() => setHex(color)}
-                  style={{ background: color }}
-                />
-              ))}
-            </fieldset>
-            <label htmlFor="hex-color">
-              <span>Hex color</span>
-              <div className="hex">
-                <input
-                  aria-label="Custom color"
-                  type="color"
-                  value={/^#[a-f0-9]{6}$/i.test(hex) ? hex : palette[0]}
-                  onChange={(e) => setHex(e.target.value)}
-                />
-                <input
-                  id="hex-color"
-                  required
-                  pattern="#[0-9a-fA-F]{6}"
-                  placeholder="#12AB34"
-                  value={hex}
-                  onChange={(e) => setHex(e.target.value)}
-                />
-              </div>
-            </label>
-            <button className="primary">Add code</button>
-          </form>
-        </Modal>
+        <AddCodeDialog
+          lookup={lookup}
+          add={add}
+          onSave={(item) =>
+            log.commit<Entry[]>(
+              'code addition',
+              extra,
+              [...extra, item],
+              saveCodes,
+            )
+          }
+        />
       )}
     </div>
   )
