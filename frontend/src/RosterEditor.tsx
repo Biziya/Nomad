@@ -3,7 +3,8 @@ import { useState } from 'react'
 import {
   displayName,
   headers,
-  normalize,
+  updateWorker,
+  findTeam,
   renameDepartment,
   renameTeam,
   removeEmpty,
@@ -82,6 +83,7 @@ export function Placement({
       {!dept && (
         <label>
           <span>New department name</span>
+          <input type="hidden" name="newDepartment" value="yes" />
           <input name="Department" required />
         </label>
       )}
@@ -104,6 +106,7 @@ export function Placement({
       {(!team || mode === 'Team') && (
         <label>
           <span>New team name</span>
+          <input type="hidden" name="newTeam" value="yes" />
           <input name="Team" required />
         </label>
       )}
@@ -167,33 +170,9 @@ export function RosterEditor({
           const get = (key: string) => String(data.get(key) ?? '').trim()
           try {
             if (worker) {
-              const [department, surname, givenName, reg, phone, team] =
-                headers.map(get)
-              const register = reg.toUpperCase()
-              if (!surname || !givenName || !normalize(register) || !team)
-                throw Error('Fill in the fields marked with *.')
-              if (
-                roster.workers.some(
-                  (w) =>
-                    w.id !== worker.id &&
-                    normalize(w.register) === normalize(register),
-                )
-              )
-                throw Error('Another worker uses this register number.')
-              const found = roster.teams.find(
-                (t) =>
-                  t.department === department &&
-                  t.name.toUpperCase() === team.toUpperCase(),
-              )
-              const updated = {
-                ...worker,
-                department,
-                team: found?.name ?? team,
-                surname,
-                givenName,
-                register,
-                phone,
-              }
+              const updated = updateWorker(roster, worker, headers.map(get))
+              const { department, team } = updated
+              const found = findTeam(roster.teams, department, team)
               const next = {
                 ...roster,
                 teams: found

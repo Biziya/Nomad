@@ -1,43 +1,27 @@
 import { useState, useRef, type PointerEvent } from 'react'
-
-type Point = { row: number; col: number }
-type Range = { start: Point; end: Point }
+import {
+  applyRange,
+  affectedRows,
+  shiftRange,
+  bounds,
+  includes,
+  type Point,
+  type Range,
+  type Employee,
+  type Changes,
+} from './range'
 type Drag = {
   origin: Point
   source: Range | null
   moved: boolean
   last?: Point
 }
-type Changes = Record<string, string>
-type Employee = { id: string; name: string; days: string[] }
-
-function bounds({ start, end }: Range) {
-  return {
-    top: Math.min(start.row, end.row),
-    bottom: Math.max(start.row, end.row),
-    left: Math.min(start.col, end.col),
-    right: Math.max(start.col, end.col),
-  }
-}
-
-function includes(range: Range | null, p: Point) {
-  if (!range) return false
-  const { left, right, top, bottom } = bounds(range)
-  return p.row >= top && p.row <= bottom && p.col >= left && p.col <= right
-}
-
-function each(range: Range, visit: (p: Point) => void) {
-  const { left, right, top, bottom } = bounds(range)
-  for (let row = top; row <= bottom; row++)
-    for (let col = left; col <= right; col++) visit({ row, col })
-}
-
 export function useRange(
   rows: Employee[],
   offset: number,
   width: number,
   changes: Changes,
-  save: (next: Changes) => boolean,
+  save: (next: Changes, affected: Employee[]) => boolean,
 ) {
   const [range, select] = useState<Range | null>(null)
   const [target, preview] = useState<Range | null>(null)
@@ -60,16 +44,14 @@ export function useRange(
   function value(p: Point) {
     return changes[key(p)] ?? rows[p.row].days[offset + p.col]
   }
-  function commit(next: Changes) {
-    if (!save(next)) return false
+  function commit(next: Changes, ...ranges: Range[]) {
+    if (!save(next, affectedRows(rows, ...ranges))) return false
     edit(false)
     return true
   }
   function assign(code: string) {
     if (!range) return
-    const next = { ...changes }
-    each(range, (p) => (next[key(p)] = code))
-    commit(next)
+    commit(applyRange(rows, offset, changes, range, code), range)
   }
   function begin(e: PointerEvent<HTMLButtonElement>, p: Point) {
     if (e.button !== 0 || !e.isPrimary) return
@@ -106,13 +88,8 @@ export function useRange(
       select((current) => current && { ...current, end })
       return
     }
-    const shift = (p: Point) => ({ row: p.row + dy, col: p.col + dx })
-    const dest = {
-      start: shift(action.source.start),
-      end: shift(action.source.end),
-    }
-    const { top, bottom, left, right } = bounds(dest)
-    if (top < 0 || left < 0 || bottom >= rows.length || right >= width) {
+    const dest = shiftRange(action.source, dy, dx, rows.length, width)
+    if (!dest) {
       preview(null)
       return
     }
@@ -122,12 +99,13 @@ export function useRange(
     }
     preview(null)
     if (!dx && !dy) return
-    const next = { ...changes }
-    if (!e.ctrlKey && !e.metaKey)
-      each(action.source, (p) => (next[key(p)] = ''))
-    // Always read from the original grid, including for overlapping moves.
-    each(action.source, (p) => (next[key(shift(p))] = value(p)))
-    if (commit(next)) select(dest)
+    const copy = e.ctrlKey || e.metaKey
+    const next = applyRange(rows, offset, changes, action.source, {
+      dx,
+      dy,
+      copy,
+    })
+    if (commit(next, action.source, dest)) select(dest)
   }
   function props(p: Point) {
     const selected = includes(range, p)

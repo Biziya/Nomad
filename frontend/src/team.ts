@@ -12,7 +12,7 @@ export type Worker = {
 export type Unit = { department: string; name: string }
 export type Roster = { departments: string[]; teams: Unit[]; workers: Worker[] }
 type Legacy = { departments: string[]; workers: Omit<Worker, 'id' | 'team'>[] }
-export const defaultTeam = 'General'
+const defaultTeam = 'General'
 export const displayName = (w: Worker) =>
   w.surname + (w.surname.endsWith('.') ? '' : ' ') + w.givenName
 
@@ -121,6 +121,60 @@ export const headers = [
 ]
 export const normalize = (s: string) => s.toUpperCase().replace(/[\s._-]/g, '')
 
+function workerRegister(
+  surname: string,
+  givenName: string,
+  id: string,
+  taken: Set<string>,
+  at = '',
+) {
+  if (!surname || !givenName || !id)
+    throw Error(at + 'Enter a surname, given name and register number.')
+  const register = id.toUpperCase()
+  if (!normalize(register)) throw Error(at + 'Enter a valid register number.')
+  if (taken.has(normalize(register)))
+    throw Error(
+      at
+        ? at + 'Check the duplicate register number ' + register + '.'
+        : 'Another worker uses this register number.',
+    )
+  return register
+}
+
+export function findTeam(teams: Unit[], department: string, name: string) {
+  return teams.find(
+    (t) =>
+      t.department === department &&
+      t.name.toUpperCase() === name.toUpperCase(),
+  )
+}
+
+export function updateWorker(
+  roster: Roster,
+  worker: Worker,
+  values: string[],
+): Worker {
+  const [department, surname, givenName, id, phone, team] = values.map((s) =>
+    s.trim(),
+  )
+  if (!team || !roster.departments.includes(department))
+    throw Error('Fill in the fields marked with *.')
+  const taken = new Set(
+    roster.workers
+      .filter((w) => w.id !== worker.id)
+      .map((w) => normalize(w.register)),
+  )
+  const register = workerRegister(surname, givenName, id, taken)
+  return {
+    ...worker,
+    department,
+    surname,
+    givenName,
+    register,
+    phone,
+    team: findTeam(roster.teams, department, team)?.name ?? team,
+  }
+}
 export function parseTeam(
   data: SheetData,
   existing: string[],
@@ -156,19 +210,12 @@ export function parseTeam(
     const hasWorker = !!(surname || givenName || id || phone)
     if (!hasWorker && !teamName) return
     const name = teamName || defaultTeam
-    const team = [...existingTeams, ...result.teams].find(
-      (t) =>
-        t.department === department &&
-        t.name.toUpperCase() === name.toUpperCase(),
-    )
+    const team =
+      findTeam(existingTeams, department, name) ??
+      findTeam(result.teams, department, name)
     if (!team) result.teams.push({ department, name })
     if (!hasWorker) return
-    if (!surname || !givenName || !id)
-      throw Error(at + 'Enter a surname, given name and register number.')
-    const register = id.toUpperCase()
-    if (!normalize(register)) throw Error(at + 'Enter a valid register number.')
-    if (ids.has(normalize(register)))
-      throw Error(at + 'Check the duplicate register number ' + register + '.')
+    const register = workerRegister(surname, givenName, id, ids, at)
     ids.add(normalize(register))
     result.workers.push({
       department,

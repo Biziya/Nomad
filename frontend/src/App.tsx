@@ -1,3 +1,5 @@
+import { useStored } from './useStored'
+import { loadBrowserStore, type openStore } from './storage'
 import { Review } from './Review'
 import {
   ArrowRightLeft,
@@ -18,7 +20,7 @@ import { Pencil } from 'lucide-react'
 import { validateSchedule } from './rules'
 import { CircleHelp, Users } from 'lucide-react'
 import { useRange } from './useRange'
-import { useState, useRef, useEffect, type ReactNode } from 'react'
+import { useMemo, useState, useRef, useEffect, type ReactNode } from 'react'
 import {
   CalendarDays,
   Settings,
@@ -67,25 +69,6 @@ const palette = [
   '#adf1ef',
   '#ebd8f5',
 ]
-
-function useStored<T>(key: string, initial: T) {
-  const [value, set] = useState<T>(
-    () => JSON.parse(localStorage.getItem(key) ?? 'null') ?? initial,
-  )
-  function save(next: T) {
-    try {
-      localStorage.setItem(key, JSON.stringify(next))
-      set(next)
-      return true
-    } catch {
-      alert(
-        'Couldn’t save your changes. Check your browser’s storage settings.',
-      )
-      return false
-    }
-  }
-  return [value, save] as const
-}
 
 function Modal({
   icon: Icon,
@@ -150,9 +133,24 @@ function Badge({ item }: { item: Entry }) {
 }
 
 export default function App() {
-  const [role, setRole] = useState(
-    () => sessionStorage.getItem('nomad.previewRole') || 'Developer',
-  )
+  const [store] = useState(loadBrowserStore)
+  if (!store)
+    return (
+      <p role="alert">
+        We couldn’t read the saved schedule. Check browser storage and reload.
+        No data was changed.
+      </p>
+    )
+  return <Workspace store={store} />
+}
+function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
+  const [role, setRole] = useState(() => {
+    try {
+      return sessionStorage.getItem('nomad.previewRole') || 'Developer'
+    } catch {
+      return 'Developer'
+    }
+  })
   const guest = role === 'Guest'
   const manager = role === 'Manager'
   const [settingsPage, setSettings] = useState(location.hash === '#settings')
@@ -176,12 +174,9 @@ export default function App() {
   const [directoryRevision, refreshDirectory] = useState(0)
   const [problem, error] = useState('')
   const [hex, setHex] = useState(palette[0])
-  const [saved, storeTeam] = useStored<Parameters<typeof loadRoster>[0]>(
-    'nomad.team',
-    { departments: [], workers: [] },
-  )
-  const roster = loadRoster(saved, sampleRoster)
-  const log = useHistory(manager, guest)
+  const [saved, storeTeam] = useStored(store, 'nomad.team')
+  const roster = useMemo(() => loadRoster(saved, sampleRoster), [saved])
+  const log = useHistory(role)
   const [transfer, askMove] = useState<{ worker: Worker; unit: Unit } | null>(
     null,
   )
@@ -198,11 +193,8 @@ export default function App() {
     return true
   }
   const [adding, add] = useState(false)
-  const [extra, saveCodes] = useStored<Entry[]>('nomad.codes', [])
-  const [changes, save] = useStored<Record<string, string>>(
-    'nomad.schedule.2026',
-    {},
-  )
+  const [extra, saveCodes] = useStored(store, 'nomad.codes')
+  const [changes, save] = useStored(store, 'nomad.schedule.2026')
   const [query, search] = useState('')
   const [selection, filter] = useState<string[] | null>(null)
   const names = roster.departments
@@ -274,17 +266,23 @@ export default function App() {
   )
 
   const rows = groups.flatMap((g) => g.employees)
-  const grid = useRange(rows, days[0].index, days.length, changes, (next) => {
-    if (guest) return false
-    try {
-      const checked = validateSchedule(rows, changes, next, year)
-      error('')
-      return log.commit('schedule edit', changes, checked, save)
-    } catch (e) {
-      error((e as Error).message)
-      return false
-    }
-  })
+  const grid = useRange(
+    rows,
+    days[0].index,
+    days.length,
+    changes,
+    (next, affected) => {
+      if (guest) return false
+      try {
+        const checked = validateSchedule(affected, changes, next, year)
+        error('')
+        return log.commit('schedule edit', changes, checked, save)
+      } catch (e) {
+        error((e as Error).message)
+        return false
+      }
+    },
+  )
   function travel(forward: boolean) {
     if (
       guest ||
@@ -446,7 +444,11 @@ export default function App() {
                 onChange={(e) => {
                   grid.reset()
                   error('')
-                  sessionStorage.setItem('nomad.previewRole', e.target.value)
+                  try {
+                    sessionStorage.setItem('nomad.previewRole', e.target.value)
+                  } catch {
+                    alert('Access preview will reset when you reload.')
+                  }
                   setRole(e.target.value)
                 }}
               >
