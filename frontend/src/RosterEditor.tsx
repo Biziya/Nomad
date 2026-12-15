@@ -4,7 +4,6 @@ import {
   displayName,
   headers,
   updateWorker,
-  findTeam,
   renameDepartment,
   renameTeam,
   removeEmpty,
@@ -170,18 +169,11 @@ export function RosterEditor({
           const get = (key: string) => String(data.get(key) ?? '').trim()
           try {
             if (worker) {
-              const updated = updateWorker(roster, worker, headers.map(get))
-              const { department, team } = updated
-              const found = findTeam(roster.teams, department, team)
-              const next = {
-                ...roster,
-                teams: found
-                  ? roster.teams
-                  : [...roster.teams, { department, name: team }],
-                workers: roster.workers.map((w) =>
-                  w.id === worker.id ? updated : w,
-                ),
-              }
+              const { updated, next } = updateWorker(
+                roster,
+                worker,
+                headers.map(get),
+              )
               const fields = [
                 'department',
                 'surname',
