@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { openStore } from '../src/shared/storage.ts'
+import { openStore, persist } from '../src/shared/storage.ts'
 
 const schedule = 'nomad.schedule.2026'
 const team = 'nomad.team'
@@ -168,4 +168,24 @@ test('an incomplete current worker is never downgraded to a legacy register ID',
     }),
   )
   assert.throws(() => openStore(db))
+})
+
+test('save failures report quota and stale writes without reporting success', () => {
+  const db = fake()
+  const store = openStore(db)
+  const errors = []
+  const report = (message) => errors.push(message)
+  assert.equal(persist(store, codes, [], report), true)
+  assert.deepEqual(errors, [])
+  db.setItem(team, '{}')
+  assert.equal(persist(store, codes, [], report), false)
+  assert.match(errors.pop(), /Another tab/)
+  const failed = openStore({
+    getItem: () => null,
+    setItem() {
+      throw new DOMException('full', 'QuotaExceededError')
+    },
+  })
+  assert.equal(persist(failed, codes, [], report), false)
+  assert.match(errors.pop(), /full/)
 })

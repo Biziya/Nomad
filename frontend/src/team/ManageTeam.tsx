@@ -1,3 +1,4 @@
+import type { Notify } from '../shared/toasts'
 import type { useWorkerDrag } from './useWorkerDrag'
 
 import { useState, type ReactNode } from 'react'
@@ -13,12 +14,14 @@ export function ManageTeam({
   edit,
   drag,
   controls,
+  notify,
 }: {
+  notify: Notify
   drag: ReturnType<typeof useWorkerDrag>
   controls: ReactNode
   roster: Roster
   current: string
-  apply: (batch: Roster) => boolean
+  apply: (batch: Roster, message: string) => boolean
   edit: (target: EditTarget) => void
 }) {
   const names = roster.departments
@@ -34,7 +37,15 @@ export function ManageTeam({
     try {
       const parsed = parseTeam(data, names, registers, roster.teams)
       if (tab === 'Import Excel') preview(parsed)
-      else return apply(parsed)
+      else
+        return apply(
+          parsed,
+          parsed.workers.length
+            ? 'Worker added.'
+            : parsed.departments.length
+              ? 'Department created.'
+              : 'Team created.',
+        )
     } catch (e) {
       const message = (e as Error).message
       setError(
@@ -104,8 +115,7 @@ export function ManageTeam({
                       await import('read-excel-file/browser')
                     check(await readSheet(file, 1))
                   } catch {
-                    setError(
-                      'We couldn’t open this file. Try another .xlsx file.',
+                    notify('warning','We couldn’t open this file. Try another .xlsx file.',
                     )
                   } finally {
                     setLoading(false)
@@ -144,7 +154,14 @@ export function ManageTeam({
                   <button
                     className="primary"
                     onClick={() => {
-                      if (apply(batch)) {
+                      const count = batch.workers.length
+                      const message = count
+                        ? count +
+                          (count === 1
+                            ? ' employee imported.'
+                            : ' employees imported.')
+                        : 'Teams imported.'
+                      if (apply(batch, message)) {
                         preview(null)
                         setTab('Departments & teams')
                       }

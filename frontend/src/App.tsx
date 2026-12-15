@@ -19,7 +19,7 @@ import { useWorkerDrag } from './team/useWorkerDrag'
 import { useRange } from './schedule/useRange'
 import { validateSchedule } from './schedule/rules'
 import { ManageTeam } from './team/ManageTeam'
-import { RosterDialog, type EditTarget } from './team/RosterEditor'
+import { editMessage, RosterDialog, type EditTarget } from './team/RosterEditor'
 import {
   moveWorker,
   displayName,
@@ -56,7 +56,7 @@ export default function App() {
   return <Workspace store={store} />
 }
 function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
-  const notifications = useToast()
+  const { notify, items, dismiss } = useToast()
   const [role, setRole] = useState(() => {
     try {
       return sessionStorage.getItem('nomad.previewRole') || 'Developer'
@@ -87,9 +87,10 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
   const [help, showHelp] = useState(false)
   const [managingTeam, setManagingTeam] = useState(false)
   const [directoryRevision, refreshDirectory] = useState(0)
-  const [validationError, setValidationError] = useState('')
-
-  const [savedRoster, saveRoster] = useStored(store, 'nomad.team')
+  const { records, save } = useStored(store, notify)
+  const savedRoster = records['nomad.team']
+  const customCodes = records['nomad.codes']
+  const scheduleChanges = records['nomad.schedule.2026']
   const roster = useMemo(
     () => loadRoster(savedRoster, sampleRoster),
     [savedRoster],
@@ -103,21 +104,19 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
     setPendingTransfer({ worker, unit }),
   )
   const [target, setEditTarget] = useState<EditTarget | null>(null)
-  function updateRoster(next: Roster, label = 'team changes') {
-    if (!editHistory.commit<Roster>(label, roster, next, saveRoster, true))
+  function updateRoster(next: Roster, message: string, label = 'team changes') {
+    if (
+      !editHistory.commit<Roster>(label, roster, next, save('nomad.team'), true)
+    )
       return false
     grid.reset()
     setSearchQuery('')
     setSelectedDepartments(null)
+    notify('success', message)
     setEditTarget(null)
     return true
   }
   const [addingCode, setAddingCode] = useState(false)
-  const [customCodes, saveCodes] = useStored(store, 'nomad.codes')
-  const [scheduleChanges, saveSchedule] = useStored(
-    store,
-    'nomad.schedule.2026',
-  )
   const [query, setSearchQuery] = useState('')
   const [departmentFilter, setSelectedDepartments] = useState<string[] | null>(
     null,
@@ -159,19 +158,20 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
     days[0].index,
     days.length,
     scheduleChanges,
-    (next, affected) => {
+    (next, affected, message) => {
       if (guest) return false
       try {
         const checked = validateSchedule(affected, scheduleChanges, next, year)
-        setValidationError('')
-        return editHistory.commit(
+        const saved = editHistory.commit(
           'schedule edit',
           scheduleChanges,
           checked,
-          saveSchedule,
+          save('nomad.schedule.2026'),
         )
+        if (saved && message) notify('success', message)
+        return saved
       } catch (e) {
-        setValidationError((e as Error).message)
+        notify('warning', (e as Error).message)
         return false
       }
     },
@@ -184,12 +184,12 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
       drag.worker ||
       grid.editing ||
       addingCode ||
-      help ||
-      validationError
+      help
     )
       return
     const step = editHistory.travel(forward)
     if (!step) return
+    notify('info', forward ? 'Changes restored.' : 'Changes undone.')
     if (step.managerOnly) {
       refreshDirectory((n) => n + 1)
       setSearchQuery('')
@@ -268,7 +268,7 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
         }
       }}
     >
-      <Toasts items={notifications.items} dismiss={notifications.dismiss} />
+      <Toasts items={items} dismiss={dismiss} />
       <Sidebar
         collapsed={collapsed}
         toggle={toggle}
@@ -282,7 +282,12 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
           showHelp={showHelp}
           setRole={(r) => {
             grid.reset()
-            setValidationError('')
+            try {
+              sessionStorage.setItem('nomad.previewRole', r)
+              notify('info', 'Switched to ' + r + ' view.')
+            } catch {
+              notify('warning', 'Access preview will reset when you reload.')
+            }
             setRole(r)
           }}
         />
@@ -390,6 +395,7 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
               if (
                 updateRoster(
                   moveWorker(roster, transfer.worker.id, transfer.unit),
+                  'Worker moved.',
                   'worker move',
                 )
               )
@@ -398,28 +404,18 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
           />
         </Modal>
       )}
-      {validationError && (
-        <Modal
-          title="Can’t save this shift"
-          close={() => setValidationError('')}
-        >
-          <p role="alert">{validationError}</p>
-          <button className="primary" onClick={() => setValidationError('')}>
-            OK
-          </button>
-        </Modal>
-      )}
       {manager && managingTeam && (
         <Modal title="Manage team" close={() => setManagingTeam(false)}>
           <ManageTeam
             key={directoryRevision}
+            notify={notify}
             controls={controls}
             drag={drag}
             roster={roster}
             edit={setEditTarget}
             current={selected.length === 1 ? selected[0] : ''}
-            apply={(batch) => {
-              if (updateRoster(mergeRoster(roster, batch))) {
+            apply={(batch, message) => {
+              if (updateRoster(mergeRoster(roster, batch), message)) {
                 if (batch.workers.length === 1)
                   setSelectedDepartments([batch.workers[0].department])
                 if (batch.workers.length) setManagingTeam(false)
@@ -434,7 +430,7 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
         <RosterDialog
           roster={roster}
           target={target}
-          apply={updateRoster}
+          apply={(next) => updateRoster(next, editMessage(target))}
           close={() => setEditTarget(null)}
         />
       )}
@@ -465,14 +461,16 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
         <AddCodeDialog
           lookup={lookup}
           add={setAddingCode}
-          onSave={(item) =>
-            editHistory.commit<Entry[]>(
+          onSave={(item) => {
+            const saved = editHistory.commit<Entry[]>(
               'code addition',
               customCodes,
               [...customCodes, item],
-              saveCodes,
+              save('nomad.codes'),
             )
-          }
+            if (saved) notify('success', 'Schedule code added.')
+            return saved
+          }}
         />
       )}
     </div>

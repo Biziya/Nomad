@@ -66,6 +66,7 @@ export function AddCodeDialog({
   add: (v: boolean) => void
   onSave: (item: Entry) => boolean
 }) {
+  const [error, setError] = useState('')
   const [hex, setHex] = useState(palette[0])
   return (
     <Modal title="Add code" close={() => add(false)}>
@@ -74,7 +75,8 @@ export function AddCodeDialog({
           e.preventDefault()
           const values = new FormData(e.currentTarget)
           const code = String(values.get('code')).trim().toUpperCase()
-          if (lookup[code]) return alert('That code is taken. Try another.')
+          if (lookup[code]) return setError('That code is taken. Try another.')
+          setError('')
           if (
             onSave({
               code,
@@ -89,6 +91,7 @@ export function AddCodeDialog({
         <label>
           <span>Code</span>
           <input
+            onChange={() => setError('')}
             name="code"
             required
             maxLength={5}
@@ -138,6 +141,7 @@ export function AddCodeDialog({
             />
           </div>
         </label>
+        {error && <p role="alert">{error}</p>}
         <button className="primary">Add code</button>
       </form>
     </Modal>

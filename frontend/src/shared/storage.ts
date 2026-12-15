@@ -115,15 +115,18 @@ export function persist<K extends Key>(
   store: ReturnType<typeof openStore>,
   key: K,
   next: Records[K],
+  report: (message: string) => void,
 ) {
   try {
     store.save(key, next)
     return true
   } catch (e) {
-    alert(
+    report(
       e instanceof StaleData
         ? 'Another tab changed your data. Reload before editing.'
-        : 'Couldn’t save your changes. Check your browser’s storage settings.',
+        : e instanceof DOMException && e.name === 'QuotaExceededError'
+          ? 'Browser storage is full. Changes were not saved.'
+          : 'Couldn’t save your changes. Check your browser’s storage settings.',
     )
     return false
   }

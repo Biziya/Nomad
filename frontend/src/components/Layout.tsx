@@ -106,11 +106,7 @@ export function Header({
           <select
             value={role}
             onChange={(e) => {
-              try {
-                sessionStorage.setItem('nomad.previewRole', e.target.value)
-              } catch {
-                alert('Access preview will reset when you reload.')
-              }
+              e.currentTarget.closest<HTMLElement>('[popover]')?.hidePopover()
               setRole(e.target.value)
             }}
           >

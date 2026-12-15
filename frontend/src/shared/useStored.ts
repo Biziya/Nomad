@@ -1,14 +1,17 @@
 import { useState } from 'react'
 import { persist, type openStore, type Records } from './storage'
-export function useStored<K extends keyof Records>(
-  store: ReturnType<typeof openStore>,
-  key: K,
-) {
-  const [value, set] = useState(store.initial[key])
-  function save(next: Records[K]) {
-    if (!persist(store, key, next)) return false
-    set(next)
-    return true
+import type { Notify } from './toasts'
+
+export function useStored(store: ReturnType<typeof openStore>, notify: Notify) {
+  const [records, setRecords] = useState(store.initial)
+
+  function save<K extends keyof Records>(key: K) {
+    return (next: Records[K]) => {
+      if (!persist(store, key, next, (message) => notify('error', message)))
+        return false
+      setRecords((current) => ({ ...current, [key]: next }))
+      return true
+    }
   }
-  return [value, save] as const
+  return { records, save }
 }

@@ -84,7 +84,7 @@ export function Toasts({
   if (!items.length) return null
   return createPortal(
     <div
-      className="pointer-events-none fixed top-4 right-4 z-50 grid w-[min(350px,90vw)] gap-2"
+      className="pointer-events-none fixed top-[80px] right-4 z-50 grid w-[min(350px,90vw)] gap-2"
       aria-label="Notifications"
     >
       {items.map((item) => (
