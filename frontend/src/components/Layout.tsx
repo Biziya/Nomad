@@ -1,9 +1,11 @@
+import { useState, useEffect } from 'react'
 import {
   CalendarDays,
   Settings,
   ChevronsLeft,
   ChevronsRight,
   CircleHelp,
+  RefreshCw,
 } from 'lucide-react'
 export function Sidebar({
   collapsed,
@@ -53,35 +55,42 @@ export function Sidebar({
           </a>
         )}
       </nav>
-      <small className="version">v0.0.0.1</small>
+      <small className="mt-auto text-left text-[11px] text-[#84909b] min-[691px]:pt-[16px] max-[691px]:m-0">
+        v0.0.0.1
+      </small>
     </aside>
   )
 }
 export function Header({
   role,
   setRole,
+  refresh,
   showHelp,
   settings,
 }: {
+  refresh: () => void
   role: string
   setRole: (r: string) => void
   showHelp: (v: boolean) => void
   settings: boolean
 }) {
   return (
-    <header className="line">
-      <h1>{settings ? 'Settings' : 'Employee schedule'}</h1>
+    <header className="line -mx-[26px] h-[76px] flex-none border-0 border-b border-solid border-line px-[26px] max-[981px]:-mx-[14px] max-[981px]:h-[60px] max-[981px]:px-[14px]">
+      <h1 className="text-[23px] font-[680] tracking-[-0.75px] max-[691px]:text-[17px]">
+        {settings ? 'Settings' : 'Employee schedule'}
+      </h1>
       <div className="actions">
+        <RefreshButton refresh={refresh} />
         <button
           aria-label="Help"
-          className="help"
+          className="size-[38px] rounded-full text-[#536170] hover:bg-[#edf1f4] max-[691px]:size-[32px]"
           onClick={() => showHelp(true)}
         >
-          <CircleHelp />
+          <CircleHelp className="size-[23px]" />
         </button>
         <button
           aria-label="User information"
-          className="profile"
+          className="profile size-[39px] rounded-full border border-solid border-[#b7e8d7] bg-[#d7f2e9] font-[680] text-[#00684f] hover:shadow-[0_0_0_4px_#effaf5] max-[691px]:size-[32px]"
           popoverTarget="account"
         >
           BK
@@ -97,16 +106,12 @@ export function Header({
           <dt>Last verified</dt>
           <dd>Not verified</dd>
         </dl>
-        <label>
+        <label className="mt-[17px] mb-[12px] grid gap-[7px] text-[13px]">
           Access level
           <select
             value={role}
             onChange={(e) => {
-              try {
-                sessionStorage.setItem('nomad.previewRole', e.target.value)
-              } catch {
-                alert('Access preview will reset when you reload.')
-              }
+              e.currentTarget.closest<HTMLElement>('[popover]')?.hidePopover()
               setRole(e.target.value)
             }}
           >
@@ -115,8 +120,38 @@ export function Header({
             ))}
           </select>
         </label>
-        <small>Preview · Saved in this browser</small>
+        <small className="text-muted">Preview · Saved in this browser</small>
       </div>
     </header>
+  )
+}
+
+function RefreshButton({ refresh }: { refresh: () => void }) {
+  const [spinning, setSpinning] = useState(false)
+  useEffect(() => {
+    if (!spinning) return
+    const timer = window.setTimeout(() => setSpinning(false), 600)
+    return () => window.clearTimeout(timer)
+  }, [spinning])
+  return (
+    <button
+      type="button"
+      title="Refresh data"
+      aria-label="Refresh data"
+      disabled={spinning}
+      className="size-[38px] rounded-full text-[#536170] hover:bg-[#dcf3eb] hover:text-primary disabled:opacity-100 max-[691px]:size-[32px]"
+      onClick={() => {
+        setSpinning(true)
+        refresh()
+      }}
+    >
+      <RefreshCw
+        className={
+          spinning
+            ? 'size-[21px] motion-safe:animate-[spin_600ms_linear_1]'
+            : 'size-[21px]'
+        }
+      />
+    </button>
   )
 }

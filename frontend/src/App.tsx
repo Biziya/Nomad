@@ -1,5 +1,7 @@
+import { Toasts } from './components/Toast'
+import { useToast } from './shared/useToast'
 import { useStored } from './shared/useStored'
-import { loadBrowserStore, type openStore } from './shared/storage'
+import { loadBrowserStore, type BrowserStore } from './shared/storage'
 import { Review } from './components/Review'
 import { ArrowRightLeft, Redo2, Undo2, X, Check } from 'lucide-react'
 import { useMemo, useState, useRef, useEffect } from 'react'
@@ -17,7 +19,7 @@ import { useWorkerDrag } from './team/useWorkerDrag'
 import { useRange } from './schedule/useRange'
 import { validateSchedule } from './schedule/rules'
 import { ManageTeam } from './team/ManageTeam'
-import { RosterDialog, type EditTarget } from './team/RosterEditor'
+import { editMessage, RosterDialog, type EditTarget } from './team/RosterEditor'
 import {
   moveWorker,
   displayName,
@@ -53,7 +55,8 @@ export default function App() {
     )
   return <Workspace store={store} />
 }
-function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
+function Workspace({ store }: { store: BrowserStore }) {
+  const { notify, items, dismiss } = useToast()
   const [role, setRole] = useState(() => {
     try {
       return sessionStorage.getItem('nomad.previewRole') || 'Developer'
@@ -84,9 +87,11 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
   const [help, showHelp] = useState(false)
   const [managingTeam, setManagingTeam] = useState(false)
   const [directoryRevision, refreshDirectory] = useState(0)
-  const [validationError, setValidationError] = useState('')
-
-  const [savedRoster, saveRoster] = useStored(store, 'nomad.team')
+  const [confirmRefresh, setConfirmRefresh] = useState(false)
+  const { records, save, refresh } = useStored(store, notify)
+  const savedRoster = records['nomad.team']
+  const customCodes = records['nomad.codes']
+  const scheduleChanges = records['nomad.schedule.2026']
   const roster = useMemo(
     () => loadRoster(savedRoster, sampleRoster),
     [savedRoster],
@@ -100,21 +105,19 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
     setPendingTransfer({ worker, unit }),
   )
   const [target, setEditTarget] = useState<EditTarget | null>(null)
-  function updateRoster(next: Roster, label = 'team changes') {
-    if (!editHistory.commit<Roster>(label, roster, next, saveRoster, true))
+  function updateRoster(next: Roster, message: string, label = 'team changes') {
+    if (
+      !editHistory.commit<Roster>(label, roster, next, save('nomad.team'), true)
+    )
       return false
     grid.reset()
     setSearchQuery('')
     setSelectedDepartments(null)
+    notify('success', message)
     setEditTarget(null)
     return true
   }
   const [addingCode, setAddingCode] = useState(false)
-  const [customCodes, saveCodes] = useStored(store, 'nomad.codes')
-  const [scheduleChanges, saveSchedule] = useStored(
-    store,
-    'nomad.schedule.2026',
-  )
   const [query, setSearchQuery] = useState('')
   const [departmentFilter, setSelectedDepartments] = useState<string[] | null>(
     null,
@@ -156,37 +159,52 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
     days[0].index,
     days.length,
     scheduleChanges,
-    (next, affected) => {
+    (next, affected, message) => {
       if (guest) return false
       try {
         const checked = validateSchedule(affected, scheduleChanges, next, year)
-        setValidationError('')
-        return editHistory.commit(
+        const saved = editHistory.commit(
           'schedule edit',
           scheduleChanges,
           checked,
-          saveSchedule,
+          save('nomad.schedule.2026'),
         )
+        if (saved && message) notify('success', message)
+        return saved
       } catch (e) {
-        setValidationError((e as Error).message)
+        notify('warning', (e as Error).message)
         return false
       }
     },
   )
+  function refreshData(confirmed = false) {
+    // Read again on confirmation in case another tab saved while the prompt was open.
+    const result = refresh(!confirmed && editHistory.hasEntries)
+    setConfirmRefresh(result === 'confirm')
+    if (typeof result === 'string') return
+    editHistory.clear()
+    grid.reset()
+    const names = loadRoster(result['nomad.team'], sampleRoster).departments
+    setSelectedDepartments(
+      (current) => current?.filter((name) => names.includes(name)) ?? null,
+    )
+  }
+
   function applyHistory(forward: boolean) {
     if (
       guest ||
+      confirmRefresh ||
       target ||
       transfer ||
       drag.worker ||
       grid.editing ||
       addingCode ||
-      help ||
-      validationError
+      help
     )
       return
     const step = editHistory.travel(forward)
     if (!step) return
+    notify('info', forward ? 'Changes restored.' : 'Changes undone.')
     if (step.managerOnly) {
       refreshDirectory((n) => n + 1)
       setSearchQuery('')
@@ -242,7 +260,12 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
       : grid.count + ' cells selected'
   return (
     <div
-      className={collapsed ? 'app compact' : 'app'}
+      className={
+        'grid h-dvh max-[691px]:flex max-[691px]:flex-col ' +
+        (collapsed
+          ? 'compact grid-cols-[66px_minmax(0,1fr)]'
+          : 'grid-cols-[192px_minmax(0,1fr)]')
+      }
       onInput={(event) => {
         const field = event.target
         if (
@@ -260,20 +283,27 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
         }
       }}
     >
+      <Toasts items={items} dismiss={dismiss} />
       <Sidebar
         collapsed={collapsed}
         toggle={toggle}
         guest={guest}
         settings={settings}
       />
-      <main>
+      <main className="flex min-h-0 flex-col px-[26px] max-[981px]:px-[14px] max-[691px]:flex-1">
         <Header
+          refresh={() => refreshData()}
           role={role}
           settings={settings}
           showHelp={showHelp}
           setRole={(r) => {
             grid.reset()
-            setValidationError('')
+            try {
+              sessionStorage.setItem('nomad.previewRole', r)
+              notify('info', 'Switched to ' + r + ' view.')
+            } catch {
+              notify('warning', 'Access preview will reset when you reload.')
+            }
             setRole(r)
           }}
         />
@@ -341,13 +371,37 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
           )}
           <span>
             {!guest && controls}
-            <Check />
+            <Check className="w-[15px]" />
             Saved in this browser
           </span>
         </footer>
       </main>
+      {confirmRefresh && (
+        <Modal title="Refresh data?" close={() => setConfirmRefresh(false)}>
+          <p>
+            Another tab changed the saved data. Refreshing will clear undo and
+            redo history for this tab.
+          </p>
+          <div className="line">
+            <button
+              type="button"
+              className="control"
+              onClick={() => setConfirmRefresh(false)}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="primary"
+              onClick={() => refreshData(true)}
+            >
+              Refresh
+            </button>
+          </div>
+        </Modal>
+      )}
       {manager && drag.worker && !managingTeam && (
-        <aside className="drop-list">
+        <aside className="drop-list fixed right-[20px] top-[90px] z-9 max-h-[70vh] w-[min(300px,90vw)] flex-col items-stretch justify-start gap-[6px] rounded-[12px] border border-solid border-line bg-surface p-[14px] text-[13px] wrap-anywhere shadow-[0_6px_26px_#102e4930]">
           <strong>Move {displayName(drag.worker)} to</strong>
           {roster.teams.map((unit) => (
             <div key={JSON.stringify(unit)} {...drag.destination(unit)}>
@@ -381,6 +435,7 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
               if (
                 updateRoster(
                   moveWorker(roster, transfer.worker.id, transfer.unit),
+                  'Worker moved.',
                   'worker move',
                 )
               )
@@ -389,28 +444,18 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
           />
         </Modal>
       )}
-      {validationError && (
-        <Modal
-          title="Can’t save this shift"
-          close={() => setValidationError('')}
-        >
-          <p role="alert">{validationError}</p>
-          <button className="primary" onClick={() => setValidationError('')}>
-            OK
-          </button>
-        </Modal>
-      )}
       {manager && managingTeam && (
         <Modal title="Manage team" close={() => setManagingTeam(false)}>
           <ManageTeam
             key={directoryRevision}
+            notify={notify}
             controls={controls}
             drag={drag}
             roster={roster}
             edit={setEditTarget}
             current={selected.length === 1 ? selected[0] : ''}
-            apply={(batch) => {
-              if (updateRoster(mergeRoster(roster, batch))) {
+            apply={(batch, message) => {
+              if (updateRoster(mergeRoster(roster, batch), message)) {
                 if (batch.workers.length === 1)
                   setSelectedDepartments([batch.workers[0].department])
                 if (batch.workers.length) setManagingTeam(false)
@@ -425,7 +470,7 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
         <RosterDialog
           roster={roster}
           target={target}
-          apply={updateRoster}
+          apply={(next) => updateRoster(next, editMessage(target))}
           close={() => setEditTarget(null)}
         />
       )}
@@ -434,9 +479,10 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
       )}
       {!guest && grid.editing && (
         <Modal title={title} close={() => grid.edit(false)}>
-          <div className="choices">
+          <div className="choices mb-[16px] max-h-[52vh] overflow-auto">
             {entries.map((item) => (
               <button
+                className="w-full justify-start rounded-[5px] p-[7px] text-left text-[13px] hover:bg-[#edf1f4] aria-pressed:bg-[#dff5ed]"
                 key={item.code}
                 aria-pressed={item.code === grid.code}
                 onClick={() => grid.assign(item.code)}
@@ -455,14 +501,16 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
         <AddCodeDialog
           lookup={lookup}
           add={setAddingCode}
-          onSave={(item) =>
-            editHistory.commit<Entry[]>(
+          onSave={(item) => {
+            const saved = editHistory.commit<Entry[]>(
               'code addition',
               customCodes,
               [...customCodes, item],
-              saveCodes,
+              save('nomad.codes'),
             )
-          }
+            if (saved) notify('success', 'Schedule code added.')
+            return saved
+          }}
         />
       )}
     </div>
