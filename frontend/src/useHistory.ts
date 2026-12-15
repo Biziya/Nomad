@@ -1,43 +1,34 @@
-import { useState } from 'react'
+import { useState, useReducer } from 'react'
+import { allowed, createHistory } from './history'
 
-type Step = {
-  label: string
-  managerOnly: boolean
-  undo: () => boolean
-  redo: () => boolean
-}
-
-export function useHistory(manager: boolean, guest: boolean) {
-  const [past, setPast] = useState<Step[]>([])
-  const [future, setFuture] = useState<Step[]>([])
-  function commit<T>(
-    label: string,
-    before: T,
-    after: T,
-    save: (data: T) => boolean,
-    managerOnly = false,
-  ) {
-    if (guest || (managerOnly && !manager) || !save(after)) return false
-    const step = {
-      label,
-      managerOnly,
-      undo: () => save(before),
-      redo: () => save(after),
-    }
-    setPast([...past.slice(-99), step])
-    setFuture([])
-    return true
+export function useHistory(role: string) {
+  const [history] = useState(createHistory)
+  const [, refresh] = useReducer((n) => n + 1, 0)
+  return {
+    undo: allowed(history.undo, role),
+    redo: allowed(history.redo, role),
+    commit<T>(
+      label: string,
+      before: T,
+      after: T,
+      save: (data: T) => boolean,
+      managerOnly = false,
+    ) {
+      const saved = history.commit(
+        label,
+        before,
+        after,
+        save,
+        managerOnly,
+        role,
+      )
+      if (saved) refresh()
+      return saved
+    },
+    travel(forward: boolean) {
+      const step = history.travel(forward, role)
+      if (step) refresh()
+      return step
+    },
   }
-  const allowed = (step?: Step) =>
-    !guest && step && (!step.managerOnly || manager) ? step : undefined
-  const undo = allowed(past.at(-1))
-  const redo = allowed(future.at(-1))
-  function travel(forward: boolean) {
-    const step = forward ? redo : undo
-    if (!step || !(forward ? step.redo() : step.undo())) return
-    setPast(forward ? [...past, step] : past.slice(0, -1))
-    setFuture(forward ? future.slice(0, -1) : [...future, step])
-    return step
-  }
-  return { commit, travel, undo, redo }
 }

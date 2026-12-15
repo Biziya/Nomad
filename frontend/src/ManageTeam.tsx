@@ -1,7 +1,7 @@
 import type { useWorkerDrag } from './useWorkerDrag'
-import { displayName } from './team'
+
 import { useState, type ReactNode } from 'react'
-import { headers, parseTeam, type Roster } from './team'
+import { displayName, findTeam, headers, parseTeam, type Roster } from './team'
 import { Placement, WorkerFields, type EditTarget } from './RosterEditor'
 import { Pencil, Trash2, GripVertical } from 'lucide-react'
 import type { SheetData } from 'read-excel-file/browser'
@@ -26,7 +26,7 @@ export function ManageTeam({
   const [tab, setTab] = useState('Departments & teams')
   const [problem, error] = useState('')
   const [batch, preview] = useState<Roster | null>(null)
-  const [loading, busy] = useState(false)
+  const [loading, setLoading] = useState(false)
   const [lastDepartment, setLastDepartment] = useState(current)
 
   const directory = tab === 'Departments & teams'
@@ -90,7 +90,7 @@ export function ManageTeam({
                   if (!file) return
                   preview(null)
                   error('')
-                  busy(true)
+                  setLoading(true)
                   try {
                     const { readSheet } =
                       await import('read-excel-file/browser')
@@ -98,7 +98,7 @@ export function ManageTeam({
                   } catch {
                     error('We couldn’t open this file. Try another .xlsx file.')
                   } finally {
-                    busy(false)
+                    setLoading(false)
                   }
                 }}
               />
@@ -156,11 +156,8 @@ export function ManageTeam({
                   String(form.get(h) ?? '').trim(),
                 )
                 const [department, surname, givenName, id, , team] = values
-                const newDepartment = e.currentTarget.querySelector(
-                  'input[name=Department]',
-                )
                 if (
-                  newDepartment &&
+                  form.has('newDepartment') &&
                   names.some(
                     (n) => n.toUpperCase() === department.toUpperCase(),
                   )
@@ -168,12 +165,8 @@ export function ManageTeam({
                   return error('This department already exists.')
                 if (!team) return error('Enter a team name.')
                 if (
-                  e.currentTarget.querySelector('input[name=Team]') &&
-                  roster.teams.some(
-                    (t) =>
-                      t.department === department &&
-                      t.name.toUpperCase() === team.toUpperCase(),
-                  )
+                  form.has('newTeam') &&
+                  findTeam(roster.teams, department, team)
                 )
                   return error('This team already exists.')
                 if (tab === 'Worker' && (!surname || !givenName || !id))

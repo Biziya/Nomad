@@ -1,0 +1,112 @@
+import type { Entry } from './data'
+import type { loadRoster } from './team'
+
+export type Records = {
+  'nomad.team': Parameters<typeof loadRoster>[0]
+  'nomad.codes': Entry[]
+  'nomad.schedule.2026': Record<string, string>
+}
+type Key = keyof Records
+type Database = Pick<Storage, 'getItem' | 'setItem'>
+const keys: Key[] = ['nomad.team', 'nomad.codes', 'nomad.schedule.2026']
+
+function object(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === 'object' && !Array.isArray(value)
+}
+function fields(value: unknown, names: string[]) {
+  return object(value) && names.every((name) => typeof value[name] === 'string')
+}
+function validTeam(value: unknown): value is Records['nomad.team'] {
+  if (
+    !object(value) ||
+    !Array.isArray(value.departments) ||
+    !value.departments.every((d) => typeof d === 'string') ||
+    !Array.isArray(value.workers)
+  )
+    return false
+  const current = 'teams' in value
+  if (
+    current &&
+    (!Array.isArray(value.teams) ||
+      !value.teams.every((t) => fields(t, ['name', 'department'])))
+  )
+    return false
+  const required = ['department', 'surname', 'givenName', 'register', 'phone']
+  if (current) required.push('id', 'team')
+  return value.workers.every((w) => fields(w, required))
+}
+function validCodes(value: unknown): value is Entry[] {
+  return (
+    Array.isArray(value) &&
+    value.every((item) => fields(item, ['code', 'en', 'mn', 'color']))
+  )
+}
+function validSchedule(value: unknown): value is Record<string, string> {
+  return (
+    object(value) &&
+    Object.entries(value).every(
+      ([key, code]) =>
+        /^.+-\d+$/.test(key) &&
+        Number(key.slice(key.lastIndexOf('-') + 1)) < 365 &&
+        typeof code === 'string',
+    )
+  )
+}
+
+export function openStore(db: Database) {
+  const snapshot = new Map(keys.map((key) => [key, db.getItem(key)]))
+  function read<T>(key: Key, initial: T, valid: (v: unknown) => v is T): T {
+    const raw = snapshot.get(key)
+    if (raw == null) return initial
+    const value: unknown = JSON.parse(raw)
+    if (!valid(value)) throw Error('Invalid saved data')
+    return value
+  }
+  const initial: Records = {
+    'nomad.team': read(
+      'nomad.team',
+      { departments: [], workers: [] },
+      validTeam,
+    ),
+    'nomad.codes': read('nomad.codes', [], validCodes),
+    'nomad.schedule.2026': read('nomad.schedule.2026', {}, validSchedule),
+  }
+  return {
+    initial,
+    save<K extends Key>(key: K, next: Records[K]) {
+      // A roster, its schedule and its codes must come from the same browser snapshot.
+      const raw = JSON.stringify(next)
+      if (keys.some((k) => db.getItem(k) !== snapshot.get(k)))
+        throw new StaleData()
+      db.setItem(key, raw)
+      snapshot.set(key, raw)
+    },
+  }
+}
+class StaleData extends Error {}
+
+export function loadBrowserStore() {
+  try {
+    return openStore(window.localStorage)
+  } catch {
+    return null
+  }
+}
+
+export function persist<K extends Key>(
+  store: ReturnType<typeof openStore>,
+  key: K,
+  next: Records[K],
+) {
+  try {
+    store.save(key, next)
+    return true
+  } catch (e) {
+    alert(
+      e instanceof StaleData
+        ? 'Another tab changed your data. Reload before editing.'
+        : 'Couldn’t save your changes. Check your browser’s storage settings.',
+    )
+    return false
+  }
+}

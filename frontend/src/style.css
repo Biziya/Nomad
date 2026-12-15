@@ -1,3 +1,4 @@
+/* Defaults and shared controls */
 * {
   box-sizing: border-box;
 }
@@ -49,6 +50,8 @@ svg {
   stroke-width: 1.8;
   flex-shrink: 0;
 }
+
+/* Layout and navigation */
 .app {
   height: 100dvh;
   display: grid;
@@ -69,6 +72,8 @@ header {
   flex: none;
 }
 .brand {
+  justify-content: flex-start;
+  border-radius: 9px;
   display: flex;
   align-items: center;
   padding-left: 9px;
@@ -135,10 +140,7 @@ footer svg {
     padding-top: 16px;
   }
 }
-.brand {
-  justify-content: flex-start;
-  border-radius: 9px;
-}
+
 .brand svg:last-child {
   width: 19px;
   height: 19px;
@@ -155,26 +157,24 @@ footer svg {
 .compact .brand svg:last-child {
   margin: 0;
 }
+
+/* Account and selection controls */
 #account {
   position: fixed;
   inset: 66px 26px auto auto;
   margin: 0;
-  width: 190px;
+  width: min(300px, 92vw);
   color: inherit;
   padding: 18px;
   border: 1px solid var(--line);
   box-shadow: 0 8px 30px #20334520;
   border-radius: 12px;
 }
-#account div {
-  margin: 5px 0 10px;
-}
+
 #account small {
   color: var(--muted);
 }
-.schedule {
-  user-select: none;
-}
+
 .schedule td button[aria-pressed='true'] {
   cursor: move;
   box-shadow:
@@ -209,6 +209,8 @@ footer button:hover {
     display: none;
   }
 }
+
+/* Page and toolbar */
 main {
   display: flex;
   flex-direction: column;
@@ -317,6 +319,8 @@ select {
   width: 144px;
   text-align: center;
 }
+
+/* Tables and sticky columns */
 .frame {
   border: 1px solid #d7dfe6;
   border-radius: 10px;
@@ -351,6 +355,7 @@ thead th {
   color: #435365;
 }
 .schedule {
+  user-select: none;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
@@ -520,6 +525,8 @@ footer svg {
   color: var(--muted);
   padding: 30px;
 }
+
+/* Settings */
 .settings {
   min-width: 640px;
   font-size: 13px;
@@ -538,6 +545,8 @@ footer svg {
 .settings .badge {
   min-width: 60px;
 }
+
+/* Dialogs and forms */
 dialog {
   border: 0;
   border-radius: 15px;
@@ -612,6 +621,8 @@ input[type='radio']:checked {
   outline: 2px solid var(--green);
   outline-offset: 2px;
 }
+
+/* Compact and mobile layout */
 .compact {
   grid-template-columns: 66px minmax(0, 1fr);
 }
@@ -724,6 +735,8 @@ input[type='radio']:checked {
     min-width: var(--dept);
   }
 }
+
+/* Help, profile and import */
 .help {
   color: #536170;
   border-radius: 50%;
@@ -738,9 +751,7 @@ input[type='radio']:checked {
 .tabs button:hover {
   background: #edf1f4;
 }
-#account {
-  width: min(300px, 92vw);
-}
+
 .guide details {
   border-top: 1px solid var(--line);
 }
@@ -858,6 +869,8 @@ form select {
   border-radius: 50%;
   background: var(--green);
 }
+
+/* Department filter */
 .departments {
   position: relative;
   z-index: 5;
@@ -940,6 +953,8 @@ form select {
     font-size: 17px;
   }
 }
+
+/* Team directory and worker transfers */
 .schedule .dept.team-col {
   left: var(--dept);
   min-width: var(--team);
@@ -985,18 +1000,7 @@ dialog:has(.tabs) {
 .directory {
   font-size: 13px;
 }
-.new-department {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 10px;
-}
-.new-department label {
-  flex: 1;
-}
-.new-department input {
-  min-width: 0;
-}
+
 @media (hover: hover) and (pointer: fine) {
   .directory-row:not(:hover):not(:focus-within) button,
   .schedule th:not(:hover):not(:focus-within) .rename svg {
@@ -1037,9 +1041,7 @@ dialog:has(.tabs) {
   width: 16px;
   height: 16px;
 }
-.directory-row.unit {
-  margin-left: 18px;
-}
+
 .directory small {
   font-size: 12px;
   color: var(--muted);
@@ -1202,6 +1204,7 @@ summary[data-destination='active'] {
   }
 }
 
+/* Confirmation dialogs */
 dialog:has(.review-action) {
   width: min(460px, 94vw);
 }
