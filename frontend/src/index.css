@@ -1,3 +1,21 @@
+/* Keep existing browser defaults for native form and table controls. */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities) source('./');
+
+@theme {
+  --color-primary: #00785f;
+  --color-line: #dfe5ea;
+  --color-muted: #5f6d7c;
+  --color-surface: #fff;
+  --color-canvas: #f9fbfc;
+  --color-success: #00785f;
+  --color-error: #b33137;
+  --color-warning: #975400;
+  --color-info: #345986;
+}
+
+@layer base {
 /* Defaults and shared controls */
 * {
   box-sizing: border-box;
@@ -7,9 +25,6 @@
     14px 'Inter Variable',
     sans-serif;
   color: #192838;
-  --green: #00785f;
-  --line: #dfe5ea;
-  --muted: #5f6d7c;
   --dept: 32px;
   --team: 36px;
   --name: 117px;
@@ -51,6 +66,9 @@ svg {
   flex-shrink: 0;
 }
 
+}
+
+@layer components {
 /* Layout and navigation */
 .app {
   height: 100dvh;
@@ -61,8 +79,8 @@ aside {
   display: flex;
   flex-direction: column;
   padding: 0 14px 18px;
-  background: #f9fbfc;
-  border-right: 1px solid var(--line);
+  background: var(--color-canvas);
+  border-right: 1px solid var(--color-line);
   overflow: auto;
   gap: 20px;
 }
@@ -104,7 +122,7 @@ nav a:hover,
 .active,
 .active:hover {
   background: #dcf3eb;
-  color: var(--green);
+  color: var(--color-primary);
   font-weight: 650;
 }
 .badge {
@@ -133,7 +151,7 @@ footer svg {
   }
   aside nav {
     flex: 1;
-    border-block: 1px solid var(--line);
+    border-block: 1px solid var(--color-line);
     padding-block: 19px;
   }
   .version {
@@ -166,13 +184,13 @@ footer svg {
   width: min(300px, 92vw);
   color: inherit;
   padding: 18px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--color-line);
   box-shadow: 0 8px 30px #20334520;
   border-radius: 12px;
 }
 
 #account small {
-  color: var(--muted);
+  color: var(--color-muted);
 }
 
 .schedule td button[aria-pressed='true'] {
@@ -180,7 +198,7 @@ footer svg {
   /* Reserve drags on selected cells for moves. Other cells remain scrollable. */
   touch-action: none;
   box-shadow:
-    inset 0 0 0 1.5px var(--green),
+    inset 0 0 0 1.5px var(--color-primary),
     inset 0 0 0 50px #00886c26;
 }
 .schedule td button[data-drop] {
@@ -197,7 +215,7 @@ footer,
   gap: 6px;
 }
 footer button {
-  color: var(--green);
+  color: var(--color-primary);
   font-weight: 630;
   padding: 6px;
   gap: 4px;
@@ -231,7 +249,7 @@ footer span {
   justify-content: space-between;
 }
 header {
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--color-line);
   margin: 0 -26px;
   padding: 0 26px;
 }
@@ -271,7 +289,7 @@ form input:not([type='radio']) {
   box-shadow: 0 1px 2px #14253407;
 }
 .primary {
-  background: var(--green);
+  background: var(--color-primary);
   color: white;
   border: 0;
   font-weight: 600;
@@ -281,7 +299,7 @@ form input:not([type='radio']) {
 }
 .control:focus-within,
 .date label:focus-within {
-  outline: 2px solid var(--green);
+  outline: 2px solid var(--color-primary);
 }
 .control svg {
   color: #617080;
@@ -339,8 +357,8 @@ table {
 th,
 td {
   padding: 0;
-  border-right: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
+  border-right: 1px solid var(--color-line);
+  border-bottom: 1px solid var(--color-line);
 }
 tr > :last-child {
   border-right: none;
@@ -499,7 +517,7 @@ tbody + tbody tr:first-child > * {
 }
 .schedule td button:hover,
 .schedule td button:focus-visible {
-  outline: 2px solid var(--green);
+  outline: 2px solid var(--color-primary);
   outline-offset: -2px;
 }
 tbody tr:hover .name,
@@ -515,7 +533,7 @@ td.weekend {
   color: inherit;
 }
 thead .today {
-  background: var(--green);
+  background: var(--color-primary);
   color: white;
   font-weight: 750;
   min-width: 29px;
@@ -528,23 +546,23 @@ td.today::after {
   content: '';
   position: absolute;
   inset: 0 0 -1px;
-  border-inline: 2px solid var(--green);
+  border-inline: 2px solid var(--color-primary);
   pointer-events: none;
 }
 footer {
   font-size: 12px;
-  color: var(--muted);
+  color: var(--color-muted);
   min-height: 43px;
 }
 footer span {
   gap: 5px;
 }
 footer svg {
-  color: var(--green);
+  color: var(--color-primary);
 }
 .empty {
   text-align: center;
-  color: var(--muted);
+  color: var(--color-muted);
   padding: 30px;
 }
 
@@ -562,7 +580,7 @@ footer svg {
   width: 49%;
 }
 .settings tr:hover {
-  background: #f9fbfc;
+  background: var(--color-canvas);
 }
 .settings .badge {
   min-width: 60px;
@@ -640,7 +658,7 @@ input[type='radio'] {
   cursor: pointer;
 }
 input[type='radio']:checked {
-  outline: 2px solid var(--green);
+  outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
 
@@ -775,13 +793,13 @@ input[type='radio']:checked {
 }
 
 .guide details {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--color-line);
 }
 .guide summary {
   font-weight: 600;
   padding: 11px 0;
   cursor: pointer;
-  color: var(--green);
+  color: var(--color-primary);
 }
 dialog:has(.guide) {
   width: min(490px, 94vw);
@@ -794,7 +812,7 @@ dialog:has(.guide) {
   font-size: 13px;
 }
 dt {
-  color: var(--muted);
+  color: var(--color-muted);
 }
 dd {
   margin: 0;
@@ -823,7 +841,7 @@ form select {
 }
 .guide dl div {
   padding: 8px 0;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--color-line);
 }
 .guide p {
   margin: 5px 0 16px;
@@ -841,7 +859,7 @@ form select {
 }
 .tabs button[aria-pressed='true'] {
   background: #dcf3eb;
-  color: var(--green);
+  color: var(--color-primary);
 }
 .hex input[type='color'] {
   padding: 3px;
@@ -879,7 +897,7 @@ form select {
   overflow: hidden;
 }
 .jump {
-  color: var(--green);
+  color: var(--color-primary);
   background: #effbf7;
   font-weight: 600;
   border-color: #b5e4d6;
@@ -889,7 +907,7 @@ form select {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--green);
+  background: var(--color-primary);
 }
 
 /* Department filter */
@@ -908,7 +926,7 @@ form select {
   right: 0;
   top: calc(100% + 6px);
   width: min(282px, 90vw);
-  border: 1px solid var(--line);
+  border: 1px solid var(--color-line);
   border-radius: 10px;
   padding: 10px;
   background: white;
@@ -937,20 +955,20 @@ form select {
   background: #eaf6f2;
 }
 .options input {
-  accent-color: var(--green);
+  accent-color: var(--color-primary);
   width: 16px;
   height: 16px;
   flex: none;
 }
 .bulk {
   display: flex;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--color-line);
   padding-top: 6px;
 }
 .bulk button {
   flex: 1;
   padding: 8px;
-  color: var(--green);
+  color: var(--color-primary);
   font-weight: 600;
   border-radius: 5px;
 }
@@ -1000,7 +1018,7 @@ tbody .team-col {
 }
 .rename:hover {
   text-decoration: underline;
-  color: var(--green);
+  color: var(--color-primary);
 }
 .rename span {
   white-space: nowrap;
@@ -1010,7 +1028,7 @@ tbody .team-col {
 .rename svg {
   width: 12px;
   height: 12px;
-  color: var(--green);
+  color: var(--color-primary);
 }
 dialog:has(.directory),
 dialog:has(.tabs) {
@@ -1030,11 +1048,11 @@ dialog:has(.tabs) {
   }
 }
 .directory p {
-  color: var(--muted);
+  color: var(--color-muted);
   line-height: 1.55;
 }
 .directory-group {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--color-line);
   padding: 10px 0;
 }
 .directory-row {
@@ -1049,11 +1067,11 @@ dialog:has(.tabs) {
 }
 .directory-row button {
   padding: 6px;
-  color: var(--green);
+  color: var(--color-primary);
 }
 .directory-row button:last-child,
 .directory-row button:last-child:hover {
-  color: #b33137;
+  color: var(--color-error);
 }
 .directory-row button:enabled:hover {
   background: #eef4f7;
@@ -1066,11 +1084,11 @@ dialog:has(.tabs) {
 
 .directory small {
   font-size: 12px;
-  color: var(--muted);
+  color: var(--color-muted);
   white-space: nowrap;
 }
 .primary.danger {
-  background: #b33137;
+  background: var(--color-error);
 }
 form[hidden] {
   display: none;
@@ -1097,7 +1115,7 @@ dialog:has(.organization) {
 .history-controls button {
   padding: 6px;
   gap: 5px;
-  color: var(--green);
+  color: var(--color-primary);
   font-size: 12px;
   font-weight: 600;
   border-radius: 6px;
@@ -1117,7 +1135,7 @@ dialog:has(.organization) {
   gap: 24px;
 }
 .organization .directory {
-  border-left: 1px solid var(--line);
+  border-left: 1px solid var(--color-line);
   padding: 0 10px 0 22px;
   max-height: 62vh;
   overflow: auto;
@@ -1128,7 +1146,7 @@ dialog:has(.organization) {
 }
 .organization .team-tip {
   font-size: 12px;
-  color: var(--muted);
+  color: var(--color-muted);
   margin-top: 14px;
 }
 .create-team strong {
@@ -1149,7 +1167,7 @@ dialog:has(.organization) {
   font-size: 18px;
   width: 12px;
   text-align: center;
-  color: var(--green);
+  color: var(--color-primary);
 }
 .unit-details[open] .directory-row.unit:before {
   transform: rotate(90deg);
@@ -1167,7 +1185,7 @@ dialog:has(.organization) {
 }
 .worker-drag svg {
   width: 15px;
-  color: var(--muted);
+  color: var(--color-muted);
 }
 .empty-unit {
   display: block;
@@ -1190,7 +1208,7 @@ dialog:has(.organization) {
   background: white;
   box-shadow: 0 6px 26px #102e4930;
   border-radius: 12px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--color-line);
   padding: 14px;
   gap: 6px;
   font-size: 13px;
@@ -1198,15 +1216,15 @@ dialog:has(.organization) {
 .drop-list div {
   padding: 10px;
   border-radius: 6px;
-  color: var(--muted);
+  color: var(--color-muted);
 }
 .drop-list [data-destination],
 summary[data-destination] {
   background: #edf9f4;
-  color: var(--green);
+  color: var(--color-primary);
 }
 [data-destination='active'] {
-  outline: 2px solid var(--green);
+  outline: 2px solid var(--color-primary);
   outline-offset: -2px;
 }
 .drop-list [data-destination='active'],
@@ -1249,14 +1267,14 @@ section > .line h2 {
   flex: none;
   border-radius: 11px;
   background: #def4ec;
-  color: var(--green);
+  color: var(--color-primary);
 }
 .review-icon.remove {
   background: #ffeded;
-  color: #b33137;
+  color: var(--color-error);
 }
 .review-action dl {
-  border: 1px solid var(--line);
+  border: 1px solid var(--color-line);
   border-radius: 10px;
   margin: 0;
   background: #f8fafb;
@@ -1271,7 +1289,7 @@ section > .line h2 {
   line-height: 1.5;
 }
 .review-action dl div + div {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--color-line);
 }
 .review-action dd {
   display: flex;
@@ -1283,7 +1301,7 @@ section > .line h2 {
 }
 .review-action dd span,
 .review-action dd svg {
-  color: var(--muted);
+  color: var(--color-muted);
 }
 .review-action dd svg {
   width: 15px;
@@ -1294,12 +1312,12 @@ section > .line h2 {
 }
 .review-action dd svg + strong,
 dialog:has(.lucide-arrow-right-left) .review-action dl div:last-child strong {
-  color: var(--green);
+  color: var(--color-primary);
 }
 .review-action p {
   font-size: 13px;
   line-height: 1.5;
-  color: var(--muted);
+  color: var(--color-muted);
   margin: 12px 0 0;
 }
 .review-buttons {
@@ -1314,4 +1332,5 @@ dialog:has(.lucide-arrow-right-left) .review-action dl div:last-child strong {
 }
 .primary.danger:hover {
   background: #932329;
+}
 }
