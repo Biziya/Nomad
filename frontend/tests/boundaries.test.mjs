@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { validateSchedule } from '../src/rules.ts'
+import { validateSchedule } from '../src/schedule/rules.ts'
 const rows = ['a', 'b'].map((id) => ({
   id,
   name: id,

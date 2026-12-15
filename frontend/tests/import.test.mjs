@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { readSheet } from 'read-excel-file/node'
-import { parseTeam } from '../src/team.ts'
+import { parseTeam } from '../src/team/team.ts'
 
 const workbook = await readFile(
   new URL('./fixtures/example.xlsx', import.meta.url),

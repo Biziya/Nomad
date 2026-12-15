@@ -47,7 +47,7 @@ export function DepartmentFilter({ names, selected, onChange }: Props) {
   }
   return (
     <div
-      className="departments"
+      className="relative z-5 max-[691px]:ml-auto"
       ref={root}
       onKeyDown={(e) => {
         if (e.key === 'Escape') {
@@ -66,15 +66,16 @@ export function DepartmentFilter({ names, selected, onChange }: Props) {
         }}
       >
         <Building2 />
-        <span>{summary}</span>
+        <span className="max-w-[155px] truncate">{summary}</span>
         <ChevronDown />
       </button>
       {open && (
-        <div className="department-menu">
+        <div className="absolute right-0 top-[calc(100%+6px)] w-[min(282px,90vw)] rounded-[10px] border border-solid border-line bg-surface p-[10px] text-[13px] shadow-[0_8px_30px_#20334520] max-[691px]:max-w-[calc(100vw-28px)]">
           <label className="control">
             <Search />
             <input
               type="search"
+              className="flex-1"
               autoFocus
               aria-label="Search departments"
               placeholder="Search departments"
@@ -85,10 +86,11 @@ export function DepartmentFilter({ names, selected, onChange }: Props) {
               }}
             />
           </label>
-          <div className="options">
+          <div className="options my-[8px] max-h-[min(35vh,270px)] overflow-auto">
             {matches.map(({ name }) => (
               <label key={name}>
                 <input
+                  className="size-[16px] flex-none accent-primary"
                   type="checkbox"
                   checked={selected.includes(name)}
                   onChange={() => toggle(name)}
@@ -98,7 +100,7 @@ export function DepartmentFilter({ names, selected, onChange }: Props) {
             ))}
             {!matches.length && <p>No matching departments</p>}
           </div>
-          <div className="bulk">
+          <div className="bulk flex border-0 border-t border-solid border-line pt-[6px]">
             <button onClick={() => onChange(names)}>Show all</button>
             <button onClick={() => onChange([])}>Hide all</button>
           </div>

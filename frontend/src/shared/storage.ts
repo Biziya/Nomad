@@ -1,5 +1,5 @@
-import type { Entry } from './data'
-import type { loadRoster } from './team'
+import type { Entry } from '../data'
+import type { loadRoster } from '../team/team'
 
 export type Records = {
   'nomad.team': Parameters<typeof loadRoster>[0]
@@ -71,13 +71,31 @@ function validSchedule(value: unknown): value is Record<string, string> {
   )
 }
 
-export function openStore(db: Database) {
+export class InvalidData extends Error {
+  constructor() {
+    super('Invalid saved data')
+  }
+}
+export type BrowserStore = {
+  initial: Records
+  refresh: () => BrowserStore | null
+  save: <K extends Key>(key: K, next: Records[K]) => void
+}
+
+export function openStore(db: Database): BrowserStore {
   const snapshot = new Map(keys.map((key) => [key, db.getItem(key)]))
+  const changed = () =>
+    keys.some((key) => db.getItem(key) !== snapshot.get(key))
   function read<T>(key: Key, initial: T, valid: (v: unknown) => v is T): T {
     const raw = snapshot.get(key)
     if (raw == null) return initial
-    const value: unknown = JSON.parse(raw)
-    if (!valid(value)) throw Error('Invalid saved data')
+    let value: unknown
+    try {
+      value = JSON.parse(raw)
+    } catch {
+      throw new InvalidData()
+    }
+    if (!valid(value)) throw new InvalidData()
     return value
   }
   const initial: Records = {
@@ -91,11 +109,12 @@ export function openStore(db: Database) {
   }
   return {
     initial,
+    // Only replace the workspace after all three records have been validated.
+    refresh: () => (changed() ? openStore(db) : null),
     save<K extends Key>(key: K, next: Records[K]) {
       // A roster, its schedule and its codes must come from the same browser snapshot.
       const raw = JSON.stringify(next)
-      if (keys.some((k) => db.getItem(k) !== snapshot.get(k)))
-        throw new StaleData()
+      if (changed()) throw new StaleData()
       db.setItem(key, raw)
       snapshot.set(key, raw)
     },
@@ -112,18 +131,21 @@ export function loadBrowserStore() {
 }
 
 export function persist<K extends Key>(
-  store: ReturnType<typeof openStore>,
+  store: BrowserStore,
   key: K,
   next: Records[K],
+  report: (message: string) => void,
 ) {
   try {
     store.save(key, next)
     return true
   } catch (e) {
-    alert(
+    report(
       e instanceof StaleData
-        ? 'Another tab changed your data. Reload before editing.'
-        : 'Couldn’t save your changes. Check your browser’s storage settings.',
+        ? 'Another tab changed your data. Refresh before editing.'
+        : e instanceof DOMException && e.name === 'QuotaExceededError'
+          ? 'Browser storage is full. Changes were not saved.'
+          : 'Couldn’t save your changes. Check your browser’s storage settings.',
     )
     return false
   }

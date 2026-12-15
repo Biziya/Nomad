@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { openStore } from '../src/storage.ts'
+import { openStore, persist } from '../src/shared/storage.ts'
 
 const schedule = 'nomad.schedule.2026'
 const team = 'nomad.team'
@@ -168,4 +168,60 @@ test('an incomplete current worker is never downgraded to a legacy register ID',
     }),
   )
   assert.throws(() => openStore(db))
+})
+
+test('save failures report quota and stale writes without reporting success', () => {
+  const db = fake()
+  const store = openStore(db)
+  const errors = []
+  const report = (message) => errors.push(message)
+  assert.equal(persist(store, codes, [], report), true)
+  assert.deepEqual(errors, [])
+  db.setItem(team, '{}')
+  assert.equal(persist(store, codes, [], report), false)
+  assert.match(errors.pop(), /Another tab/)
+  const failed = openStore({
+    getItem: () => null,
+    setItem() {
+      throw new DOMException('full', 'QuotaExceededError')
+    },
+  })
+  assert.equal(persist(failed, codes, [], report), false)
+  assert.match(errors.pop(), /full/)
+})
+
+test('refresh compares against the latest local save and accepts a complete external snapshot', () => {
+  const db = fake()
+  const current = openStore(db)
+  current.save(schedule, { 'worker-1': 'AL' })
+  assert.equal(current.refresh(), null)
+  const external = openStore(db)
+  external.save(codes, [
+    { code: 'NEW', en: 'Example', mn: 'Example', color: '#00886c' },
+  ])
+  external.save(schedule, { 'worker-1': 'NEW' })
+  const next = current.refresh()
+  assert.equal(next.initial[schedule]['worker-1'], 'NEW')
+  assert.equal(next.initial[codes][0].code, 'NEW')
+  assert.throws(() => current.save(schedule, {}))
+  next.save(schedule, { 'worker-1': 'S' })
+  assert.equal(next.refresh(), null)
+})
+
+test('invalid or inaccessible refresh leaves the previous snapshot and stored bytes alone', () => {
+  const db = fake()
+  const current = openStore(db)
+  const before = { 'worker-1': 'S' }
+  current.save(schedule, before)
+  db.setItem(team, '{')
+  assert.throws(() => current.refresh(), /invalid/i)
+  assert.equal(db.getItem(team), '{')
+  assert.deepEqual(JSON.parse(db.getItem(schedule)), before)
+  assert.throws(() => current.save(schedule, {}))
+  db.setItem(team, null)
+  assert.equal(current.refresh(), null)
+  db.getItem = () => {
+    throw Error('blocked')
+  }
+  assert.throws(() => current.refresh(), /blocked/)
 })

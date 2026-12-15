@@ -1,3 +1,4 @@
+import type { Notify } from '../shared/toasts'
 import type { useWorkerDrag } from './useWorkerDrag'
 
 import { useState, type ReactNode } from 'react'
@@ -13,18 +14,20 @@ export function ManageTeam({
   edit,
   drag,
   controls,
+  notify,
 }: {
+  notify: Notify
   drag: ReturnType<typeof useWorkerDrag>
   controls: ReactNode
   roster: Roster
   current: string
-  apply: (batch: Roster) => boolean
+  apply: (batch: Roster, message: string) => boolean
   edit: (target: EditTarget) => void
 }) {
   const names = roster.departments
   const registers = roster.workers.map((w) => w.register)
   const [tab, setTab] = useState('Departments & teams')
-  const [problem, error] = useState('')
+  const [problem, setError] = useState('')
   const [batch, preview] = useState<Roster | null>(null)
   const [loading, setLoading] = useState(false)
   const [lastDepartment, setLastDepartment] = useState(current)
@@ -34,10 +37,20 @@ export function ManageTeam({
     try {
       const parsed = parseTeam(data, names, registers, roster.teams)
       if (tab === 'Import Excel') preview(parsed)
-      else return apply(parsed)
+      else
+        return apply(
+          parsed,
+          parsed.workers.length
+            ? 'Worker added.'
+            : parsed.departments.length
+              ? 'Department created.'
+              : 'Team created.',
+        )
     } catch (e) {
       const message = (e as Error).message
-      error(tab === 'Import Excel' ? message : message.replace(/^Row 2 · /, ''))
+      setError(
+        tab === 'Import Excel' ? message : message.replace(/^Row 2 · /, ''),
+      )
     }
   }
   return (
@@ -51,7 +64,7 @@ export function ManageTeam({
               aria-pressed={t === tab}
               onClick={() => {
                 setTab(t)
-                error('')
+                setError('')
                 preview(null)
               }}
             >
@@ -61,7 +74,13 @@ export function ManageTeam({
         </div>
         {controls}
       </div>
-      <div className={directory ? 'organization' : ''}>
+      <div
+        className={
+          directory
+            ? 'organization grid grid-cols-[minmax(210px,1fr)_minmax(0,1.7fr)] gap-[24px] max-[721px]:block'
+            : ''
+        }
+      >
         <div>
           {tab === 'Import Excel' ? (
             <div className="import">
@@ -75,7 +94,7 @@ export function ManageTeam({
                 Give each new department a team. If a worker’s team is blank,
                 they’ll join General.
               </p>
-              <label htmlFor="team-file" className="file-label">
+              <label htmlFor="team-file" className="file-label mb-[8px] block">
                 Excel file
               </label>
               <input
@@ -89,14 +108,17 @@ export function ManageTeam({
                   const file = e.target.files?.[0]
                   if (!file) return
                   preview(null)
-                  error('')
+                  setError('')
                   setLoading(true)
                   try {
                     const { readSheet } =
                       await import('read-excel-file/browser')
                     check(await readSheet(file, 1))
                   } catch {
-                    error('We couldn’t open this file. Try another .xlsx file.')
+                    notify(
+                      'warning',
+                      'We couldn’t open this file. Try another .xlsx file.',
+                    )
                   } finally {
                     setLoading(false)
                   }
@@ -118,7 +140,7 @@ export function ManageTeam({
                       )
                       .join(' · ')}
                   </p>
-                  <div className="review">
+                  <div className="mb-[16px] max-h-[190px] overflow-auto wrap-anywhere">
                     {batch.teams.map((t) => (
                       <div key={JSON.stringify(t)}>
                         {t.department} / {t.name}
@@ -134,7 +156,14 @@ export function ManageTeam({
                   <button
                     className="primary"
                     onClick={() => {
-                      if (apply(batch)) {
+                      const count = batch.workers.length
+                      const message = count
+                        ? count +
+                          (count === 1
+                            ? ' employee imported.'
+                            : ' employees imported.')
+                        : 'Teams imported.'
+                      if (apply(batch, message)) {
                         preview(null)
                         setTab('Departments & teams')
                       }
@@ -162,18 +191,18 @@ export function ManageTeam({
                     (n) => n.toUpperCase() === department.toUpperCase(),
                   )
                 )
-                  return error('This department already exists.')
-                if (!team) return error('Enter a team name.')
+                  return setError('This department already exists.')
+                if (!team) return setError('Enter a team name.')
                 if (
                   form.has('newTeam') &&
                   findTeam(roster.teams, department, team)
                 )
-                  return error('This team already exists.')
+                  return setError('This team already exists.')
                 if (tab === 'Worker' && (!surname || !givenName || !id))
-                  return error(
+                  return setError(
                     'Enter a surname, given name and register number.',
                   )
-                error('')
+                setError('')
                 if (check([headers, values]) && directory) {
                   setLastDepartment(department)
                   requestAnimationFrame(() => {
@@ -213,14 +242,14 @@ export function ManageTeam({
           )}
           {problem && <p role="alert">{problem}</p>}
           {directory && (
-            <p className="team-tip">
+            <p className="mt-[14px] text-[12px] text-muted">
               Choose <strong>+ New department</strong> to add a department and
               its first team.
             </p>
           )}
         </div>
         {directory && (
-          <div className="directory">
+          <div className="directory max-h-[62vh] overflow-auto border-0 border-l border-solid border-line pr-[10px] pl-[22px] max-[721px]:max-h-none max-[721px]:border-0 max-[721px]:p-0">
             <p>
               Open a team, then drag a worker to another team. Only empty teams
               and departments can be deleted.
@@ -229,7 +258,10 @@ export function ManageTeam({
             {names.map((name) => {
               const units = roster.teams.filter((t) => t.department === name)
               return (
-                <div className="directory-group" key={name}>
+                <div
+                  className="border-0 border-t border-solid border-line py-[10px]"
+                  key={name}
+                >
                   <div className="directory-row">
                     <strong>{name}</strong>
                     <button
@@ -295,17 +327,17 @@ export function ManageTeam({
                         {members.map((w) => (
                           <button
                             key={w.id}
-                            className="worker-drag"
+                            className="w-full cursor-grab justify-start py-[8px] pr-[12px] pl-[26px] text-left wrap-anywhere hover:bg-[#eff8f5]"
                             {...drag.source(w)}
                             onClick={() => edit({ kind: 'worker', worker: w })}
                           >
-                            <GripVertical />
+                            <GripVertical className="w-[15px] text-muted" />
                             {displayName(w)}
-                            <small>{w.register}</small>
+                            <small className="ml-auto">{w.register}</small>
                           </button>
                         ))}
                         {!count && (
-                          <small className="empty-unit">
+                          <small className="block px-[26px] py-[7px]">
                             Drop workers on the team name.
                           </small>
                         )}

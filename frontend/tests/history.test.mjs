@@ -1,7 +1,7 @@
-import { openStore } from '../src/storage.ts'
+import { openStore } from '../src/shared/storage.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createHistory } from '../src/history.ts'
+import { createHistory } from '../src/shared/history.ts'
 
 test('mixed operations undo and redo in order', () => {
   const history = createHistory()
@@ -107,4 +107,17 @@ test('stale undo and redo cannot overwrite another tab', () => {
     assert.equal((forward ? h.redo : h.undo).label, 'edit')
     assert.deepEqual(openStore(db).initial[key], { 'b-0': forward ? 'R' : 'S' })
   }
+})
+
+test('refresh clears both stacks, including edits hidden by the current role', () => {
+  const history = createHistory()
+  assert.equal(history.hasEntries, false)
+  history.commit('move', 0, 1, () => true, true, 'Manager')
+  history.commit('edit', 1, 2, () => true, false, 'Manager')
+  history.travel(false, 'Manager')
+  assert.equal(history.hasEntries, true)
+  history.clear()
+  assert.equal(history.hasEntries, false)
+  assert.equal(history.travel(false, 'Manager'), undefined)
+  assert.equal(history.travel(true, 'Manager'), undefined)
 })

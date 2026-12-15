@@ -1,4 +1,6 @@
-import { Review, type Change } from './Review'
+import { Trash2, UserRoundPen, PencilLine } from 'lucide-react'
+import { Modal } from '../components/Modal'
+import { Review, type Change } from '../components/Review'
 import { useState } from 'react'
 import {
   displayName,
@@ -17,6 +19,60 @@ export type EditTarget =
   | { kind: 'team'; unit: Unit }
   | { kind: 'worker'; worker: Worker }
   | { kind: 'delete'; name: string; team?: string }
+
+export function editMessage(target: EditTarget) {
+  switch (target.kind) {
+    case 'delete':
+      return target.team ? 'Team deleted.' : 'Department deleted.'
+    case 'worker':
+      return 'Worker updated.'
+    case 'department':
+      return 'Department renamed.'
+    case 'team':
+      return 'Team renamed.'
+  }
+}
+
+export function RosterDialog({
+  target,
+  roster,
+  apply,
+  close,
+}: {
+  target: EditTarget
+  roster: Roster
+  apply: (next: Roster) => void
+  close: () => void
+}) {
+  return (
+    <Modal
+      icon={
+        target.kind === 'delete'
+          ? Trash2
+          : target.kind === 'worker'
+            ? UserRoundPen
+            : PencilLine
+      }
+      title={
+        target.kind === 'delete'
+          ? target.team
+            ? 'Delete team?'
+            : 'Delete department?'
+          : target.kind === 'worker'
+            ? 'Edit ' + displayName(target.worker)
+            : 'Rename ' + target.kind
+      }
+      close={close}
+    >
+      <RosterEditor
+        roster={roster}
+        target={target}
+        apply={apply}
+        close={close}
+      />
+    </Modal>
+  )
+}
 
 export function WorkerFields({ worker }: { worker?: Worker }) {
   const values = [
@@ -113,7 +169,7 @@ export function Placement({
   )
 }
 
-export function RosterEditor({
+function RosterEditor({
   target,
   roster,
   apply,
@@ -124,7 +180,7 @@ export function RosterEditor({
   apply: (r: Roster) => void
   close: () => void
 }) {
-  const [issue, error] = useState('')
+  const [issue, setError] = useState('')
   const [pending, confirm] = useState<{
     roster: Roster
     changes: Change[]
@@ -144,7 +200,7 @@ export function RosterEditor({
           try {
             apply(removeEmpty(roster, target.name, target.team))
           } catch (e) {
-            error((e as Error).message)
+            setError((e as Error).message)
           }
         }}
       >
@@ -164,7 +220,7 @@ export function RosterEditor({
         hidden={!!pending}
         onSubmit={(e) => {
           e.preventDefault()
-          error('')
+          setError('')
           const data = new FormData(e.currentTarget)
           const get = (key: string) => String(data.get(key) ?? '').trim()
           try {
@@ -209,7 +265,7 @@ export function RosterEditor({
               })
             }
           } catch (e) {
-            error((e as Error).message)
+            setError((e as Error).message)
           }
         }}
       >
