@@ -20,6 +20,19 @@ export type EditTarget =
   | { kind: 'worker'; worker: Worker }
   | { kind: 'delete'; name: string; team?: string }
 
+export function editMessage(target: EditTarget) {
+  switch (target.kind) {
+    case 'delete':
+      return target.team ? 'Team deleted.' : 'Department deleted.'
+    case 'worker':
+      return 'Worker updated.'
+    case 'department':
+      return 'Department renamed.'
+    case 'team':
+      return 'Team renamed.'
+  }
+}
+
 export function RosterDialog({
   target,
   roster,

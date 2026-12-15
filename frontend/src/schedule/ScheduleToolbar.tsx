@@ -71,7 +71,7 @@ export function ScheduleToolbar({
         </div>
         {today.getFullYear() === year && (
           <button
-            className="control jump"
+            className="control border-[#b5e4d6] bg-[#effbf7] font-semibold text-primary before:size-[7px] before:rounded-full before:bg-primary hover:bg-[#eaf6f2]"
             onClick={() => {
               if (month === today.getMonth()) jumpToToday()
               else {
