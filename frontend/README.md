@@ -24,3 +24,24 @@ employee data out of Git. The Excel fixture in `tests/fixtures` is synthetic.
 - Keep surname first, both code descriptions and the current colors.
   For rendering changes, compare 67 and 500 synthetic workers under the same conditions.
 - Keep changes focused. Use the local Prettier settings if your editor supports them.
+
+## Frontend map
+
+- `schedule/` owns calendar, selection, validation and table rendering.
+- `team/` owns roster edits, worker transfers and workbook imports.
+- `settings/` owns code management. Reusable UI lives in `components/`.
+- `shared/` holds browser storage, history and notifications.
+- Use Tailwind utilities for layout. Keep shared tokens, reusable control styles
+  and sticky table rules in `src/index.css`. Native form defaults are intentional.
+
+## Refresh and feedback checks
+
+Open two tabs at the same disposable demo origin. Make an edit in tab A
+and refresh using the arrows next to Help. Undo must remain available.
+Load tab B, edit a different cell there, then try another edit in A.
+The stale save must fail with a persistent message. Close the picker.
+Cancel the refresh prompt and verify that the old values remain. Confirm
+refresh and check that B’s value appears, history clears and scroll stays put.
+Try the same flow with a search and department filter. Verify that a bad
+weekend assignment shows a warning in the picker and a successful single
+edit stays silent. Never run these checks against a manager’s saved schedule.

@@ -21,6 +21,7 @@ function Toast({ item, dismiss }: { item: Notice; dismiss: Dismiss }) {
   useEffect(() => {
     if (!duration || hovered || focused) return
     const start = performance.now()
+    let animation: Animation | undefined
     const timer = window.setTimeout(() => {
       const node = element.current
       if (
@@ -28,11 +29,12 @@ function Toast({ item, dismiss }: { item: Notice; dismiss: Dismiss }) {
         window.matchMedia('(prefers-reduced-motion: reduce)').matches
       )
         return dismiss(item.id)
-      const animation = node.animate([{ opacity: 1 }, { opacity: 0 }], 150)
+      animation = node.animate([{ opacity: 1 }, { opacity: 0 }], 150)
       animation.onfinish = () => dismiss(item.id)
     }, remaining.current)
     return () => {
       clearTimeout(timer)
+      animation?.cancel()
       remaining.current -= performance.now() - start
     }
   }, [duration, hovered, focused, item.id, dismiss])
@@ -78,6 +80,7 @@ export function Toasts({
   // A modal makes the rest of the document inert, including fixed overlays.
   const [host, setHost] = useState<Element>(document.body)
   useLayoutEffect(() => {
+    if (!items.length) return
     const modal = document.activeElement?.closest('dialog[open]')
     setHost(modal ?? document.querySelector('dialog[open]') ?? document.body)
   })
@@ -87,7 +90,7 @@ export function Toasts({
       className="pointer-events-none fixed top-[80px] right-4 z-50 grid w-[min(350px,90vw)] gap-2"
       aria-label="Notifications"
     >
-      {items.map((item) => (
+      {items.slice(0, 3).map((item) => (
         <Toast key={item.id} item={item} dismiss={dismiss} />
       ))}
     </div>,
