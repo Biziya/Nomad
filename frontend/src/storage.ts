@@ -24,16 +24,34 @@ function validTeam(value: unknown): value is Records['nomad.team'] {
     !Array.isArray(value.workers)
   )
     return false
-  const current = 'teams' in value
+  const required = ['department', 'surname', 'givenName', 'register', 'phone']
+  if (!value.workers.every((w) => fields(w, required))) return false
+  // Legacy loading derives IDs from registers. Never do that to an edited worker.
+  if (!('teams' in value))
+    return value.workers.every((w) => !('id' in w) && !('team' in w))
+
+  const departments = new Set(value.departments)
+  const teams = value.teams
   if (
-    current &&
-    (!Array.isArray(value.teams) ||
-      !value.teams.every((t) => fields(t, ['name', 'department'])))
+    !Array.isArray(teams) ||
+    !teams.every(
+      (t) => fields(t, ['name', 'department']) && departments.has(t.department),
+    )
   )
     return false
-  const required = ['department', 'surname', 'givenName', 'register', 'phone']
-  if (current) required.push('id', 'team')
-  return value.workers.every((w) => fields(w, required))
+  const ids = new Set<string>()
+  for (const worker of value.workers) {
+    if (!fields(worker, ['id', 'team']) || !worker.id || ids.has(worker.id))
+      return false
+    ids.add(worker.id)
+    if (
+      !teams.some(
+        (t) => t.department === worker.department && t.name === worker.team,
+      )
+    )
+      return false
+  }
+  return true
 }
 function validCodes(value: unknown): value is Entry[] {
   return (

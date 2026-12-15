@@ -153,7 +153,7 @@ export function updateWorker(
   roster: Roster,
   worker: Worker,
   values: string[],
-): Worker {
+) {
   const [department, surname, givenName, id, phone, team] = values.map((s) =>
     s.trim(),
   )
@@ -165,15 +165,24 @@ export function updateWorker(
       .map((w) => normalize(w.register)),
   )
   const register = workerRegister(surname, givenName, id, taken)
-  return {
+  const existing = findTeam(roster.teams, department, team)
+  const updated = {
     ...worker,
     department,
     surname,
     givenName,
     register,
     phone,
-    team: findTeam(roster.teams, department, team)?.name ?? team,
+    team: existing?.name ?? team,
   }
+  const next = {
+    ...roster,
+    teams: existing
+      ? roster.teams
+      : [...roster.teams, { department, name: team }],
+    workers: roster.workers.map((w) => (w.id === worker.id ? updated : w)),
+  }
+  return { updated, next }
 }
 export function parseTeam(
   data: SheetData,

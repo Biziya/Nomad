@@ -177,6 +177,8 @@ footer svg {
 
 .schedule td button[aria-pressed='true'] {
   cursor: move;
+  /* Reserve drags on selected cells for moves. Other cells remain scrollable. */
+  touch-action: none;
   box-shadow:
     inset 0 0 0 1.5px var(--green),
     inset 0 0 0 50px #00886c26;
@@ -353,6 +355,10 @@ thead th {
   background: #f6f8fa;
   font-weight: 600;
   color: #435365;
+}
+.frame:has(> .schedule) {
+  /* Leave two rows below the sticky header on short landscape screens. */
+  min-height: 150px;
 }
 .schedule {
   user-select: none;
@@ -1172,6 +1178,10 @@ dialog:has(.organization) {
 }
 .drop-list {
   position: fixed;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  overflow-wrap: anywhere;
   top: 90px;
   right: 20px;
   z-index: 9;
