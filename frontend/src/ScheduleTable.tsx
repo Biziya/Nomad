@@ -1,6 +1,8 @@
 import { Pencil } from 'lucide-react'
 import { bounds, includes, type Range } from './range'
-import { memo, type RefObject } from 'react'
+import { columnCodes } from './window'
+import { useRowWindow } from './useRowWindow'
+import { memo, useMemo, useState, type RefObject } from 'react'
 import { months, type monthDays } from './calendar'
 import type { groupWorkers } from './groups'
 import type { useRange } from './useRange'
@@ -36,9 +38,30 @@ export function ScheduleTable({
   lookup,
   selected,
 }: Props) {
+  const workers = useMemo(() => groups.flatMap((g) => g.employees), [groups])
+  const range = useRowWindow(frame, workers.length, month)
+  const windowed = !!range
+  const widths = useMemo(
+    () => (windowed ? columnCodes(workers, days, changes) : null),
+    [windowed, workers, days, changes],
+  )
+  const [pinned, setPinned] = useState<number | null>(null)
+  function pin(event: React.SyntheticEvent) {
+    if (
+      windowed &&
+      event.target instanceof HTMLButtonElement &&
+      event.target.dataset.row !== undefined
+    )
+      setPinned(Number(event.target.dataset.row))
+  }
   return (
     <div className="frame" ref={frame} key={month}>
-      <table className="schedule" {...(guest ? {} : grid.events)}>
+      <table
+        className="schedule"
+        onFocus={pin}
+        onGotPointerCapture={pin}
+        {...(guest ? {} : grid.events)}
+      >
         <thead>
           <tr>
             <th rowSpan={3} className="dept" aria-label="Department" />
@@ -73,6 +96,18 @@ export function ScheduleTable({
                 className={d.css}
               >
                 {d.day}
+                {widths && (
+                  <span className="column-codes" aria-hidden="true">
+                    {widths[d.day - 1].map((code) => (
+                      <span
+                        key={code}
+                        className={code.length > 3 ? 'long' : ''}
+                      >
+                        {code}
+                      </span>
+                    ))}
+                  </span>
+                )}
               </th>
             ))}
           </tr>
@@ -152,16 +187,24 @@ export function ScheduleTable({
                 <td className="phone" title={employee.phone}>
                   {employee.phone || '—'}
                 </td>
-                <DayCells
-                  employee={employee}
-                  month={month}
-                  days={days}
-                  lookup={lookup}
-                  guest={guest}
-                  changes={changes}
-                  selection={rowRange(grid.range, employee.row)}
-                  drop={rowRange(grid.target, employee.row)}
-                />
+                {range &&
+                employee.row !== pinned &&
+                (employee.row < range.start || employee.row >= range.end) ? (
+                  <td colSpan={days.length} aria-hidden="true">
+                    <div className="day-spacer" />
+                  </td>
+                ) : (
+                  <DayCells
+                    employee={employee}
+                    month={month}
+                    days={days}
+                    lookup={lookup}
+                    guest={guest}
+                    changes={changes}
+                    selection={rowRange(grid.range, employee.row)}
+                    drop={rowRange(grid.target, employee.row)}
+                  />
+                )}
               </tr>
             ))}
           </tbody>
