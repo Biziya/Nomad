@@ -5,6 +5,11 @@ export function useHistory(role: string) {
   const [history] = useState(createHistory)
   const [, refresh] = useReducer((n) => n + 1, 0)
   return {
+    hasEntries: history.hasEntries,
+    clear() {
+      history.clear()
+      refresh()
+    },
     undo: allowed(history.undo, role),
     redo: allowed(history.redo, role),
     commit<T>(

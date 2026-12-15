@@ -82,8 +82,9 @@ export function HelpDialog({
         <details>
           <summary>Where are my changes saved?</summary>
           <p>
-            Only in this browser on this device. Other people won’t see your
-            changes.
+            Only in this browser on this device. Use Refresh data beside Help to
+            load changes saved in another tab. If those changes affect your undo
+            history, Nomad asks before clearing it.
           </p>
         </details>
       </div>
