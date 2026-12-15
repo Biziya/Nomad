@@ -10,7 +10,7 @@ export function HelpDialog({
 }) {
   return (
     <Modal title="Help & shortcuts" close={() => showHelp(false)}>
-      <div className="guide">
+      <div className="guide [&_details]:border-0 [&_details]:border-t [&_details]:border-solid [&_details]:border-line [&_summary]:cursor-pointer [&_summary]:py-[11px] [&_summary]:font-semibold [&_summary]:text-primary">
         <b>{guest ? 'Find a shift' : 'Change a shift'}</b>
         {guest ? (
           <p>

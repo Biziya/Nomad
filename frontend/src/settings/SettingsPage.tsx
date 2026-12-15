@@ -24,14 +24,14 @@ export function SettingsPage({
   return (
     <>
       <div className="toolbar line">
-        <h2>Schedule codes</h2>
+        <h2 className="text-[18px] tracking-[-0.5px]">Schedule codes</h2>
         <button className="primary" onClick={() => add(true)}>
           <Plus />
           Add code
         </button>
       </div>
       <div className="frame">
-        <table className="settings">
+        <table className="settings min-w-[640px] text-[13px] [&_tr:hover]:bg-canvas">
           <thead>
             <tr>
               <th>Code</th>
@@ -45,7 +45,9 @@ export function SettingsPage({
                 <td>
                   <Badge item={item} />
                 </td>
-                <td lang="mn">{item.mn}</td>
+                <td className="w-[49%]" lang="mn">
+                  {item.mn}
+                </td>
                 <td>{item.en}</td>
               </tr>
             ))}

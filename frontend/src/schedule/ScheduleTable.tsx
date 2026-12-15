@@ -53,7 +53,7 @@ export function ScheduleTable({
     if (row !== undefined) setPinned(Number(row))
   }
   return (
-    <div className="frame" ref={frame} key={month}>
+    <div className="frame min-h-[150px]" ref={frame} key={month}>
       <table
         className="schedule"
         onFocus={pin}

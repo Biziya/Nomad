@@ -242,7 +242,12 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
       : grid.count + ' cells selected'
   return (
     <div
-      className={collapsed ? 'app compact' : 'app'}
+      className={
+        'grid h-dvh max-[691px]:flex max-[691px]:flex-col ' +
+        (collapsed
+          ? 'compact grid-cols-[66px_minmax(0,1fr)]'
+          : 'grid-cols-[192px_minmax(0,1fr)]')
+      }
       onInput={(event) => {
         const field = event.target
         if (
@@ -266,7 +271,7 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
         guest={guest}
         settings={settings}
       />
-      <main>
+      <main className="flex min-h-0 flex-col px-[26px] max-[981px]:px-[14px] max-[691px]:flex-1">
         <Header
           role={role}
           settings={settings}
@@ -341,13 +346,13 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
           )}
           <span>
             {!guest && controls}
-            <Check />
+            <Check className="w-[15px]" />
             Saved in this browser
           </span>
         </footer>
       </main>
       {manager && drag.worker && !managingTeam && (
-        <aside className="drop-list">
+        <aside className="drop-list fixed right-[20px] top-[90px] z-9 max-h-[70vh] w-[min(300px,90vw)] flex-col items-stretch justify-start gap-[6px] rounded-[12px] border border-solid border-line bg-surface p-[14px] text-[13px] wrap-anywhere shadow-[0_6px_26px_#102e4930]">
           <strong>Move {displayName(drag.worker)} to</strong>
           {roster.teams.map((unit) => (
             <div key={JSON.stringify(unit)} {...drag.destination(unit)}>
@@ -434,9 +439,10 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
       )}
       {!guest && grid.editing && (
         <Modal title={title} close={() => grid.edit(false)}>
-          <div className="choices">
+          <div className="choices mb-[16px] max-h-[52vh] overflow-auto">
             {entries.map((item) => (
               <button
+                className="w-full justify-start rounded-[5px] p-[7px] text-left text-[13px] hover:bg-[#edf1f4] aria-pressed:bg-[#dff5ed]"
                 key={item.code}
                 aria-pressed={item.code === grid.code}
                 onClick={() => grid.assign(item.code)}

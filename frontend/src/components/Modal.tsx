@@ -20,9 +20,9 @@ export function Modal({
       onCancel={close}
       onClick={(e) => e.target === ref.current && close()}
     >
-      <section>
+      <section className="p-[22px]">
         <div className="line">
-          <h2>
+          <h2 className="flex min-w-0 items-center gap-[11px] text-[18px] tracking-[-0.5px] wrap-anywhere">
             {Icon && (
               <span
                 className={
