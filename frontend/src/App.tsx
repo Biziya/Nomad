@@ -1,3 +1,5 @@
+import { Toasts } from './components/Toast'
+import { useToast } from './shared/useToast'
 import { useStored } from './shared/useStored'
 import { loadBrowserStore, type openStore } from './shared/storage'
 import { Review } from './components/Review'
@@ -54,6 +56,7 @@ export default function App() {
   return <Workspace store={store} />
 }
 function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
+  const notifications = useToast()
   const [role, setRole] = useState(() => {
     try {
       return sessionStorage.getItem('nomad.previewRole') || 'Developer'
@@ -265,6 +268,7 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
         }
       }}
     >
+      <Toasts items={notifications.items} dismiss={notifications.dismiss} />
       <Sidebar
         collapsed={collapsed}
         toggle={toggle}
