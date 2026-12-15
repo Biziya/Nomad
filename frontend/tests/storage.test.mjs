@@ -53,6 +53,38 @@ for (const [key, raw] of [
     assert.equal(db.getItem(key), raw)
   })
 }
+test('damaged relationships never hide workers or reassign their schedules', () => {
+  const db = fake()
+  const worker = {
+    id: 'original',
+    department: 'A',
+    team: 'East',
+    surname: 'Test',
+    givenName: 'One',
+    register: 'NEW',
+    phone: '',
+  }
+  const roster = {
+    departments: ['A'],
+    teams: [{ department: 'A', name: 'East' }],
+    workers: [worker],
+  }
+  db.setItem(schedule, '{"original-1":"S"}')
+  for (const damaged of [
+    { ...roster, teams: undefined },
+    { ...roster, teams: [] },
+    { ...roster, departments: [] },
+    { ...roster, workers: [worker, { ...worker, register: 'OTHER' }] },
+    { ...roster, workers: [{ ...worker, id: '' }] },
+  ]) {
+    const raw = JSON.stringify(damaged)
+    db.setItem(team, raw)
+    assert.throws(() => openStore(db))
+    assert.equal(db.getItem(team), raw)
+    assert.equal(db.getItem(schedule), '{"original-1":"S"}')
+  }
+})
+
 test('quota failure leaves previous data and permits retry', () => {
   const db = fake(),
     store = openStore(db)
