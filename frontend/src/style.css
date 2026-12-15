@@ -458,7 +458,21 @@ tbody .phone {
 tbody + tbody tr:first-child > * {
   border-top: 1px solid #a9b7c7;
 }
-.schedule td button {
+/* Keep native day widths stable when the widest shift is off screen. */
+.column-codes {
+  display: grid;
+  height: 0;
+  visibility: hidden;
+  overflow: hidden;
+}
+.column-codes span {
+  grid-area: 1/1;
+}
+.day-spacer {
+  height: 33px;
+}
+.schedule td button,
+.column-codes span {
   width: 100%;
   padding: 0;
   height: 33px;
@@ -467,11 +481,13 @@ tbody + tbody tr:first-child > * {
   white-space: nowrap;
 }
 @media (max-width: 1460px) {
-  .schedule td button {
+  .schedule td button,
+  .column-codes span {
     font-size: 10px;
     letter-spacing: -0.25px;
   }
-  .schedule td button.long {
+  .schedule td button.long,
+  .column-codes span.long {
     font-size: 9px;
   }
 }
