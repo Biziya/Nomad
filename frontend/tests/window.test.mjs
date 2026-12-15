@@ -1,6 +1,18 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { visibleRows, columnCodes } from '../src/window.ts'
+import { visibleRows, columnCodes, renderDays } from '../src/window.ts'
+
+test('Tab can enter from either end and cross a window edge in both directions', () => {
+  const range = { start: 200, end: 240 }
+  const mounted = (row, focus = null) => renderDays(row, 500, range, focus)
+  assert.ok(mounted(0) && mounted(499))
+  assert.ok(mounted(200) && mounted(239))
+  assert.ok(mounted(199, 200) && mounted(240, 239))
+  assert.ok(mounted(1, 0) && mounted(498, 499))
+  assert.ok(mounted(100, 100))
+  assert.equal(mounted(100, 0), false)
+  assert.ok(renderDays(100, 500, null, null))
+})
 
 const bounds = (n) => ({ top: n * 34, bottom: (n + 1) * 34 })
 test('keep the first and last worker reachable with a buffer on both sides', () => {

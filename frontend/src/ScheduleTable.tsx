@@ -1,6 +1,6 @@
 import { Pencil } from 'lucide-react'
 import { bounds, includes, type Range } from './range'
-import { columnCodes } from './window'
+import { columnCodes, renderDays } from './window'
 import { useRowWindow } from './useRowWindow'
 import { memo, useMemo, useState, type RefObject } from 'react'
 import { months, type monthDays } from './calendar'
@@ -47,12 +47,10 @@ export function ScheduleTable({
   )
   const [pinned, setPinned] = useState<number | null>(null)
   function pin(event: React.SyntheticEvent) {
-    if (
-      windowed &&
-      event.target instanceof HTMLButtonElement &&
-      event.target.dataset.row !== undefined
-    )
-      setPinned(Number(event.target.dataset.row))
+    if (!windowed || !(event.target instanceof Element)) return
+    // Manager controls in sticky columns also participate in Tab order.
+    const row = event.target.closest('tr')?.dataset.workerIndex
+    if (row !== undefined) setPinned(Number(row))
   }
   return (
     <div className="frame" ref={frame} key={month}>
@@ -115,7 +113,11 @@ export function ScheduleTable({
         {groups.map((g) => (
           <tbody key={g.name} className={'group' + g.index}>
             {g.employees.map((employee, i) => (
-              <tr key={employee.id} {...drag.destination(employee.unit)}>
+              <tr
+                key={employee.id}
+                data-worker-index={employee.row}
+                {...drag.destination(employee.unit)}
+              >
                 {!i && (
                   <th rowSpan={g.employees.length} className="dept">
                     <span>
@@ -187,9 +189,7 @@ export function ScheduleTable({
                 <td className="phone" title={employee.phone}>
                   {employee.phone || '—'}
                 </td>
-                {range &&
-                employee.row !== pinned &&
-                (employee.row < range.start || employee.row >= range.end) ? (
+                {!renderDays(employee.row, workers.length, range, pinned) ? (
                   <td colSpan={days.length} aria-hidden="true">
                     <div className="day-spacer" />
                   </td>

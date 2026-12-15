@@ -32,6 +32,22 @@ export function visibleRows(
   }
 }
 
+// Native Tab order needs both entry points and the next row in either direction.
+export function renderDays(
+  row: number,
+  count: number,
+  range: ReturnType<typeof visibleRows> | null,
+  pinned: number | null,
+) {
+  return (
+    !range ||
+    row === 0 ||
+    row === count - 1 ||
+    (row >= range.start && row < range.end) ||
+    (pinned !== null && Math.abs(row - pinned) <= 1)
+  )
+}
+
 export function columnCodes(
   rows: { id: string; days: string[] }[],
   days: { index: number }[],

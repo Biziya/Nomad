@@ -31,18 +31,12 @@ export function useRowWindow(
       current = next
       setRange(next)
     }
-    // Keep native tab order, browser search and printing for the entire table.
+    // Browser search and printing need the entire table at once.
     function expand() {
       flushSync(() => setFull(true))
     }
     function keyboard(event: KeyboardEvent) {
-      if (
-        (event.key === 'Tab' &&
-          !(
-            event.target instanceof Element && event.target.closest('dialog')
-          )) ||
-        ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f')
-      )
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f')
         expand()
     }
     update()
