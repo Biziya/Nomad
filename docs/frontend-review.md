@@ -94,3 +94,33 @@ operations in the baseline table.
 Keep the sample order fixed while IDs depend on position. Existing unmatched
 travel starts retain their tested exception. The schedule key and calendar
 remain limited to 2026. Changing those contracts requires a separate decision.
+
+### Mobile and drag regression results
+
+Tested a production build with 500 demo workers in gstack Chromium. At
+320×568, 390×844, 568×320, 667×375, 691×420, 768×1024, 844×390 and
+1440×900, scroll to the bottom right. December 31 for worker 500 was
+reachable at every size. The header stayed pinned, as did department,
+team and name. Register and phone scrolled away only below 691 px.
+There was no horizontal page overflow.
+
+- At 568×320 the original 51 px frame hid all shifts behind the header.
+  The schedule now keeps at least 150 px. Scroll the page vertically on short
+  screens to reach the footer. The settings table keeps its existing sizing.
+- With touch emulation at 390×664, tap December 11 on the first row, then
+  swipe the selection to December 14. The shift moved without panning.
+  Undo and repeat onto December 12. Weekend validation rejected the move.
+  Swipes starting outside the selection still scrolled in both directions.
+- With dispatched pointer events, set December 2 to AL, Shift-click through
+  December 4, then drag left one day. The last source cell cleared. Undo
+  and redo restored both states. A Ctrl-drag on the same original range
+  retained the last source cell. Out-of-bounds drops left values unchanged.
+  Reverse selection covered six cells and pointer cancellation cleared it.
+- With dispatched HTML drag events, the Manager drop list at 320 px went
+  from 521 px of content in a 286 px panel to 286 px without side scrolling.
+  Cancel left the worker in place. Directory transfers excluded the current
+  team, highlighted the destination and waited for confirmation. Confirm,
+  undo and redo all put the worker in the expected team.
+
+These checks used Chromium emulation and browser events. Physical devices,
+Safari and native desktop mouse drags were not tested.
