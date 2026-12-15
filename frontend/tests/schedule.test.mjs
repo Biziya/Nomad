@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { validateSchedule } from '../src/rules.ts'
+import { validateSchedule } from '../src/schedule/rules.ts'
 import {
   parseTeam,
   headers,
@@ -9,7 +9,7 @@ import {
   renameTeam,
   removeEmpty,
   moveWorker,
-} from '../src/team.ts'
+} from '../src/team/team.ts'
 
 const rows = [{ id: 'A', name: 'Test', days: Array(365).fill('') }]
 const validate = (draft, previous = {}) =>

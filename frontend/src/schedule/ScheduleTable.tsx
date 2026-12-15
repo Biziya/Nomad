@@ -6,10 +6,10 @@ import { memo, useMemo, useState, type RefObject } from 'react'
 import { months, type monthDays } from './calendar'
 import type { groupWorkers } from './groups'
 import type { useRange } from './useRange'
-import type { useWorkerDrag } from './useWorkerDrag'
-import type { EditTarget } from './RosterEditor'
-import type { Entry } from './data'
-import { codeStyle } from './Badge'
+import type { useWorkerDrag } from '../team/useWorkerDrag'
+import type { EditTarget } from '../team/RosterEditor'
+import type { Entry } from '../data'
+import { codeStyle } from '../components/Badge'
 type Props = {
   frame: RefObject<HTMLDivElement | null>
   month: number

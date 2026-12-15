@@ -8,7 +8,7 @@ import {
   moveWorker,
   mergeRoster,
   removeEmpty,
-} from '../src/team.ts'
+} from '../src/team/team.ts'
 const roster = parseTeam(
   [
     headers,

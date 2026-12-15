@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { visibleRows, columnCodes, renderDays } from '../src/window.ts'
+import { visibleRows, columnCodes, renderDays } from '../src/schedule/window.ts'
 
 test('Tab can enter from either end and cross a window edge in both directions', () => {
   const range = { start: 200, end: 240 }

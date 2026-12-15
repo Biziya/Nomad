@@ -1,6 +1,6 @@
-import { useStored } from './useStored'
-import { loadBrowserStore, type openStore } from './storage'
-import { Review } from './Review'
+import { useStored } from './shared/useStored'
+import { loadBrowserStore, type openStore } from './shared/storage'
+import { Review } from './components/Review'
 import {
   ArrowRightLeft,
   Trash2,
@@ -12,21 +12,21 @@ import {
   Check,
 } from 'lucide-react'
 import { useMemo, useState, useRef, useEffect } from 'react'
-import { Sidebar, Header } from './Layout'
-import { SettingsPage, AddCodeDialog } from './SettingsPage'
-import { HelpDialog } from './HelpDialog'
-import { Modal } from './Modal'
-import { Badge } from './Badge'
-import { ScheduleToolbar } from './ScheduleToolbar'
-import { ScheduleTable } from './ScheduleTable'
-import { groupWorkers } from './groups'
-import { months, year, today, monthDays } from './calendar'
-import { useHistory } from './useHistory'
-import { useWorkerDrag } from './useWorkerDrag'
-import { useRange } from './useRange'
-import { validateSchedule } from './rules'
-import { ManageTeam } from './ManageTeam'
-import { RosterEditor, type EditTarget } from './RosterEditor'
+import { Sidebar, Header } from './components/Layout'
+import { SettingsPage, AddCodeDialog } from './settings/SettingsPage'
+import { HelpDialog } from './components/HelpDialog'
+import { Modal } from './components/Modal'
+import { Badge } from './components/Badge'
+import { ScheduleToolbar } from './schedule/ScheduleToolbar'
+import { ScheduleTable } from './schedule/ScheduleTable'
+import { groupWorkers } from './schedule/groups'
+import { months, year, today, monthDays } from './schedule/calendar'
+import { useHistory } from './shared/useHistory'
+import { useWorkerDrag } from './team/useWorkerDrag'
+import { useRange } from './schedule/useRange'
+import { validateSchedule } from './schedule/rules'
+import { ManageTeam } from './team/ManageTeam'
+import { RosterEditor, type EditTarget } from './team/RosterEditor'
 import {
   moveWorker,
   displayName,
@@ -35,7 +35,7 @@ import {
   type Roster,
   type Worker,
   type Unit,
-} from './team'
+} from './team/team'
 import { codes, departments as sample, type Entry } from './data'
 
 const sampleRoster = {

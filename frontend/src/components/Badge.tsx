@@ -1,4 +1,4 @@
-import type { Entry } from './data'
+import type { Entry } from '../data'
 export function codeStyle(color?: string) {
   if (!color) return {}
   const [r, g, b] = [1, 3, 5]

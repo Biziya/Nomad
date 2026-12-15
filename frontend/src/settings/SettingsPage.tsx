@@ -1,8 +1,8 @@
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
-import type { Entry } from './data'
-import { Badge } from './Badge'
-import { Modal } from './Modal'
+import type { Entry } from '../data'
+import { Badge } from '../components/Badge'
+import { Modal } from '../components/Modal'
 const palette = [
   '#bcf0cf',
   '#ffe0a1',

@@ -1,4 +1,4 @@
-import { validateSchedule } from '../src/rules.ts'
+import { validateSchedule } from '../src/schedule/rules.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
@@ -7,7 +7,7 @@ import {
   includes,
   shiftRange,
   applyRange,
-} from '../src/range.ts'
+} from '../src/schedule/range.ts'
 const p = (row, col) => ({ row, col })
 const source = { start: p(0, 1), end: p(0, 0) }
 const rows = [

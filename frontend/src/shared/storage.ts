@@ -1,5 +1,5 @@
-import type { Entry } from './data'
-import type { loadRoster } from './team'
+import type { Entry } from '../data'
+import type { loadRoster } from '../team/team'
 
 export type Records = {
   'nomad.team': Parameters<typeof loadRoster>[0]

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { openStore } from '../src/storage.ts'
+import { openStore } from '../src/shared/storage.ts'
 
 const schedule = 'nomad.schedule.2026'
 const team = 'nomad.team'

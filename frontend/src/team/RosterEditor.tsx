@@ -1,4 +1,4 @@
-import { Review, type Change } from './Review'
+import { Review, type Change } from '../components/Review'
 import { useState } from 'react'
 import {
   displayName,

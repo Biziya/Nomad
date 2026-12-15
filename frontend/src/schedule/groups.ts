@@ -1,5 +1,5 @@
-import { departments as sample } from './data'
-import { type Roster, displayName } from './team'
+import { departments as sample } from '../data'
+import { type Roster, displayName } from '../team/team'
 const originalDays = new Map(
   sample.flatMap((g) => g.employees.map((w) => [w.register, w.days] as const)),
 )

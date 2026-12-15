@@ -1,7 +1,7 @@
-import { openStore } from '../src/storage.ts'
+import { openStore } from '../src/shared/storage.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createHistory } from '../src/history.ts'
+import { createHistory } from '../src/shared/history.ts'
 
 test('mixed operations undo and redo in order', () => {
   const history = createHistory()
