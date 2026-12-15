@@ -1,0 +1,222 @@
+import type { SheetData } from 'read-excel-file/browser'
+
+export type Worker = {
+  id: string
+  team: string
+  department: string
+  surname: string
+  givenName: string
+  register: string
+  phone: string
+}
+export type Unit = { department: string; name: string }
+export type Roster = { departments: string[]; teams: Unit[]; workers: Worker[] }
+type Legacy = { departments: string[]; workers: Omit<Worker, 'id' | 'team'>[] }
+export const defaultTeam = 'General'
+export const displayName = (w: Worker) =>
+  w.surname + (w.surname.endsWith('.') ? '' : ' ') + w.givenName
+
+export function loadRoster(saved: Roster | Legacy, sample: Legacy): Roster {
+  if ('teams' in saved) return saved
+  const departments = [...sample.departments, ...saved.departments]
+  return {
+    departments,
+    teams: departments.map((department) => ({ department, name: defaultTeam })),
+    workers: [...sample.workers, ...saved.workers].map((w) => ({
+      ...w,
+      id: w.register,
+      team: defaultTeam,
+    })),
+  }
+}
+
+export function mergeRoster(roster: Roster, batch: Roster): Roster {
+  if (
+    batch.departments.some(
+      (name) => !batch.teams.some((t) => t.department === name),
+    )
+  )
+    throw Error('Each new department needs a team.')
+  return {
+    departments: [...roster.departments, ...batch.departments],
+    teams: [...roster.teams, ...batch.teams],
+    workers: [...roster.workers, ...batch.workers],
+  }
+}
+
+export function moveWorker(roster: Roster, id: string, unit: Unit): Roster {
+  if (
+    !roster.teams.some(
+      (t) => t.department === unit.department && t.name === unit.name,
+    )
+  )
+    throw Error('That team no longer exists. Choose another team.')
+  return {
+    ...roster,
+    workers: roster.workers.map((w) =>
+      w.id === id ? { ...w, department: unit.department, team: unit.name } : w,
+    ),
+  }
+}
+
+export function renameDepartment(
+  roster: Roster,
+  old: string,
+  name: string,
+): Roster {
+  if (
+    !name ||
+    roster.departments.some(
+      (n) => n !== old && n.toUpperCase() === name.toUpperCase(),
+    )
+  )
+    throw Error('Choose a unique department name.')
+  const rename = (n: string) => (n === old ? name : n)
+  return {
+    departments: roster.departments.map(rename),
+    teams: roster.teams.map((t) => ({
+      ...t,
+      department: rename(t.department),
+    })),
+    workers: roster.workers.map((w) => ({
+      ...w,
+      department: rename(w.department),
+    })),
+  }
+}
+
+export function renameTeam(roster: Roster, unit: Unit, name: string): Roster {
+  if (
+    !name ||
+    roster.teams.some(
+      (t) =>
+        t.department === unit.department &&
+        t.name !== unit.name &&
+        t.name.toUpperCase() === name.toUpperCase(),
+    )
+  )
+    throw Error('Choose a unique team name in this department.')
+  return {
+    ...roster,
+    teams: roster.teams.map((t) =>
+      t.department === unit.department && t.name === unit.name
+        ? { ...t, name }
+        : t,
+    ),
+    workers: roster.workers.map((w) =>
+      w.department === unit.department && w.team === unit.name
+        ? { ...w, team: name }
+        : w,
+    ),
+  }
+}
+
+export const headers = [
+  'Department',
+  'Surname',
+  'Given name',
+  'Register no.',
+  'Work phone',
+  'Team',
+]
+export const normalize = (s: string) => s.toUpperCase().replace(/[\s._-]/g, '')
+
+export function parseTeam(
+  data: SheetData,
+  existing: string[],
+  registers: string[],
+  existingTeams: Unit[] = [],
+): Roster {
+  const names = new Map(existing.map((name) => [name.toUpperCase(), name]))
+  const ids = new Set(registers.map(normalize))
+  const result: Roster = { departments: [], teams: [], workers: [] }
+  const columns = data[0]?.map((v) => normalize(String(v ?? ''))) ?? []
+  const positions = headers.map((h) => columns.indexOf(normalize(h)))
+  if (positions[1] < 0) positions[1] = columns.indexOf('PARENTNAME')
+  if (positions[4] < 0)
+    positions[4] = columns.findIndex((c) =>
+      ['PHONE', 'PHONENUMBER', 'WORKPHONENUMBER'].includes(c),
+    )
+  for (let i = 0; i < 4; i++)
+    if (positions[i] < 0)
+      throw Error('Add a column named “' + headers[i] + '”.')
+  data.slice(1).forEach((row, index) => {
+    if (row.every((v) => !String(v ?? '').trim())) return
+    const at = 'Row ' + (index + 2) + ' · '
+    const [dept, surname, givenName, id, phone, teamName] = positions.map((i) =>
+      String(row[i] ?? '').trim(),
+    )
+    if (!dept) throw Error(at + 'Enter a department.')
+    const deptKey = dept.toUpperCase()
+    if (!names.has(deptKey)) {
+      result.departments.push(dept)
+      names.set(deptKey, dept)
+    }
+    const department = names.get(deptKey)!
+    const hasWorker = !!(surname || givenName || id || phone)
+    if (!hasWorker && !teamName) return
+    const name = teamName || defaultTeam
+    const team = [...existingTeams, ...result.teams].find(
+      (t) =>
+        t.department === department &&
+        t.name.toUpperCase() === name.toUpperCase(),
+    )
+    if (!team) result.teams.push({ department, name })
+    if (!hasWorker) return
+    if (!surname || !givenName || !id)
+      throw Error(at + 'Enter a surname, given name and register number.')
+    const register = id.toUpperCase()
+    if (!normalize(register)) throw Error(at + 'Enter a valid register number.')
+    if (ids.has(normalize(register)))
+      throw Error(at + 'Check the duplicate register number ' + register + '.')
+    ids.add(normalize(register))
+    result.workers.push({
+      department,
+      id: crypto.randomUUID(),
+      team: team?.name ?? name,
+      surname,
+      givenName,
+      register,
+      phone,
+    })
+  })
+  if (
+    result.departments.some(
+      (name) => !result.teams.some((t) => t.department === name),
+    )
+  )
+    throw Error('Add a team for each new department.')
+  if (
+    !result.departments.length &&
+    !result.teams.length &&
+    !result.workers.length
+  )
+    throw Error('No new departments, teams or workers found.')
+  return result
+}
+
+export function removeEmpty(
+  roster: Roster,
+  department: string,
+  team?: string,
+): Roster {
+  if (
+    roster.workers.some(
+      (w) => w.department === department && (!team || w.team === team),
+    )
+  )
+    throw Error('Move all workers first.')
+  if (team)
+    return {
+      ...roster,
+      teams: roster.teams.filter(
+        (t) => t.department !== department || t.name !== team,
+      ),
+    }
+  if (roster.teams.some((t) => t.department === department))
+    throw Error('Remove all teams first.')
+  return {
+    ...roster,
+    departments: roster.departments.filter((d) => d !== department),
+  }
+}
