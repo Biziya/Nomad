@@ -145,9 +145,8 @@ const names =
 let id = 0
 export const departments = Object.entries(shifts)
   .filter(([, rows]) => rows.length)
-  .map(([name, rows], index) => ({
+  .map(([name, rows]) => ({
     name,
-    index,
     employees: rows.map((row) => {
       const i = id++
       return {

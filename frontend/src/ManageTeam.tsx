@@ -26,7 +26,7 @@ export function ManageTeam({
   const [tab, setTab] = useState('Departments & teams')
   const [problem, error] = useState('')
   const [batch, preview] = useState<Roster | null>(null)
-  const [loading, busy] = useState(false)
+  const [loading, setLoading] = useState(false)
   const [lastDepartment, setLastDepartment] = useState(current)
 
   const directory = tab === 'Departments & teams'
@@ -90,7 +90,7 @@ export function ManageTeam({
                   if (!file) return
                   preview(null)
                   error('')
-                  busy(true)
+                  setLoading(true)
                   try {
                     const { readSheet } =
                       await import('read-excel-file/browser')
@@ -98,7 +98,7 @@ export function ManageTeam({
                   } catch {
                     error('We couldn’t open this file. Try another .xlsx file.')
                   } finally {
-                    busy(false)
+                    setLoading(false)
                   }
                 }}
               />

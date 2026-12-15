@@ -85,3 +85,55 @@ test('denied storage reports a read failure', () => {
     }),
   )
 })
+
+test('current teams, custom codes and cleared schedule cells survive reload', () => {
+  const db = fake(),
+    store = openStore(db)
+  const roster = {
+    departments: ['A'],
+    teams: [{ name: 'East', department: 'A' }],
+    workers: [
+      {
+        id: 'stable-id',
+        department: 'A',
+        team: 'East',
+        surname: 'X',
+        givenName: 'Y',
+        register: '123',
+        phone: '',
+      },
+    ],
+  }
+  const custom = [
+    { code: 'TEST', mn: 'Жишээ', en: 'Example', color: '#123456' },
+  ]
+  const edits = { 'stable-id-0': '', 'stable-id-364': 'TEST' }
+  store.save(team, roster)
+  store.save(codes, custom)
+  store.save(schedule, edits)
+  assert.deepEqual(openStore(db).initial, {
+    [team]: roster,
+    [codes]: custom,
+    [schedule]: edits,
+  })
+})
+test('an incomplete current worker is never downgraded to a legacy register ID', () => {
+  const db = fake()
+  db.setItem(
+    team,
+    JSON.stringify({
+      departments: ['A'],
+      teams: [],
+      workers: [
+        {
+          department: 'A',
+          surname: 'X',
+          givenName: 'Y',
+          register: 'A',
+          phone: '',
+        },
+      ],
+    }),
+  )
+  assert.throws(() => openStore(db))
+})

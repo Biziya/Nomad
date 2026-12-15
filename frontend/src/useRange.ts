@@ -53,15 +53,16 @@ export function useRange(
     if (!range) return
     commit(applyRange(rows, offset, changes, range, code), range)
   }
-  function begin(e: PointerEvent<HTMLButtonElement>, p: Point) {
+  function begin(e: PointerEvent<HTMLTableElement>, p: Point) {
     if (e.button !== 0 || !e.isPrimary) return
     const source = !e.shiftKey && includes(range, p) ? range : null
     drag.current = { origin: p, source, moved: false }
     if (!source)
       select({ start: e.shiftKey && range ? range.start : p, end: p })
-    if (e.nativeEvent.isTrusted) e.currentTarget.setPointerCapture(e.pointerId)
+    if (e.nativeEvent.isTrusted)
+      (e.target as HTMLButtonElement).setPointerCapture(e.pointerId)
   }
-  function track(e: PointerEvent<HTMLButtonElement>, finish = false) {
+  function track(e: PointerEvent<HTMLTableElement>, finish = false) {
     const action = drag.current
     if (!action || !e.isPrimary) return
     const cell = document
@@ -107,30 +108,41 @@ export function useRange(
     })
     if (commit(next, action.source, dest)) select(dest)
   }
-  function props(p: Point) {
-    const selected = includes(range, p)
-    return {
-      'data-row': p.row,
-      'data-col': p.col,
-      'aria-pressed': selected,
-      'data-drop': includes(target, p) || undefined,
-      onPointerDown: (e: PointerEvent<HTMLButtonElement>) => begin(e, p),
-      onPointerMove: (e: PointerEvent<HTMLButtonElement>) => track(e),
-      onPointerUp: (e: PointerEvent<HTMLButtonElement>) => track(e, true),
-      onPointerCancel: reset,
-      onClick: (e: React.MouseEvent) => {
-        if (e.detail !== 0) return
-        if (!selected) select({ start: p, end: p })
-        edit(true)
-      },
-      onKeyDown: (e: React.KeyboardEvent) => {
-        if (e.key === 'Escape') reset()
-        if (selected && (e.key === 'Delete' || e.key === 'Backspace')) {
-          e.preventDefault()
-          assign('')
-        }
-      },
-    }
+
+  // Delegate events so unchanged rows always use the latest selection and edits.
+  function point(target: EventTarget) {
+    if (
+      !(target instanceof HTMLButtonElement) ||
+      target.dataset.row === undefined
+    )
+      return null
+    return { row: Number(target.dataset.row), col: Number(target.dataset.col) }
+  }
+  const events = {
+    onPointerDown: (e: PointerEvent<HTMLTableElement>) => {
+      const p = point(e.target)
+      if (p) begin(e, p)
+    },
+    onPointerMove: (e: PointerEvent<HTMLTableElement>) => track(e),
+    onPointerUp: (e: PointerEvent<HTMLTableElement>) => track(e, true),
+    onPointerCancel: () => {
+      if (drag.current) reset()
+    },
+    onClick: (e: React.MouseEvent) => {
+      const p = point(e.target)
+      if (!p || e.detail !== 0) return
+      if (!includes(range, p)) select({ start: p, end: p })
+      edit(true)
+    },
+    onKeyDown: (e: React.KeyboardEvent) => {
+      const p = point(e.target)
+      if (!p) return
+      if (e.key === 'Escape') reset()
+      if (includes(range, p) && (e.key === 'Delete' || e.key === 'Backspace')) {
+        e.preventDefault()
+        assign('')
+      }
+    },
   }
   return {
     range,
@@ -139,7 +151,8 @@ export function useRange(
     edit,
     assign,
     reset,
-    props,
+    events,
+    target,
     code: range && count === 1 ? value(range.start) : null,
   }
 }

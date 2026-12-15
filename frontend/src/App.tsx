@@ -91,11 +91,11 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
   const [help, showHelp] = useState(false)
   const [manage, showTeam] = useState(false)
   const [directoryRevision, refreshDirectory] = useState(0)
-  const [problem, error] = useState('')
+  const [validationError, setValidationError] = useState('')
 
   const [saved, storeTeam] = useStored(store, 'nomad.team')
   const roster = useMemo(() => loadRoster(saved, sampleRoster), [saved])
-  const log = useHistory(role)
+  const editHistory = useHistory(role)
   const [transfer, askMove] = useState<{ worker: Worker; unit: Unit } | null>(
     null,
   )
@@ -104,18 +104,19 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
   )
   const [target, edit] = useState<EditTarget | null>(null)
   function updateRoster(next: Roster, label = 'team changes') {
-    if (!log.commit<Roster>(label, roster, next, storeTeam, true)) return false
+    if (!editHistory.commit<Roster>(label, roster, next, storeTeam, true))
+      return false
     grid.reset()
-    search('')
-    filter(null)
+    setSearchQuery('')
+    setSelectedDepartments(null)
     edit(null)
     return true
   }
   const [adding, add] = useState(false)
   const [extra, saveCodes] = useStored(store, 'nomad.codes')
   const [changes, save] = useStored(store, 'nomad.schedule.2026')
-  const [query, search] = useState('')
-  const [selection, filter] = useState<string[] | null>(null)
+  const [query, setSearchQuery] = useState('')
+  const [selection, setSelectedDepartments] = useState<string[] | null>(null)
   const names = roster.departments
   const selected = selection ?? names
   const frame = useRef<HTMLDivElement>(null)
@@ -131,7 +132,7 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
     container.scrollLeft =
       day.offsetLeft - (container.clientWidth + pinned - day.offsetWidth) / 2
   }
-  const [month, change] = useState(
+  const [month, setMonth] = useState(
     today.getFullYear() === year ? today.getMonth() : 11,
   )
   useEffect(() => {
@@ -157,15 +158,15 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
       if (guest) return false
       try {
         const checked = validateSchedule(affected, changes, next, year)
-        error('')
-        return log.commit('schedule edit', changes, checked, save)
+        setValidationError('')
+        return editHistory.commit('schedule edit', changes, checked, save)
       } catch (e) {
-        error((e as Error).message)
+        setValidationError((e as Error).message)
         return false
       }
     },
   )
-  function travel(forward: boolean) {
+  function applyHistory(forward: boolean) {
     if (
       guest ||
       target ||
@@ -174,15 +175,15 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
       grid.editing ||
       adding ||
       help ||
-      problem
+      validationError
     )
       return
-    const step = log.travel(forward)
+    const step = editHistory.travel(forward)
     if (!step) return
     if (step.managerOnly) {
       refreshDirectory((n) => n + 1)
-      search('')
-      filter(null)
+      setSearchQuery('')
+      setSelectedDepartments(null)
       grid.reset()
     } else if (manage) showTeam(false)
   }
@@ -200,7 +201,7 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
       const key = e.key.toLowerCase()
       if (key !== 'z' && key !== 'y') return
       e.preventDefault()
-      travel(key === 'y' || e.shiftKey)
+      applyHistory(key === 'y' || e.shiftKey)
     }
     window.addEventListener('keydown', shortcuts)
     return () => window.removeEventListener('keydown', shortcuts)
@@ -209,18 +210,18 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
     <div className="history-controls">
       <button
         type="button"
-        disabled={!log.undo}
-        title={'Undo ' + (log.undo?.label ?? '') + ' (Ctrl+Z)'}
-        onClick={() => travel(false)}
+        disabled={!editHistory.undo}
+        title={'Undo ' + (editHistory.undo?.label ?? '') + ' (Ctrl+Z)'}
+        onClick={() => applyHistory(false)}
       >
         <Undo2 />
         Undo
       </button>
       <button
         type="button"
-        disabled={!log.redo}
-        title={'Redo ' + (log.redo?.label ?? '') + ' (Ctrl+Y)'}
-        onClick={() => travel(true)}
+        disabled={!editHistory.redo}
+        title={'Redo ' + (editHistory.redo?.label ?? '') + ' (Ctrl+Y)'}
+        onClick={() => applyHistory(true)}
       >
         <Redo2 />
         Redo
@@ -265,7 +266,7 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
           showHelp={showHelp}
           setRole={(r) => {
             grid.reset()
-            error('')
+            setValidationError('')
             setRole(r)
           }}
         />
@@ -275,16 +276,16 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
           <>
             <ScheduleToolbar
               month={month}
-              change={change}
+              change={setMonth}
               reset={grid.reset}
               jumpToToday={jumpToToday}
               manager={manager}
               showTeam={showTeam}
               query={query}
-              search={search}
+              search={setSearchQuery}
               names={names}
               selected={selected}
-              filter={filter}
+              filter={setSelectedDepartments}
             />
             <ScheduleTable
               frame={frame}
@@ -381,10 +382,13 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
           />
         </Modal>
       )}
-      {problem && (
-        <Modal title="Can’t save this shift" close={() => error('')}>
-          <p role="alert">{problem}</p>
-          <button className="primary" onClick={() => error('')}>
+      {validationError && (
+        <Modal
+          title="Can’t save this shift"
+          close={() => setValidationError('')}
+        >
+          <p role="alert">{validationError}</p>
+          <button className="primary" onClick={() => setValidationError('')}>
             OK
           </button>
         </Modal>
@@ -401,7 +405,7 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
             apply={(batch) => {
               if (updateRoster(mergeRoster(roster, batch))) {
                 if (batch.workers.length === 1)
-                  filter([batch.workers[0].department])
+                  setSelectedDepartments([batch.workers[0].department])
                 if (batch.workers.length) showTeam(false)
                 return true
               }
@@ -465,7 +469,7 @@ function Workspace({ store }: { store: ReturnType<typeof openStore> }) {
           lookup={lookup}
           add={add}
           onSave={(item) =>
-            log.commit<Entry[]>(
+            editHistory.commit<Entry[]>(
               'code addition',
               extra,
               [...extra, item],

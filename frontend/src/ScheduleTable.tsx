@@ -1,5 +1,6 @@
 import { Pencil } from 'lucide-react'
-import { type RefObject } from 'react'
+import { bounds, includes, type Range } from './range'
+import { memo, type RefObject } from 'react'
 import { months, type monthDays } from './calendar'
 import type { groupWorkers } from './groups'
 import type { useRange } from './useRange'
@@ -37,7 +38,7 @@ export function ScheduleTable({
 }: Props) {
   return (
     <div className="frame" ref={frame} key={month}>
-      <table className="schedule">
+      <table className="schedule" {...(guest ? {} : grid.events)}>
         <thead>
           <tr>
             <th rowSpan={3} className="dept" aria-label="Department" />
@@ -151,32 +152,16 @@ export function ScheduleTable({
                 <td className="phone" title={employee.phone}>
                   {employee.phone || '—'}
                 </td>
-                {days.map((d) => {
-                  const key = employee.id + '-' + d.index
-                  const code = changes[key] ?? employee.days[d.index]
-                  const item = lookup[code]
-                  const label =
-                    employee.name + ' · ' + months[month] + ' ' + d.day
-                  return (
-                    <td key={key} className={d.css}>
-                      <button
-                        className={code.length > 3 ? 'long' : ''}
-                        style={codeStyle(item?.color)}
-                        title={item?.en || (guest ? 'No shift' : 'Assign code')}
-                        aria-label={label + ' ' + (code || 'Empty')}
-                        disabled={guest}
-                        {...(guest
-                          ? {}
-                          : grid.props({
-                              row: employee.row,
-                              col: d.day - 1,
-                            }))}
-                      >
-                        {code}
-                      </button>
-                    </td>
-                  )
-                })}
+                <DayCells
+                  employee={employee}
+                  month={month}
+                  days={days}
+                  lookup={lookup}
+                  guest={guest}
+                  changes={changes}
+                  selection={rowRange(grid.range, employee.row)}
+                  drop={rowRange(grid.target, employee.row)}
+                />
               </tr>
             ))}
           </tbody>
@@ -192,3 +177,79 @@ export function ScheduleTable({
     </div>
   )
 }
+
+function rowRange(range: Range | null, row: number) {
+  if (!range) return null
+  const { top, bottom } = bounds(range)
+  return row >= top && row <= bottom ? range : null
+}
+type CellProps = Pick<
+  Props,
+  'days' | 'lookup' | 'changes' | 'guest' | 'month'
+> & {
+  employee: Props['groups'][number]['employees'][number]
+  selection: Range | null
+  drop: Range | null
+}
+const DayCells = memo(
+  function DayCells({
+    days,
+    employee,
+    month,
+    lookup,
+    changes,
+    guest,
+    selection,
+    drop,
+  }: CellProps) {
+    return days.map((d) => {
+      const key = employee.id + '-' + d.index
+      const code = changes[key] ?? employee.days[d.index]
+      const item = lookup[code]
+      const label = employee.name + ' · ' + months[month] + ' ' + d.day
+      return (
+        <td key={key} className={d.css}>
+          <button
+            className={code.length > 3 ? 'long' : ''}
+            style={codeStyle(item?.color)}
+            title={item?.en || (guest ? 'No shift' : 'Assign code')}
+            aria-label={label + ' ' + (code || 'Empty')}
+            disabled={guest}
+            {...(guest
+              ? {}
+              : {
+                  'data-row': employee.row,
+                  'data-col': d.day - 1,
+                  'aria-pressed': includes(selection, {
+                    row: employee.row,
+                    col: d.day - 1,
+                  }),
+                  'data-drop':
+                    includes(drop, { row: employee.row, col: d.day - 1 }) ||
+                    undefined,
+                })}
+          >
+            {code}
+          </button>
+        </td>
+      )
+    })
+  },
+  (prev, next) => {
+    if (
+      prev.employee !== next.employee ||
+      prev.days !== next.days ||
+      prev.month !== next.month ||
+      prev.lookup !== next.lookup ||
+      prev.guest !== next.guest ||
+      prev.selection !== next.selection ||
+      prev.drop !== next.drop
+    )
+      return false
+    if (prev.changes === next.changes) return true
+    return next.days.every((day) => {
+      const key = next.employee.id + '-' + day.index
+      return prev.changes[key] === next.changes[key]
+    })
+  },
+)

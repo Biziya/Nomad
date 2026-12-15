@@ -1,3 +1,4 @@
+import { openStore } from '../src/storage.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHistory } from '../src/history.ts'
@@ -72,4 +73,38 @@ test('role changes gate commits, undo and redo', () => {
     h.commit('team', 0, 1, () => true, true, 'Developer'),
     false,
   )
+})
+
+test('stale undo and redo cannot overwrite another tab', () => {
+  const data = new Map()
+  const db = {
+    getItem: (k) => data.get(k) ?? null,
+    setItem: (k, v) => data.set(k, v),
+  }
+  const key = 'nomad.schedule.2026'
+  for (const forward of [true, false]) {
+    const first = openStore(db),
+      h = createHistory()
+    const save = (next) => {
+      try {
+        first.save(key, next)
+        return true
+      } catch {
+        return false
+      }
+    }
+    h.commit(
+      'edit',
+      first.initial[key],
+      { 'a-1': 'AL' },
+      save,
+      false,
+      'Manager',
+    )
+    if (forward) h.travel(false, 'Manager')
+    openStore(db).save(key, { 'b-0': forward ? 'R' : 'S' })
+    assert.equal(h.travel(forward, 'Manager'), undefined)
+    assert.equal((forward ? h.redo : h.undo).label, 'edit')
+    assert.deepEqual(openStore(db).initial[key], { 'b-0': forward ? 'R' : 'S' })
+  }
 })

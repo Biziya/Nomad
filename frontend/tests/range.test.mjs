@@ -1,3 +1,4 @@
+import { validateSchedule } from '../src/rules.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
@@ -58,4 +59,54 @@ test('validation includes both moved ranges in display order exactly once', () =
   const workers = ['a', 'b', 'c']
   const dest = shiftRange(source, 2, 0, 3, 3)
   assert.deepEqual(affectedRows(workers, dest, source, source), ['a', 'c'])
+})
+
+test('narrow validation matches a full-year scan for assignments and transfers', () => {
+  const people = ['a', 'b', 'c'].map((id) => ({
+    id,
+    name: id,
+    days: Array(365).fill(''),
+  }))
+  const start = { start: p(0, 0), end: p(0, 0) }
+  const dest = shiftRange(start, 2, 0, 3, 31)
+  const before = { 'a-29': 'R+T', 'c-32': 'S+T', 'b-2': 'UB' }
+  for (const action of [
+    'AL',
+    'S',
+    '',
+    { dx: 0, dy: 2, copy: true },
+    { dx: 0, dy: 2, copy: false },
+  ]) {
+    const next = applyRange(people, 29, before, start, action)
+    const affected = affectedRows(
+      people,
+      start,
+      ...(typeof action === 'string' ? [] : [dest]),
+    )
+    assert.deepEqual(
+      validateSchedule(affected, before, next, 2026),
+      validateSchedule(people, before, next, 2026),
+    )
+  }
+})
+test('moving UB onto a different worker’s weekend rejects the whole draft', () => {
+  const people = ['a', 'b'].map((id) => ({
+    id,
+    name: id,
+    days: Array(365).fill(''),
+  }))
+  const start = { start: p(0, 0), end: p(0, 0) }
+  const dest = shiftRange(start, 1, 2, 2, 31)
+  const before = { 'a-0': 'UB' }
+  const next = applyRange(people, 0, before, start, {
+    dx: 2,
+    dy: 1,
+    copy: false,
+  })
+  assert.throws(
+    () =>
+      validateSchedule(affectedRows(people, start, dest), before, next, 2026),
+    /weekend/,
+  )
+  assert.deepEqual(before, { 'a-0': 'UB' })
 })
