@@ -1,0 +1,200 @@
+/* Team directory, transfers and confirmations */
+@layer components {
+  /* Team directory and worker transfers */
+  .schedule .dept.team-col {
+    @apply text-[10px];
+    left: var(--dept);
+    min-width: var(--team);
+  }
+  tbody .team-col {
+    background: color-mix(in srgb, var(--tint) 65%, white);
+    letter-spacing: 0.6px;
+  }
+  .dept .rename {
+    @apply p-0;
+    writing-mode: inherit;
+    letter-spacing: inherit;
+  }
+  .rename {
+    @apply text-inherit p-0 gap-[5px];
+    font-size: inherit;
+    max-width: 100%;
+  }
+  .rename:hover {
+    @apply underline text-primary;
+  }
+  .rename span {
+    @apply whitespace-nowrap overflow-hidden text-ellipsis;
+  }
+  .rename svg {
+    @apply w-3 h-3 text-primary;
+  }
+  dialog:has(.directory),
+  dialog:has(.tabs) {
+    width: min(550px, 94vw);
+  }
+  .tabs {
+    @apply flex-wrap;
+  }
+  .directory {
+    @apply text-[13px];
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .directory-row:not(:hover):not(:focus-within) button,
+    .schedule th:not(:hover):not(:focus-within) .rename svg {
+      @apply opacity-0;
+    }
+  }
+  .directory p {
+    @apply text-muted;
+    line-height: 1.55;
+  }
+  .directory-row {
+    @apply flex items-center gap-[6px];
+    padding: 2px 0;
+  }
+  .directory-row > :first-child {
+    @apply mr-auto wrap-anywhere;
+  }
+  .directory-row button {
+    @apply p-[6px] text-primary;
+  }
+  .directory-row button:last-child,
+  .directory-row button:last-child:hover {
+    @apply text-error;
+  }
+  .directory-row button:enabled:hover {
+    @apply rounded-[5px];
+    background: #eef4f7;
+  }
+  .directory-row svg {
+    @apply w-4 h-4;
+  }
+
+  .directory small {
+    @apply text-[12px] text-muted whitespace-nowrap;
+  }
+  .primary.danger {
+    @apply bg-error;
+  }
+  form[hidden] {
+    @apply hidden;
+  }
+  form select {
+    @apply min-w-0;
+  }
+  dialog:has(.organization) {
+    width: min(910px, 96vw);
+  }
+  .team-tools {
+    @apply flex items-center flex-wrap gap-[5px];
+    @apply mb-[18px];
+  }
+  .team-tools .tabs {
+    @apply m-0;
+  }
+  .history-controls {
+    @apply flex items-center rounded-lg border border-solid border-line bg-surface shadow-xs;
+  }
+  .history-controls button {
+    @apply h-[30px] gap-1 rounded-lg px-3 text-[13px] font-medium text-primary disabled:text-muted disabled:opacity-60;
+  }
+  .history-controls button + button {
+    @apply border-l border-solid border-line rounded-l-none;
+  }
+  .history-controls button:enabled:hover,
+  .directory-row.unit:hover {
+    background: #eff8f5;
+  }
+  .history-controls svg {
+    @apply w-4 h-4;
+  }
+  .organization p {
+    margin: 0 0 14px;
+    line-height: 1.55;
+  }
+  .create-team strong {
+    @apply text-[16px];
+  }
+  .create-team label,
+  .create-team input {
+    @apply min-w-0;
+  }
+  .directory-row.unit {
+    @apply cursor-pointer rounded-[5px];
+    margin-left: 4px;
+    padding-left: 6px;
+  }
+  .directory-row.unit:before {
+    @apply text-[18px] w-3 text-center text-primary;
+    content: '›';
+  }
+  .unit-details[open] .directory-row.unit:before {
+    transform: rotate(90deg);
+  }
+  .name button[draggable='true'] {
+    @apply cursor-grab;
+  }
+  .drop-list div {
+    @apply p-[10px] rounded-[6px] text-muted;
+  }
+  .drop-list [data-destination],
+  summary[data-destination] {
+    @apply text-primary;
+    background: #edf9f4;
+  }
+  [data-destination='active'] {
+    outline: 2px solid var(--color-primary);
+    outline-offset: -2px;
+  }
+  .drop-list [data-destination='active'],
+  summary[data-destination='active'] {
+    background: #c8f5e6;
+  }
+  @media (max-width: 720px) {
+    .team-tools .tabs {
+      @apply gap-[1px];
+    }
+    .team-tools .tabs button {
+      @apply text-[12px];
+    }
+  }
+
+  /* Confirmation dialogs */
+  dialog:has(.review-action) {
+    width: min(460px, 94vw);
+  }
+  .review-icon {
+    @apply grid w-9 h-9 flex-none rounded-[11px] text-primary;
+    place-items: center;
+    background: #def4ec;
+  }
+  .review-icon.remove {
+    @apply text-error;
+    background: #ffeded;
+  }
+  .review-action dl div + div {
+    border-top: 1px solid var(--color-line);
+  }
+  .review-action dd span,
+  .review-action dd svg {
+    @apply text-muted;
+  }
+  .review-action dd svg {
+    @apply w-[15px] h-[15px];
+  }
+  .review-action dd strong {
+    @apply font-semibold;
+  }
+  .review-action dd svg + strong,
+  dialog:has(.lucide-arrow-right-left) .review-action dl div:last-child strong {
+    @apply text-primary;
+  }
+  .review-buttons button {
+    padding-inline: 16px;
+  }
+  .primary.danger:hover {
+    background: #932329;
+  }
+}

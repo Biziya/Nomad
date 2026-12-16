@@ -92,7 +92,7 @@ export function ScheduleToolbar({
       </div>
       <div className="filters">
         {manager && (
-          <button className="primary" onClick={() => showTeam(true)}>
+          <button className="team-button" onClick={() => showTeam(true)}>
             <Users />
             Manage team
           </button>

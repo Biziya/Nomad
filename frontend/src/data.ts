@@ -160,3 +160,17 @@ export const departments = Object.entries(shifts)
       }
     }),
   }))
+
+/** Bundled sample team, used until a manager saves their own roster. */
+export const sampleRoster = {
+  departments: departments.map((g) => g.name),
+  workers: departments.flatMap((g) =>
+    g.employees.map((w) => ({
+      department: g.name,
+      surname: w.name.slice(0, 2),
+      givenName: w.name.slice(2),
+      register: w.register,
+      phone: w.phone,
+    })),
+  ),
+}

@@ -15,7 +15,7 @@ employee data out of Git. The Excel fixture in `tests/fixtures` is synthetic.
 ## Backend status
 
 From the repository root, run `dotnet run --project backend --launch-profile http`.
-Vite forwards `/api/health` to the local API on port 5240. For a deployed build,
+Vite forwards `/api/*` (health check and the `/api/me` user card) to the local API on port 5240. For a deployed build,
 route that path to the API on the same origin. The sidebar checks every 15
 seconds and shows Online for HTTP 204. A failed check or four-second timeout
 shows Offline. Schedule edits still use browser storage in either state.

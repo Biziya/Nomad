@@ -7,6 +7,7 @@ import {
   CircleHelp,
   RefreshCw,
 } from 'lucide-react'
+import { UserCard } from './UserCard'
 export function Sidebar({
   collapsed,
   toggle,
@@ -130,39 +131,7 @@ export function Header({
         >
           <CircleHelp className="size-[23px]" />
         </button>
-        <button
-          aria-label="User information"
-          className="profile size-[39px] rounded-full border border-solid border-[#b7e8d7] bg-[#d7f2e9] font-[680] text-[#00684f] hover:shadow-[0_0_0_4px_#effaf5] max-[691px]:size-[32px]"
-          popoverTarget="account"
-        >
-          BK
-        </button>
-      </div>
-      <div popover="auto" id="account">
-        <strong>User information</strong>
-        <dl>
-          <dt>Domain</dt>
-          <dd>{location.hostname}</dd>
-          <dt>Username</dt>
-          <dd>Bek</dd>
-          <dt>Last verified</dt>
-          <dd>Not verified</dd>
-        </dl>
-        <label className="mt-[17px] mb-[12px] grid gap-[7px] text-[13px]">
-          Access level
-          <select
-            value={role}
-            onChange={(e) => {
-              e.currentTarget.closest<HTMLElement>('[popover]')?.hidePopover()
-              setRole(e.target.value)
-            }}
-          >
-            {['Developer', 'Manager', 'Guest'].map((r) => (
-              <option key={r}>{r}</option>
-            ))}
-          </select>
-        </label>
-        <small className="text-muted">Preview</small>
+        <UserCard role={role} setRole={setRole} />
       </div>
     </header>
   )

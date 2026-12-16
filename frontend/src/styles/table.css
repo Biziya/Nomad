@@ -1,0 +1,203 @@
+/* Schedule table and sticky columns */
+@layer components {
+  /* Tables and sticky columns */
+  table {
+    @apply w-full text-left text-[12px];
+    border-spacing: 0;
+  }
+  th,
+  td {
+    @apply p-0;
+    border-right: 1px solid var(--color-line);
+    border-bottom: 1px solid var(--color-line);
+  }
+  tr > :last-child {
+    border-right: none;
+  }
+  thead {
+    @apply sticky top-0;
+    z-index: 4;
+    background: #f6f8fa;
+  }
+  thead th {
+    @apply font-semibold;
+    background: #f6f8fa;
+    color: #435365;
+  }
+  .schedule {
+    @apply select-none text-center;
+    font-variant-numeric: tabular-nums;
+  }
+  .schedule thead th {
+    @apply h-6 text-[11px];
+    min-width: 21px;
+  }
+  .schedule thead tr:last-child th {
+    @apply text-[12px] h-[26px];
+  }
+  .schedule thead tr:nth-child(2) th {
+    border-bottom: none;
+  }
+  .schedule thead .month {
+    @apply h-[29px] text-[13px];
+    font-weight: 650;
+  }
+  .schedule .dept,
+  .schedule .name,
+  .schedule .phone,
+  .schedule .reg {
+    @apply sticky left-0;
+    z-index: 2;
+    min-width: var(--dept);
+  }
+  .schedule .name,
+  .schedule .phone,
+  .schedule .reg {
+    @apply text-left text-[12px] whitespace-nowrap;
+    padding: 0 5px;
+    min-width: var(--name);
+    left: calc(var(--dept) + var(--team));
+  }
+  .schedule .reg {
+    min-width: var(--reg);
+    left: calc(var(--dept) + var(--team) + var(--name));
+  }
+  .schedule .phone {
+    min-width: var(--phone);
+    left: calc(var(--dept) + var(--team) + var(--name) + var(--reg));
+    box-shadow: 2px 0 3px #22385009;
+  }
+  tbody {
+    --tint: #e5effd;
+    --ink: #345986;
+  }
+  .group1 {
+    --tint: #e3f3e9;
+    --ink: #326644;
+  }
+  .group2 {
+    --tint: #efe8fc;
+    --ink: #634695;
+  }
+  .group3 {
+    --tint: #fff0d7;
+    --ink: #895419;
+  }
+  tbody .dept {
+    @apply text-[11px];
+    background: var(--tint);
+    color: var(--ink);
+    letter-spacing: 1.4px;
+  }
+  .dept span {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    padding: 6px 0;
+  }
+  tbody .dept {
+    vertical-align: top;
+  }
+  tbody .dept span {
+    @apply sticky;
+    top: 100px;
+    margin-top: 18px;
+  }
+  tbody .dept[rowspan='1'] span,
+  tbody .dept[rowspan='2'] span {
+    margin-top: 0;
+  }
+  tbody .name,
+  tbody .phone,
+  tbody .reg {
+    background: color-mix(in srgb, var(--tint) 40%, white);
+    font-weight: 530;
+  }
+  tbody .reg,
+  tbody .phone {
+    color: #607081;
+    font-size: 11.5px;
+    font-weight: 440;
+  }
+  tbody + tbody tr:first-child > * {
+    border-top: 1px solid #a9b7c7;
+  }
+  /* Keep native day widths stable when the widest shift is off screen. */
+  .column-codes {
+    @apply grid overflow-hidden;
+    height: 0;
+    visibility: hidden;
+  }
+  .column-codes span {
+    grid-area: 1/1;
+  }
+  .day-spacer {
+    @apply h-[33px];
+  }
+  /* A vertical department label can stretch every row in its group. */
+  .schedule tbody td:has(> button) {
+    height: 1px;
+  }
+  .schedule td button {
+    @apply h-full min-h-[33px];
+  }
+  .schedule td button,
+  .column-codes span {
+    @apply w-full p-0 text-[11px] whitespace-nowrap;
+    font-weight: 560;
+  }
+  @media (max-width: 1460px) {
+    .schedule td button,
+    .column-codes span {
+      @apply text-[10px];
+      letter-spacing: -0.25px;
+    }
+    .schedule td button.long,
+    .column-codes span.long {
+      @apply text-[9px];
+    }
+  }
+  .schedule td button:hover,
+  .schedule td button:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: -2px;
+  }
+  /* Unassigned days show a faint dot, so blank cells read as "no shift". */
+  .schedule td:not(.weekend, .today) > button:empty {
+    background: #fbfcfd;
+  }
+  .schedule td > button:empty::after {
+    @apply size-[3px] rounded-full;
+    content: '';
+    background: #c5ced8;
+  }
+  tbody tr:hover .name,
+  tbody tr:hover .phone,
+  tbody tr:hover .reg {
+    background: var(--tint);
+  }
+  .weekend {
+    background: #eff2f5;
+    color: #ce4a51;
+  }
+  td.weekend {
+    @apply text-inherit;
+  }
+  thead .today {
+    @apply bg-primary text-white;
+    font-weight: 750;
+    min-width: 29px;
+  }
+  td.today {
+    @apply relative;
+    background: #e4faf3;
+  }
+  td.today::after {
+    @apply absolute pointer-events-none;
+    content: '';
+    inset: 0 0 -1px;
+    border-inline: 2px solid var(--color-primary);
+  }
+  .empty {
+    @apply text-center text-muted p-[30px];
+  }
+}

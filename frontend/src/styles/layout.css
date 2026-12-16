@@ -1,0 +1,186 @@
+/* Layout, navigation, account and toolbar controls */
+@layer components {
+  /* Layout and navigation */
+  aside {
+    @apply flex flex-col bg-canvas overflow-auto gap-5;
+    padding: 0 14px 18px;
+    border-right: 1px solid var(--color-line);
+  }
+  .brand {
+    @apply h-19 flex-none justify-start rounded-[9px] flex items-center gap-[9px] text-[23px];
+    padding-left: 9px;
+    font-weight: 750;
+    letter-spacing: -0.9px;
+  }
+  .brand svg {
+    @apply w-[33px] h-[33px];
+  }
+  nav a {
+    @apply gap-3 rounded-[8px] mb-[5px];
+    justify-content: start;
+    padding: 12px 14px;
+    color: #536170;
+    font-weight: 520;
+  }
+  nav a:hover,
+  .brand:hover,
+  .date button:enabled:hover {
+    background: #edf1f4;
+  }
+  .active,
+  .active:hover {
+    @apply text-primary;
+    background: #dcf3eb;
+    font-weight: 650;
+  }
+  @media (min-width: 691px) {
+    aside {
+      gap: 0;
+    }
+    aside nav {
+      @apply flex-1;
+      border-top: 1px solid var(--color-line);
+      padding-block: 19px;
+    }
+  }
+
+  .brand svg:last-child {
+    @apply w-[19px] h-[19px] ml-auto;
+    color: #718192;
+  }
+  .compact .brand {
+    @apply p-0 justify-center;
+  }
+  .compact .brand svg:first-child {
+    @apply hidden;
+  }
+  .compact .brand svg:last-child {
+    @apply m-0;
+  }
+
+  /* Account and selection controls */
+  #account {
+    @apply fixed m-0 text-inherit p-6 rounded-[14px];
+    inset: 66px 26px auto auto;
+    width: min(330px, 92vw);
+    border: 1px solid #e8ecef;
+    box-shadow: 0 10px 32px #2033451a;
+  }
+  .user-head {
+    @apply flex items-center gap-4 pb-5 text-[20px] font-semibold;
+    color: #1f2933;
+    border-bottom: 1px solid #edf0f2;
+  }
+  .user-avatar {
+    @apply grid size-14 flex-none place-items-center rounded-full text-[20px] font-bold text-white;
+    background: #2fc97a;
+  }
+  #account dl {
+    @apply mt-2 grid items-center gap-x-4 text-[14px];
+    grid-template-columns: auto 1fr;
+    grid-auto-rows: 36px;
+  }
+  #account dt {
+    color: #6b7785;
+  }
+  #account dd {
+    color: #1f2933;
+  }
+  .access-level select {
+    @apply static inline-block cursor-pointer appearance-none rounded-[6px] text-right opacity-100;
+    field-sizing: content;
+    padding: 2px 6px;
+    margin-right: -6px;
+    background: transparent;
+    border: 0;
+    color: inherit;
+    font: inherit;
+  }
+  .access-level select:hover {
+    background: #edf1f4;
+  }
+  .access-level select:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 1px;
+  }
+
+  .schedule td button[aria-pressed='true'] {
+    cursor: move;
+    /* Reserve drags on selected cells for moves. Other cells remain scrollable. */
+    touch-action: none;
+    box-shadow:
+      inset 0 0 0 1.5px var(--color-primary),
+      inset 0 0 0 50px #00886c26;
+  }
+  .schedule td button[data-drop] {
+    outline: 2px dashed #1456bb;
+    outline-offset: -2px;
+  }
+  .actions {
+    @apply flex flex-wrap items-center gap-[6px];
+  }
+
+  /* Page and toolbar */
+  .frame {
+    @apply isolate flex-1 overflow-auto rounded-[10px] border border-solid border-[#d7dfe6];
+  }
+  .line,
+  .filters,
+  .control {
+    @apply flex items-center gap-[10px];
+  }
+  .line {
+    @apply justify-between;
+  }
+  .toolbar {
+    @apply flex-wrap;
+    padding: 16px 0 10px;
+  }
+  .control,
+  .primary,
+  form input:not([type='radio']) {
+    @apply rounded-[8px] h-[38px] text-[13px];
+    border: 1px solid #d9e0e6;
+    padding: 0 12px;
+    box-shadow: 0 1px 2px #14253407;
+  }
+  .primary {
+    @apply bg-primary text-white border-0 font-semibold;
+  }
+  .primary:hover {
+    background: #005e49;
+  }
+  .control:focus-within,
+  .date label:focus-within {
+    outline: 2px solid var(--color-primary);
+  }
+  .control svg {
+    @apply w-4;
+    color: #617080;
+  }
+  .control input {
+    @apply min-w-0 w-[162px];
+    border: none;
+    outline: none;
+  }
+  .control input::placeholder {
+    color: #7c8795;
+  }
+  label {
+    @apply relative;
+  }
+  select {
+    @apply absolute inset-0 w-full opacity-0 cursor-pointer;
+  }
+  .date {
+    @apply p-0 text-[14px];
+    gap: 0;
+    font-weight: 620;
+  }
+  .date button {
+    @apply w-[35px] h-full rounded-[7px];
+  }
+  .date label {
+    @apply w-[144px] text-center;
+  }
+}
