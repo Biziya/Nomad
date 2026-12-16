@@ -1,0 +1,93 @@
+import type { ReactNode } from 'react'
+import { Modal } from '../components/Modal'
+import type { Notify } from '../shared/toasts'
+import { ManageTeam } from './ManageTeam'
+import { editMessage, RosterDialog, type EditTarget } from './RosterEditor'
+import { DropList, TransferDialog, type Transfer } from './TransferPrompts'
+import type { useWorkerDrag } from './useWorkerDrag'
+import { mergeRoster, moveWorker, type Roster } from './team'
+
+/** Manager-only team dialogs: drag targets, transfers, Manage team and roster edits. */
+export function TeamDialogs({
+  roster,
+  drag,
+  notify,
+  controls,
+  current,
+  revision,
+  managing,
+  setManaging,
+  transfer,
+  setTransfer,
+  target,
+  setTarget,
+  updateRoster,
+  showDepartment,
+}: {
+  roster: Roster
+  drag: ReturnType<typeof useWorkerDrag>
+  notify: Notify
+  controls: ReactNode
+  current: string
+  revision: number
+  managing: boolean
+  setManaging: (open: boolean) => void
+  transfer: Transfer | null
+  setTransfer: (transfer: Transfer | null) => void
+  target: EditTarget | null
+  setTarget: (target: EditTarget | null) => void
+  updateRoster: (next: Roster, message: string, label?: string) => boolean
+  showDepartment: (department: string) => void
+}) {
+  return (
+    <>
+      {!managing && <DropList drag={drag} teams={roster.teams} />}
+      {transfer && (
+        <TransferDialog
+          transfer={transfer}
+          cancel={() => setTransfer(null)}
+          accept={() => {
+            if (
+              updateRoster(
+                moveWorker(roster, transfer.worker.id, transfer.unit),
+                'Worker moved.',
+                'worker move',
+              )
+            )
+              setTransfer(null)
+          }}
+        />
+      )}
+      {managing && (
+        <Modal title="Manage team" close={() => setManaging(false)}>
+          <ManageTeam
+            key={revision}
+            notify={notify}
+            controls={controls}
+            drag={drag}
+            roster={roster}
+            edit={setTarget}
+            current={current}
+            apply={(batch, message) => {
+              if (updateRoster(mergeRoster(roster, batch), message)) {
+                if (batch.workers.length === 1)
+                  showDepartment(batch.workers[0].department)
+                if (batch.workers.length) setManaging(false)
+                return true
+              }
+              return false
+            }}
+          />
+        </Modal>
+      )}
+      {target && (
+        <RosterDialog
+          roster={roster}
+          target={target}
+          apply={(next) => updateRoster(next, editMessage(target))}
+          close={() => setTarget(null)}
+        />
+      )}
+    </>
+  )
+}

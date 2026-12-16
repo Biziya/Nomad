@@ -12,7 +12,7 @@ test('retain persistent errors when limiting routine messages to three', () => {
   const error = { id: 1, type: 'error', message: 'Not saved' }
   let items = [error]
   for (let id = 2; id <= 5; id++)
-    items = enqueue(items, { id, type: 'info', message: String(id) })
+    items = enqueue(items, { id, type: 'success', message: String(id) })
   assert.deepEqual(
     items.map((item) => item.id),
     [1, 4, 5],

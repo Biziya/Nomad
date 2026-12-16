@@ -1,0 +1,226 @@
+/* Settings, dialogs, forms, responsive layout and filters */
+@layer components {
+  /* Settings */
+  .settings td,
+  .settings th {
+    padding: 10px 16px;
+    line-height: 1.45;
+  }
+  .badge {
+    min-width: 39px;
+  }
+  .settings .badge {
+    min-width: 60px;
+  }
+
+  /* Dialogs and forms */
+  dialog {
+    @apply border-0 rounded-[15px] text-inherit p-0;
+    width: min(430px, 94vw);
+    box-shadow: 0 15px 60px #14233433;
+  }
+  dialog::backdrop {
+    background: #10243555;
+  }
+  section .line {
+    @apply mb-[18px];
+  }
+  .choices .badge {
+    min-width: 54px;
+  }
+  form,
+  form label {
+    @apply grid gap-2 text-[13px];
+  }
+  form {
+    @apply gap-4;
+  }
+  form label:has(:required) > span::after,
+  .file-label:has(+ :required)::after {
+    @apply font-bold;
+    content: ' *' / '';
+    color: #c42032;
+  }
+  fieldset {
+    @apply border-0 p-0 m-0 flex gap-[7px] flex-wrap;
+  }
+  input[type='radio'] {
+    @apply rounded-full w-[25px] h-[25px] cursor-pointer;
+    appearance: none;
+  }
+  input[type='radio']:checked {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  /* Compact and mobile layout */
+  .compact aside {
+    padding-inline: 8px;
+  }
+  .compact aside span {
+    @apply hidden;
+  }
+  .compact nav a {
+    @apply justify-center;
+  }
+  @media (max-width: 980px) {
+    #account {
+      inset: 54px 14px auto auto;
+    }
+    .toolbar {
+      padding: 14px 0;
+    }
+    .control input {
+      @apply w-[124px];
+    }
+  }
+  @media (max-width: 690px) {
+    :root {
+      --dept: 25px;
+      --team: 34px;
+      --name: 109px;
+    }
+    aside,
+    nav {
+      @apply flex-row flex items-center gap-[5px];
+    }
+    aside {
+      @apply justify-between flex-none;
+      padding: 3px 12px;
+    }
+    .brand {
+      @apply p-0 h-[46px] text-[19px];
+    }
+    nav span,
+    .brand svg:last-child,
+    .compact .brand svg:last-child {
+      @apply hidden;
+    }
+    .compact .brand svg:first-child {
+      @apply block;
+    }
+    .brand {
+      @apply gap-1;
+    }
+    .brand svg {
+      @apply w-[25px];
+    }
+    #account {
+      top: 105px;
+    }
+    nav a {
+      @apply m-0 p-[10px];
+    }
+    .filters {
+      @apply w-full flex-wrap;
+    }
+    .control {
+      @apply gap-[5px] text-[12px];
+      padding: 0 7px;
+    }
+    .control input {
+      @apply w-[109px];
+    }
+    .schedule .reg,
+    .schedule .phone {
+      @apply static;
+    }
+    .schedule .name {
+      @apply text-[11px];
+      padding: 0 6px;
+    }
+    .schedule thead .dept {
+      min-width: var(--dept);
+    }
+  }
+
+  /* Help, profile and import */
+  .tabs button:hover {
+    background: #edf1f4;
+  }
+
+  dialog:has(.guide) {
+    width: min(490px, 94vw);
+  }
+  .guide dl div {
+    @apply grid gap-3 text-[13px];
+    grid-template-columns: auto 1fr;
+  }
+  dt {
+    @apply text-muted;
+  }
+  dd {
+    @apply m-0 text-right wrap-anywhere;
+  }
+  form select {
+    @apply static opacity-100 bg-white rounded-[8px] p-[9px];
+    border: 1px solid #d9e0e6;
+  }
+  .guide,
+  .import {
+    @apply text-[13px];
+    line-height: 1.5;
+  }
+  .guide dl div {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--color-line);
+  }
+  .guide p {
+    margin: 5px 0 16px;
+  }
+  .tabs,
+  .hex {
+    @apply flex gap-2 mb-3;
+  }
+  .tabs button {
+    @apply text-[13px] p-2 rounded-[6px];
+  }
+  .tabs button[aria-pressed='true'] {
+    @apply text-primary;
+    background: #dcf3eb;
+  }
+  .hex input[type='color'] {
+    @apply p-[3px] cursor-pointer;
+  }
+  .hex input:last-child {
+    @apply flex-1 min-w-0;
+  }
+  .filters {
+    @apply flex-wrap;
+  }
+  [role='alert'] {
+    color: #ad3038;
+    line-height: 1.55;
+  }
+  .schedule button:disabled {
+    @apply opacity-100 cursor-default;
+  }
+  .schedule button:disabled:hover {
+    outline: none;
+  }
+  .schedule .name,
+  .schedule .phone,
+  .schedule .reg {
+    @apply text-ellipsis overflow-hidden;
+    max-width: 0;
+  }
+
+  /* Department filter */
+  .options label {
+    @apply flex items-center gap-[9px] cursor-pointer wrap-anywhere;
+    padding: 8px 4px;
+  }
+  .options label:hover,
+  .bulk button:hover {
+    background: #eaf6f2;
+  }
+  .bulk button {
+    @apply flex-1 p-2 text-primary font-semibold rounded-[5px];
+  }
+
+  @media (max-width: 690px) {
+    #account {
+      right: 12px;
+    }
+  }
+}

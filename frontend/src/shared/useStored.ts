@@ -23,20 +23,25 @@ export function useStored(initial: BrowserStore, notify: Notify) {
     try {
       const next = store.refresh()
       if (!next) {
-        notify('info', 'Already up to date.')
+        notify(
+          'success',
+          'No other tab changed the data.',
+          'Already up to date',
+        )
         return 'unchanged'
       }
       if (confirmRequired) return 'confirm'
       setStore(next)
       setRecords(next.initial)
-      notify('success', 'Data refreshed.')
+      notify('success', 'Showing the latest saved data.', 'Refreshed')
       return next.initial
     } catch (error) {
       notify(
         'error',
         error instanceof InvalidData
           ? 'Saved data is invalid. Your current data was preserved.'
-          : 'Couldn’t refresh data. Check browser storage and try again.',
+          : 'Check browser storage and try again.',
+        'Couldn’t refresh',
       )
       return 'failed'
     }

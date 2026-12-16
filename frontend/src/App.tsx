@@ -2,55 +2,34 @@ import { Toasts } from './components/Toast'
 import { useToast } from './shared/useToast'
 import { useStored } from './shared/useStored'
 import { loadBrowserStore, type BrowserStore } from './shared/storage'
-import { Review } from './components/Review'
-import {
-  ArrowRightLeft,
-  Redo2,
-  Undo2,
-  X,
-  Users,
-  Eraser,
-  Tags,
-} from 'lucide-react'
 import { useMemo, useState, useRef, useEffect } from 'react'
 import { Sidebar, Header } from './components/Layout'
 import { SettingsPage, AddCodeDialog } from './settings/SettingsPage'
 import { HelpDialog } from './components/HelpDialog'
-import { Modal } from './components/Modal'
-import { Badge } from './components/Badge'
+import { HistoryControls } from './components/HistoryControls'
+import { RefreshDialog } from './components/RefreshDialog'
 import { ScheduleToolbar } from './schedule/ScheduleToolbar'
 import { ScheduleTable } from './schedule/ScheduleTable'
+import { SelectionBar } from './schedule/SelectionBar'
+import { CodePicker } from './schedule/CodePicker'
 import { groupWorkers } from './schedule/groups'
 import { months, year, today, monthDays } from './schedule/calendar'
 import { useHistory } from './shared/useHistory'
 import { useWorkerDrag } from './team/useWorkerDrag'
 import { useRange } from './schedule/useRange'
 import { validateSchedule } from './schedule/rules'
-import { ManageTeam } from './team/ManageTeam'
-import { editMessage, RosterDialog, type EditTarget } from './team/RosterEditor'
+import type { EditTarget } from './team/RosterEditor'
+import type { Transfer } from './team/TransferPrompts'
+import { TeamDialogs } from './team/TeamDialogs'
+import { loadRoster, type Roster } from './team/team'
+import { codes, sampleRoster, type Entry } from './data'
+import { usePreviewRole } from './app/usePreviewRole'
+import { useSettingsPage } from './app/useSettingsPage'
 import {
-  moveWorker,
-  displayName,
-  loadRoster,
-  mergeRoster,
-  type Roster,
-  type Worker,
-  type Unit,
-} from './team/team'
-import { codes, departments as sample, type Entry } from './data'
-
-const sampleRoster = {
-  departments: sample.map((g) => g.name),
-  workers: sample.flatMap((g) =>
-    g.employees.map((w) => ({
-      department: g.name,
-      surname: w.name.slice(0, 2),
-      givenName: w.name.slice(2),
-      register: w.register,
-      phone: w.phone,
-    })),
-  ),
-}
+  scrollToToday,
+  trimLeadingSpace,
+  useUndoShortcuts,
+} from './app/shortcuts'
 
 export default function App() {
   const [store] = useState(loadBrowserStore)
@@ -65,31 +44,10 @@ export default function App() {
 }
 function Workspace({ store }: { store: BrowserStore }) {
   const { notify, items, dismiss } = useToast()
-  const [role, setRole] = useState(() => {
-    try {
-      return sessionStorage.getItem('nomad.previewRole') || 'Developer'
-    } catch {
-      return 'Developer'
-    }
-  })
+  const [role, setRole] = usePreviewRole(notify)
   const guest = role === 'Guest'
   const manager = role === 'Manager'
-  const [settingsPage, setSettingsPage] = useState(
-    location.hash === '#settings',
-  )
-  const settings = !guest && settingsPage
-  useEffect(() => {
-    const navigate = () => {
-      grid.reset()
-      if (guest && location.hash === '#settings') {
-        history.replaceState(null, '', '#schedule')
-      }
-      setSettingsPage(location.hash === '#settings')
-    }
-    navigate()
-    window.addEventListener('hashchange', navigate)
-    return () => window.removeEventListener('hashchange', navigate)
-  }, [guest])
+  const settings = useSettingsPage(guest, () => grid.reset())
   const [collapsed, toggle] = useState(false)
 
   const [help, showHelp] = useState(false)
@@ -105,10 +63,7 @@ function Workspace({ store }: { store: BrowserStore }) {
     [savedRoster],
   )
   const editHistory = useHistory(role)
-  const [transfer, setPendingTransfer] = useState<{
-    worker: Worker
-    unit: Unit
-  } | null>(null)
+  const [transfer, setPendingTransfer] = useState<Transfer | null>(null)
   const drag = useWorkerDrag(manager, (worker, unit) =>
     setPendingTransfer({ worker, unit }),
   )
@@ -133,18 +88,7 @@ function Workspace({ store }: { store: BrowserStore }) {
   const departmentNames = roster.departments
   const selected = departmentFilter ?? departmentNames
   const frame = useRef<HTMLDivElement>(null)
-  function jumpToToday() {
-    const container = frame.current
-    const day = container?.querySelector<HTMLElement>('th.today')
-    if (!container || !day) return
-    const pinned = Array.from(
-      container.querySelectorAll<HTMLElement>('th[rowspan="3"]'),
-    )
-      .filter((th) => getComputedStyle(th).position === 'sticky')
-      .reduce((total, th) => total + th.offsetWidth, 0)
-    container.scrollLeft =
-      day.offsetLeft - (container.clientWidth + pinned - day.offsetWidth) / 2
-  }
+  const jumpToToday = () => scrollToToday(frame.current)
   const [month, setMonth] = useState(
     today.getFullYear() === year ? today.getMonth() : 11,
   )
@@ -212,7 +156,12 @@ function Workspace({ store }: { store: BrowserStore }) {
       return
     const step = editHistory.travel(forward)
     if (!step) return
-    notify('info', forward ? 'Changes restored.' : 'Changes undone.')
+    const what = step.label.charAt(0).toUpperCase() + step.label.slice(1)
+    notify(
+      'success',
+      what + (forward ? ' restored.' : ' undone.'),
+      forward ? 'Redone' : 'Undone',
+    )
     if (step.managerOnly) {
       refreshDirectory((n) => n + 1)
       setSearchQuery('')
@@ -220,46 +169,13 @@ function Workspace({ store }: { store: BrowserStore }) {
       grid.reset()
     } else if (managingTeam) setManagingTeam(false)
   }
-  useEffect(() => {
-    function shortcuts(e: KeyboardEvent) {
-      if (
-        !(e.ctrlKey || e.metaKey) ||
-        e.altKey ||
-        guest ||
-        e.target instanceof HTMLInputElement ||
-        e.target instanceof HTMLTextAreaElement ||
-        e.target instanceof HTMLSelectElement
-      )
-        return
-      const key = e.key.toLowerCase()
-      if (key !== 'z' && key !== 'y') return
-      e.preventDefault()
-      applyHistory(key === 'y' || e.shiftKey)
-    }
-    window.addEventListener('keydown', shortcuts)
-    return () => window.removeEventListener('keydown', shortcuts)
-  })
+  useUndoShortcuts(guest, applyHistory)
   const controls = (
-    <div className="history-controls">
-      <button
-        type="button"
-        disabled={!editHistory.undo}
-        title={'Undo ' + (editHistory.undo?.label ?? '') + ' (Ctrl+Z)'}
-        onClick={() => applyHistory(false)}
-      >
-        <Undo2 />
-        Undo
-      </button>
-      <button
-        type="button"
-        disabled={!editHistory.redo}
-        title={'Redo ' + (editHistory.redo?.label ?? '') + ' (Ctrl+Y)'}
-        onClick={() => applyHistory(true)}
-      >
-        <Redo2 />
-        Redo
-      </button>
-    </div>
+    <HistoryControls
+      undo={editHistory.undo}
+      redo={editHistory.redo}
+      travel={applyHistory}
+    />
   )
   const active = grid.range?.start
   const title =
@@ -274,22 +190,7 @@ function Workspace({ store }: { store: BrowserStore }) {
           ? 'compact grid-cols-[66px_minmax(0,1fr)]'
           : 'grid-cols-[192px_minmax(0,1fr)]')
       }
-      onInput={(event) => {
-        const field = event.target
-        if (
-          field instanceof HTMLInputElement &&
-          ['text', 'search', 'tel'].includes(field.type) &&
-          /^\s/.test(field.value)
-        ) {
-          const value = field.value.trimStart()
-          const pos = Math.max(
-            0,
-            (field.selectionStart ?? 0) - (field.value.length - value.length),
-          )
-          field.value = value
-          field.setSelectionRange(pos, pos)
-        }
-      }}
+      onInput={trimLeadingSpace}
     >
       <Toasts items={items} dismiss={dismiss} />
       <Sidebar
@@ -306,12 +207,6 @@ function Workspace({ store }: { store: BrowserStore }) {
           showHelp={showHelp}
           setRole={(r) => {
             grid.reset()
-            try {
-              sessionStorage.setItem('nomad.previewRole', r)
-              notify('info', 'Switched to ' + r + ' view.')
-            } catch {
-              notify('warning', 'Access preview will reset when you reload.')
-            }
             setRole(r)
           }}
         />
@@ -338,46 +233,16 @@ function Workspace({ store }: { store: BrowserStore }) {
               selected={selected}
               filter={setSelectedDepartments}
             />
-            <div className="line mb-2 min-h-9 flex-wrap text-[13px]">
-              <div className="actions">
-                {!guest && controls}
-                <span className="flex items-center gap-2 px-2 font-medium text-muted">
-                  <Users className="size-4" />
-                  {rows.length} {rows.length === 1 ? 'employee' : 'employees'}
-                </span>
-              </div>
-              {guest ? (
-                <span className="text-muted">Guest · View only</span>
-              ) : (
-                grid.range && (
-                  <div className="actions">
-                    <span className="mr-1 rounded-full bg-emerald-50 px-3 py-1 font-semibold text-primary">
-                      {grid.count} selected
-                    </span>
-                    <button
-                      className="primary h-8"
-                      onClick={() => grid.edit(true)}
-                    >
-                      <Tags className="size-4" /> Assign code
-                    </button>
-                    <button
-                      className="control h-8 font-semibold text-error hover:border-red-300 hover:bg-red-50"
-                      onClick={() => grid.assign('')}
-                    >
-                      <Eraser className="text-inherit" /> Clear
-                    </button>
-                    <button
-                      className="size-8 rounded-lg text-muted hover:bg-slate-100"
-                      aria-label="Deselect"
-                      title="Deselect"
-                      onClick={grid.reset}
-                    >
-                      <X />
-                    </button>
-                  </div>
-                )
-              )}
-            </div>
+            <SelectionBar
+              guest={guest}
+              controls={controls}
+              employees={rows.length}
+              count={grid.count}
+              selecting={!!grid.range}
+              edit={() => grid.edit(true)}
+              clear={() => grid.assign('')}
+              deselect={grid.reset}
+            />
             <ScheduleTable
               frame={frame}
               month={month}
@@ -396,125 +261,41 @@ function Workspace({ store }: { store: BrowserStore }) {
         )}
       </main>
       {confirmRefresh && (
-        <Modal title="Refresh data?" close={() => setConfirmRefresh(false)}>
-          <p>
-            Another tab changed the saved data. Refreshing will clear undo and
-            redo history for this tab.
-          </p>
-          <div className="line">
-            <button
-              type="button"
-              className="control"
-              onClick={() => setConfirmRefresh(false)}
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              className="primary"
-              onClick={() => refreshData(true)}
-            >
-              Refresh
-            </button>
-          </div>
-        </Modal>
+        <RefreshDialog
+          cancel={() => setConfirmRefresh(false)}
+          confirm={() => refreshData(true)}
+        />
       )}
-      {manager && drag.worker && !managingTeam && (
-        <aside className="drop-list fixed right-[20px] top-[90px] z-9 max-h-[70vh] w-[min(300px,90vw)] flex-col items-stretch justify-start gap-[6px] rounded-[12px] border border-solid border-line bg-surface p-[14px] text-[13px] wrap-anywhere shadow-[0_6px_26px_#102e4930]">
-          <strong>Move {displayName(drag.worker)} to</strong>
-          {roster.teams.map((unit) => (
-            <div key={JSON.stringify(unit)} {...drag.destination(unit)}>
-              {unit.department} / {unit.name}
-            </div>
-          ))}
-        </aside>
-      )}
-      {manager && transfer && (
-        <Modal
-          icon={ArrowRightLeft}
-          title={'Move ' + displayName(transfer.worker) + '?'}
-          close={() => setPendingTransfer(null)}
-        >
-          <Review
-            changes={[
-              {
-                label: 'From',
-                after:
-                  transfer.worker.department + ' / ' + transfer.worker.team,
-              },
-              {
-                label: 'To',
-                after: transfer.unit.department + ' / ' + transfer.unit.name,
-              },
-            ]}
-            note="Their shifts stay the same."
-            action="Move worker"
-            onCancel={() => setPendingTransfer(null)}
-            onAccept={() => {
-              if (
-                updateRoster(
-                  moveWorker(roster, transfer.worker.id, transfer.unit),
-                  'Worker moved.',
-                  'worker move',
-                )
-              )
-                setPendingTransfer(null)
-            }}
-          />
-        </Modal>
-      )}
-      {manager && managingTeam && (
-        <Modal title="Manage team" close={() => setManagingTeam(false)}>
-          <ManageTeam
-            key={directoryRevision}
-            notify={notify}
-            controls={controls}
-            drag={drag}
-            roster={roster}
-            edit={setEditTarget}
-            current={selected.length === 1 ? selected[0] : ''}
-            apply={(batch, message) => {
-              if (updateRoster(mergeRoster(roster, batch), message)) {
-                if (batch.workers.length === 1)
-                  setSelectedDepartments([batch.workers[0].department])
-                if (batch.workers.length) setManagingTeam(false)
-                return true
-              }
-              return false
-            }}
-          />
-        </Modal>
-      )}
-      {manager && target && (
-        <RosterDialog
+      {manager && (
+        <TeamDialogs
           roster={roster}
+          drag={drag}
+          notify={notify}
+          controls={controls}
+          current={selected.length === 1 ? selected[0] : ''}
+          revision={directoryRevision}
+          managing={managingTeam}
+          setManaging={setManagingTeam}
+          transfer={transfer}
+          setTransfer={setPendingTransfer}
           target={target}
-          apply={(next) => updateRoster(next, editMessage(target))}
-          close={() => setEditTarget(null)}
+          setTarget={setEditTarget}
+          updateRoster={updateRoster}
+          showDepartment={(name) => setSelectedDepartments([name])}
         />
       )}
       {help && (
         <HelpDialog guest={guest} manager={manager} showHelp={showHelp} />
       )}
       {!guest && grid.editing && (
-        <Modal title={title} close={() => grid.edit(false)}>
-          <div className="choices mb-[16px] max-h-[52vh] overflow-auto">
-            {entries.map((item) => (
-              <button
-                className="w-full justify-start rounded-[5px] p-[7px] text-left text-[13px] hover:bg-[#edf1f4] aria-pressed:bg-[#dff5ed]"
-                key={item.code}
-                aria-pressed={item.code === grid.code}
-                onClick={() => grid.assign(item.code)}
-              >
-                <Badge item={item} />
-                {item.en}
-              </button>
-            ))}
-          </div>
-          <button className="control" onClick={() => grid.assign('')}>
-            Clear {grid.count === 1 ? 'cell' : 'cells'}
-          </button>
-        </Modal>
+        <CodePicker
+          title={title}
+          entries={entries}
+          current={grid.code}
+          count={grid.count}
+          assign={grid.assign}
+          close={() => grid.edit(false)}
+        />
       )}
       {!guest && addingCode && (
         <AddCodeDialog

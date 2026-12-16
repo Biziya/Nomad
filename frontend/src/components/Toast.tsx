@@ -1,35 +1,37 @@
-import { CircleCheck, CircleX, Info, TriangleAlert, X } from 'lucide-react'
+import { CircleCheck, CircleX, TriangleAlert, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import type { Notice } from '../shared/toasts'
+import type { Notice, ToastType } from '../shared/toasts'
 
+// Green: done. Yellow: check this. Red: failed, stays until dismissed.
 const styles = {
   success: {
     icon: CircleCheck,
-    color: 'border-green-400 bg-green-100 text-green-900',
+    title: 'Saved',
+    color: 'border-green-500 bg-green-50 text-green-900',
+    iconColor: 'text-green-600',
     duration: 3000,
-  },
-  error: {
-    icon: CircleX,
-    color: 'border-red-400 bg-red-100 text-red-900',
-    duration: 0,
   },
   warning: {
     icon: TriangleAlert,
-    color: 'border-yellow-400 bg-yellow-100 text-yellow-950',
+    title: 'Check this',
+    color: 'border-amber-400 bg-amber-50 text-amber-950',
+    iconColor: 'text-amber-500',
     duration: 5000,
   },
-  info: {
-    icon: Info,
-    color: 'border-blue-300 bg-blue-50 text-info',
-    duration: 3000,
+  error: {
+    icon: CircleX,
+    title: 'Couldn’t save',
+    color: 'border-red-500 bg-red-50 text-red-900',
+    iconColor: 'text-red-600',
+    duration: 0,
   },
-}
+} satisfies Record<ToastType, object>
 
 type Dismiss = (id: number) => void
 
 function Toast({ item, dismiss }: { item: Notice; dismiss: Dismiss }) {
-  const { icon: Icon, color, duration } = styles[item.type]
+  const { icon: Icon, title, color, iconColor, duration } = styles[item.type]
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
   const element = useRef<HTMLDivElement>(null)
@@ -59,7 +61,7 @@ function Toast({ item, dismiss }: { item: Notice; dismiss: Dismiss }) {
     <div
       ref={element}
       className={
-        'toast motion-safe:transition starting:opacity-0 starting:translate-y-1 pointer-events-auto flex items-start gap-3 rounded-[10px] border border-solid p-3 text-[13px] shadow-lg ' +
+        'toast motion-safe:transition starting:opacity-0 starting:translate-x-2 pointer-events-auto flex items-start gap-3 rounded-[10px] border border-l-4 border-solid py-3 pr-3 pl-3.5 text-[13px] shadow-[0_8px_24px_#14253426] ' +
         color
       }
       onMouseEnter={() => setHovered(true)}
@@ -67,20 +69,18 @@ function Toast({ item, dismiss }: { item: Notice; dismiss: Dismiss }) {
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
     >
-      <Icon aria-hidden="true" />
+      <Icon aria-hidden="true" className={'mt-px size-5 ' + iconColor} />
       <div
-        role={
-          item.type === 'error' || item.type === 'warning' ? 'alert' : 'status'
-        }
-        className="min-w-0 flex-1 leading-normal wrap-anywhere text-inherit"
+        role={item.type === 'success' ? 'status' : 'alert'}
+        className="grid min-w-0 flex-1 gap-0.5 leading-snug wrap-anywhere text-inherit"
       >
-        <span className="sr-only">{item.type}. </span>
-        {item.message}
+        <strong className="font-semibold">{item.title ?? title}</strong>
+        <span className="opacity-90">{item.message}</span>
       </div>
       <button
         type="button"
         aria-label="Dismiss notification"
-        className="rounded p-0 text-inherit hover:bg-black/10"
+        className="rounded-md p-1 text-inherit opacity-70 hover:bg-black/10 hover:opacity-100"
         onClick={() => dismiss(item.id)}
       >
         <X className="size-4" />
@@ -106,7 +106,7 @@ export function Toasts({
   if (!items.length) return null
   return createPortal(
     <div
-      className="pointer-events-none fixed top-[80px] right-4 z-50 grid w-[min(350px,90vw)] gap-2"
+      className="pointer-events-none fixed right-4 bottom-4 z-50 grid w-[min(350px,90vw)] gap-2"
       aria-label="Notifications"
     >
       {items.slice(0, 3).map((item) => (

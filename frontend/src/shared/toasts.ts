@@ -1,6 +1,12 @@
-export type ToastType = 'success' | 'error' | 'warning' | 'info'
-export type Notice = { id: number; type: ToastType; message: string }
-export type Notify = (type: ToastType, message: string) => void
+/** Green for completed actions, yellow for things to check, red for failures. */
+export type ToastType = 'success' | 'warning' | 'error'
+export type Notice = {
+  id: number
+  type: ToastType
+  message: string
+  title?: string
+}
+export type Notify = (type: ToastType, message: string, title?: string) => void
 
 export function enqueue(items: Notice[], next: Notice) {
   const queue = items.filter(
