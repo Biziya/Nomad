@@ -3,7 +3,15 @@ import { useToast } from './shared/useToast'
 import { useStored } from './shared/useStored'
 import { loadBrowserStore, type BrowserStore } from './shared/storage'
 import { Review } from './components/Review'
-import { ArrowRightLeft, Redo2, Undo2, X, Check } from 'lucide-react'
+import {
+  ArrowRightLeft,
+  Redo2,
+  Undo2,
+  X,
+  Users,
+  Eraser,
+  Tags,
+} from 'lucide-react'
 import { useMemo, useState, useRef, useEffect } from 'react'
 import { Sidebar, Header } from './components/Layout'
 import { SettingsPage, AddCodeDialog } from './settings/SettingsPage'
@@ -290,7 +298,7 @@ function Workspace({ store }: { store: BrowserStore }) {
         guest={guest}
         settings={settings}
       />
-      <main className="flex min-h-0 flex-col px-[26px] max-[981px]:px-[14px] max-[691px]:flex-1">
+      <main className="flex min-h-0 flex-col px-[26px] pb-3 max-[981px]:px-[14px] max-[691px]:flex-1">
         <Header
           refresh={() => refreshData()}
           role={role}
@@ -308,7 +316,13 @@ function Workspace({ store }: { store: BrowserStore }) {
           }}
         />
         {settings ? (
-          <SettingsPage entries={entries} add={setAddingCode} />
+          <>
+            <SettingsPage entries={entries} add={setAddingCode} />
+            <div className="line min-h-[44px] text-[12px] text-muted">
+              {entries.length} codes
+              {controls}
+            </div>
+          </>
         ) : (
           <>
             <ScheduleToolbar
@@ -324,6 +338,46 @@ function Workspace({ store }: { store: BrowserStore }) {
               selected={selected}
               filter={setSelectedDepartments}
             />
+            <div className="line mb-2 min-h-9 flex-wrap text-[13px]">
+              <div className="actions">
+                {!guest && controls}
+                <span className="flex items-center gap-2 px-2 font-medium text-muted">
+                  <Users className="size-4" />
+                  {rows.length} {rows.length === 1 ? 'employee' : 'employees'}
+                </span>
+              </div>
+              {guest ? (
+                <span className="text-muted">Guest · View only</span>
+              ) : (
+                grid.range && (
+                  <div className="actions">
+                    <span className="mr-1 rounded-full bg-emerald-50 px-3 py-1 font-semibold text-primary">
+                      {grid.count} selected
+                    </span>
+                    <button
+                      className="primary h-8"
+                      onClick={() => grid.edit(true)}
+                    >
+                      <Tags className="size-4" /> Assign code
+                    </button>
+                    <button
+                      className="control h-8 font-semibold text-error hover:border-red-300 hover:bg-red-50"
+                      onClick={() => grid.assign('')}
+                    >
+                      <Eraser className="text-inherit" /> Clear
+                    </button>
+                    <button
+                      className="size-8 rounded-lg text-muted hover:bg-slate-100"
+                      aria-label="Deselect"
+                      title="Deselect"
+                      onClick={grid.reset}
+                    >
+                      <X />
+                    </button>
+                  </div>
+                )
+              )}
+            </div>
             <ScheduleTable
               frame={frame}
               month={month}
@@ -340,41 +394,6 @@ function Workspace({ store }: { store: BrowserStore }) {
             />
           </>
         )}
-        <footer className="line">
-          {!settings && grid.range ? (
-            <div className="actions">
-              <span>{grid.count} selected</span>
-              <button onClick={() => grid.edit(true)}>Assign code</button>
-              <button onClick={() => grid.assign('')}>Clear</button>
-              <button aria-label="Deselect" onClick={grid.reset}>
-                <X />
-              </button>
-            </div>
-          ) : (
-            <span>
-              {settings
-                ? entries.length + ' codes'
-                : rows.length +
-                  (rows.length === 1 ? ' employee' : ' employees')}
-            </span>
-          )}
-          {guest ? (
-            <span>Guest · View only</span>
-          ) : (
-            !settings && (
-              <span className="hint">
-                {grid.range
-                  ? 'Drag to move · Ctrl + drag to copy'
-                  : 'Drag or Shift-click to select cells'}
-              </span>
-            )
-          )}
-          <span>
-            {!guest && controls}
-            <Check className="w-[15px]" />
-            Saved in this browser
-          </span>
-        </footer>
       </main>
       {confirmRefresh && (
         <Modal title="Refresh data?" close={() => setConfirmRefresh(false)}>

@@ -104,7 +104,7 @@
     }
     aside nav {
       @apply flex-1;
-      border-block: 1px solid var(--color-line);
+      border-top: 1px solid var(--color-line);
       padding-block: 19px;
     }
   }
@@ -144,24 +144,8 @@
     outline: 2px dashed #1456bb;
     outline-offset: -2px;
   }
-  footer,
   .actions {
-    @apply flex-wrap;
-  }
-  .actions {
-    @apply flex items-center gap-[6px];
-  }
-  footer button {
-    @apply text-primary p-[6px] gap-1 rounded-[5px];
-    font-weight: 630;
-  }
-  footer button:hover {
-    background: #dcf3eb;
-  }
-  @media (max-width: 1100px) {
-    footer .hint {
-      @apply hidden;
-    }
+    @apply flex flex-wrap items-center gap-[6px];
   }
 
   /* Page and toolbar */
@@ -170,8 +154,7 @@
   }
   .line,
   .filters,
-  .control,
-  footer span {
+  .control {
     @apply flex items-center gap-[10px];
   }
   .line {
@@ -179,7 +162,7 @@
   }
   .toolbar {
     @apply flex-wrap;
-    padding: 21px 0;
+    padding: 16px 0 10px;
   }
   .control,
   .primary,
@@ -362,9 +345,16 @@
   .day-spacer {
     @apply h-[33px];
   }
+  /* A vertical department label can stretch every row in its group. */
+  .schedule tbody td:has(> button) {
+    height: 1px;
+  }
+  .schedule td button {
+    @apply h-full min-h-[33px];
+  }
   .schedule td button,
   .column-codes span {
-    @apply w-full p-0 h-[33px] text-[11px] whitespace-nowrap;
+    @apply w-full p-0 text-[11px] whitespace-nowrap;
     font-weight: 560;
   }
   @media (max-width: 1460px) {
@@ -409,13 +399,6 @@
     content: '';
     inset: 0 0 -1px;
     border-inline: 2px solid var(--color-primary);
-  }
-  footer {
-    @apply text-[12px] text-muted;
-    min-height: 43px;
-  }
-  footer span {
-    @apply gap-[5px];
   }
   .empty {
     @apply text-center text-muted p-[30px];
@@ -734,18 +717,21 @@
   dialog:has(.organization) {
     width: min(910px, 96vw);
   }
-  .team-tools,
-  .history-controls {
-    @apply flex items-center flex-wrap gap-[5px];
-  }
   .team-tools {
+    @apply flex items-center flex-wrap gap-[5px];
     @apply mb-[18px];
   }
   .team-tools .tabs {
     @apply m-0;
   }
+  .history-controls {
+    @apply flex items-center rounded-lg border border-solid border-line bg-surface shadow-xs;
+  }
   .history-controls button {
-    @apply p-[6px] gap-[5px] text-primary text-[12px] font-semibold rounded-[6px];
+    @apply h-[30px] gap-1 rounded-lg px-3 text-[13px] font-medium text-primary disabled:text-muted disabled:opacity-60;
+  }
+  .history-controls button + button {
+    @apply border-l border-solid border-line rounded-l-none;
   }
   .history-controls button:enabled:hover,
   .directory-row.unit:hover {

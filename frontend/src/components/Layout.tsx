@@ -55,10 +55,52 @@ export function Sidebar({
           </a>
         )}
       </nav>
-      <small className="mt-auto text-left text-[11px] text-[#84909b] min-[691px]:pt-[16px] max-[691px]:m-0">
+      <BackendStatus />
+      <small className="border-0 text-left text-[11px] text-[#84909b] min-[691px]:border-t min-[691px]:border-solid min-[691px]:border-line min-[691px]:pt-4">
         v0.0.0.1
       </small>
     </aside>
+  )
+}
+
+function BackendStatus() {
+  const [online, setOnline] = useState<boolean | null>(null)
+  useEffect(() => {
+    const controller = new AbortController()
+    async function check() {
+      try {
+        const response = await fetch('/api/health', {
+          cache: 'no-store',
+          redirect: 'error',
+          signal: AbortSignal.any([
+            controller.signal,
+            AbortSignal.timeout(4000),
+          ]),
+        })
+        setOnline(response.status === 204)
+      } catch {
+        if (!controller.signal.aborted) setOnline(false)
+      }
+    }
+    check()
+    const timer = window.setInterval(check, 15000)
+    return () => {
+      controller.abort()
+      window.clearInterval(timer)
+    }
+  }, [])
+  const label = online === null ? 'Checking…' : online ? 'Online' : 'Offline'
+  const dot =
+    online === null ? 'bg-muted' : online ? 'bg-green-600' : 'bg-red-600'
+  return (
+    <div
+      role="status"
+      title={'Backend · ' + label}
+      className="flex items-center gap-2 py-3 text-[12px] font-medium text-muted [.compact_&]:justify-center"
+    >
+      <i aria-hidden="true" className={'size-2 rounded-full ' + dot} />
+      <div className="[.compact_&]:sr-only">{label}</div>
+    </div>
   )
 }
 export function Header({
@@ -120,7 +162,7 @@ export function Header({
             ))}
           </select>
         </label>
-        <small className="text-muted">Preview · Saved in this browser</small>
+        <small className="text-muted">Preview</small>
       </div>
     </header>
   )

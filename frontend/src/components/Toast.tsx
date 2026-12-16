@@ -4,10 +4,26 @@ import { createPortal } from 'react-dom'
 import type { Notice } from '../shared/toasts'
 
 const styles = {
-  success: { icon: CircleCheck, color: 'text-success', duration: 3000 },
-  error: { icon: CircleX, color: 'text-error', duration: 0 },
-  warning: { icon: TriangleAlert, color: 'text-warning', duration: 5000 },
-  info: { icon: Info, color: 'text-info', duration: 3000 },
+  success: {
+    icon: CircleCheck,
+    color: 'border-green-400 bg-green-100 text-green-900',
+    duration: 3000,
+  },
+  error: {
+    icon: CircleX,
+    color: 'border-red-400 bg-red-100 text-red-900',
+    duration: 0,
+  },
+  warning: {
+    icon: TriangleAlert,
+    color: 'border-yellow-400 bg-yellow-100 text-yellow-950',
+    duration: 5000,
+  },
+  info: {
+    icon: Info,
+    color: 'border-blue-300 bg-blue-50 text-info',
+    duration: 3000,
+  },
 }
 
 type Dismiss = (id: number) => void
@@ -42,13 +58,16 @@ function Toast({ item, dismiss }: { item: Notice; dismiss: Dismiss }) {
   return (
     <div
       ref={element}
-      className="toast motion-safe:transition starting:opacity-0 starting:translate-y-1 pointer-events-auto flex items-start gap-3 rounded-[10px] border border-solid border-line bg-surface p-3 text-[13px] text-[#192838] shadow-lg"
+      className={
+        'toast motion-safe:transition starting:opacity-0 starting:translate-y-1 pointer-events-auto flex items-start gap-3 rounded-[10px] border border-solid p-3 text-[13px] shadow-lg ' +
+        color
+      }
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
     >
-      <Icon className={color} aria-hidden="true" />
+      <Icon aria-hidden="true" />
       <div
         role={
           item.type === 'error' || item.type === 'warning' ? 'alert' : 'status'
@@ -61,7 +80,7 @@ function Toast({ item, dismiss }: { item: Notice; dismiss: Dismiss }) {
       <button
         type="button"
         aria-label="Dismiss notification"
-        className="p-0 text-muted hover:text-primary"
+        className="rounded p-0 text-inherit hover:bg-black/10"
         onClick={() => dismiss(item.id)}
       >
         <X className="size-4" />

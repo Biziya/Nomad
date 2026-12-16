@@ -3,7 +3,7 @@
 Use Node 24 or newer with native TypeScript support. From `frontend/`, run
 `npm ci` on a fresh checkout. Run `npm run check` before opening a PR.
 It runs the Node tests, checks TypeScript, then builds the Vite app.
-Use `npm test` to run the tests alone. To verify the unchanged backend
+Use `npm test` to run the tests alone. To verify the backend
 separately, run `dotnet build ../backend` with the .NET 10 SDK.
 
 Run `npm run preview` after a build. For a fresh browser profile, use a
@@ -11,6 +11,14 @@ separate test profile or a new local port. Never clear a manager's storage.
 The optional local `src/shifts.json` is bundled when present. Use a clean
 checkout for shared demos and keep private builds, environment files and
 employee data out of Git. The Excel fixture in `tests/fixtures` is synthetic.
+
+## Backend status
+
+From the repository root, run `dotnet run --project backend --launch-profile http`.
+Vite forwards `/api/health` to the local API on port 5240. For a deployed build,
+route that path to the API on the same origin. The sidebar checks every 15
+seconds and shows Online for HTTP 204. A failed check or four-second timeout
+shows Offline. Schedule edits still use browser storage in either state.
 
 ## Review checklist
 

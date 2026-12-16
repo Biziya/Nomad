@@ -30,8 +30,9 @@ export function ScheduleToolbar({
   return (
     <div className="toolbar line">
       <div className="actions">
-        <div className="control date">
+        <div className="control date bg-canvas">
           <button
+            className="text-primary enabled:hover:bg-emerald-50"
             aria-label="Previous month"
             disabled={!month}
             onClick={() => {
@@ -41,7 +42,7 @@ export function ScheduleToolbar({
           >
             <ChevronLeft />
           </button>
-          <label>
+          <label className="rounded py-1 hover:bg-emerald-50">
             {months[month]} {year}
             <select
               aria-label="Month"
@@ -59,6 +60,7 @@ export function ScheduleToolbar({
             </select>
           </label>
           <button
+            className="text-primary enabled:hover:bg-emerald-50"
             aria-label="Next month"
             disabled={month === 11}
             onClick={() => {
