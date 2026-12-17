@@ -22,7 +22,8 @@ edit cells / add code / team edit ─► usePending (memory only, undo/redo) ─
 Schedule cells, codes (added or deleted) and team edits (add, edit, move, remove or
 restore people; add, rename or delete departments and teams) save to the database together.
 Edits stay unsaved, with an amber bar on each changed cell and person, until Save. Closing
-the tab with unsaved changes asks first. Excel import moves to the backend in phase 5.
+the tab with unsaved changes asks first. Excel files (roster, or a schedule with one sheet per
+month) are read by the backend and become unsaved changes too, in one undo step.
 
 ## Folder tree
 
@@ -47,8 +48,8 @@ frontend/
 │   ├── settings/     shift code management
 │   ├── shared/       API calls, browser storage, undo history, notifications
 │   ├── styles/       CSS split by area
-│   └── team/         roster, transfers, Excel import
-└── tests/            Node test runner (*.test.mjs) + fixtures/example.xlsx
+│   └── team/         roster, transfers, removed people, Excel upload
+└── tests/            Node test runner (*.test.mjs)
 ```
 
 ## What each file does
@@ -71,6 +72,7 @@ frontend/
 | `pending.ts` | Pure Save logic: which cells really changed, the request body, the review lines ("A. Altan · 3 Mar: S → R") and the conflict message. |
 | `usePending.ts` | Unsaved cells and codes in memory; warns before the tab closes while anything is unsaved. |
 | `rosterChanges.ts` | Pure team-diff logic: compares the unsaved team with the database's and finds new departments, teams and people, edits, moves and renames, plus their review lines. |
+| `importExcel.ts` | Pure logic that turns the backend's rows into team changes (known register = update, new = add) and its cells into unsaved cells (the file wins, empty clears). |
 | `useCodeEdits.ts` | Adding and deleting codes as unsaved changes; a code in use on screen can't be deleted. |
 | `useTeamEdits.tsx` | The manager's team dialogs; each team edit becomes an unsaved change with undo. |
 | `SaveDialog.tsx` | The Save review window, plus `useSaveFlow`: Save, Discard (undoable) and Refresh (keeps unsaved edits). |
@@ -132,9 +134,10 @@ frontend/
 
 | File | What it does |
 | --- | --- |
-| `team.ts` | Team logic: workers, departments, teams, renames, moves, Excel parsing, duplicate checks. |
+| `team.ts` | Team logic: workers, departments, teams, renames, moves, form parsing, duplicate checks. |
 | `TeamDirectory.tsx` | Departments, teams and workers with rename, delete (empty ones only) and drag targets. |
-| `ManageTeam.tsx` | The Manage team window: add departments, teams and people, and the Removed people tab (the Excel tab is hidden until phase 5). |
+| `ManageTeam.tsx` | The Manage team window: add departments, teams and people, the Import Excel tab and the Removed people tab. |
+| `ExcelImport.tsx` | Import Excel: roster or schedule, template download, upload to the backend, its problem list or a summary, then Add to unsaved changes. |
 | `RemovedPeople.tsx` | People removed in earlier saves, with a team picker and Restore. |
 | `RosterEditor.tsx` | The add/edit worker form and where they go, Remove person, and the delete-team review. |
 | `TeamDialogs.tsx` | Opens the right team dialog: transfers, Manage team, roster edits. |
@@ -165,7 +168,7 @@ frontend/
 | `history.test.mjs` | Undo/redo order, limits, failed saves. |
 | `storage.test.mjs` | Browser storage: old formats, damaged data, full storage. |
 | `team.test.mjs` | Roster edits, moves and duplicate checks. |
-| `import.test.mjs` | Excel import with `fixtures/example.xlsx` (made-up data). |
+| `importExcel.test.mjs` | Roster update plus new people and teams; schedule overwrite, clear and no-op days. |
 | `toast.test.mjs` | Notification queue rules. |
 | `file-size.test.mjs` | Fails if any source file is over 350 lines. |
 
@@ -186,7 +189,7 @@ To use another API (for example a test one on a spare port), set `NOMAD_API` fir
 ## Rules for changes
 
 - Never clear a manager's browser storage. Use a separate browser profile or a new local port for checks.
-- Keep private builds, `.env` files and employee data out of Git. The Excel fixture is made up.
+- Keep private builds, `.env` files and employee data out of Git. The Excel fixture in `backend/tests` is made up.
 - Keep the storage keys and old data shapes listed in [the review](../docs/frontend-review.md).
 - Keep surname first, both code descriptions and the current colours.
 - Check all three roles: guests see only Schedule; managers get confirmations.

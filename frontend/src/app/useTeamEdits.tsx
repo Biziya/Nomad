@@ -8,6 +8,7 @@ import { useWorkerDrag } from '../team/useWorkerDrag'
 import type { Roster } from '../team/team'
 import type { usePending } from './usePending'
 import { renameOf } from './rosterChanges'
+import { year } from '../schedule/calendar'
 
 /**
  * Manager team edits: moves, edits, renames and additions. Each one becomes
@@ -50,6 +51,33 @@ export function useTeamEdits({
     return true
   }
 
+  // Import Excel: a file becomes one undoable step of unsaved changes.
+  const excel = {
+    base: unsaved.base,
+    cells: unsaved.pending.cells,
+    year,
+    onRoster: (next: Roster, message: string) => {
+      const done = updateRoster(next, message, 'Excel import')
+      if (done) setManaging(false)
+      return done
+    },
+    onCells: (cells: Record<string, string>, message: string) => {
+      const pending = unsaved.pending
+      const done = history.commit(
+        'Excel import',
+        pending,
+        { ...pending, cells },
+        unsaved.set,
+      )
+      if (done) {
+        changed()
+        setManaging(false)
+        notify('success', message + ' Save to keep it.', 'Not saved yet')
+      }
+      return done
+    },
+  }
+
   return {
     drag,
     target,
@@ -79,6 +107,7 @@ export function useTeamEdits({
           setTarget={setTarget}
           updateRoster={updateRoster}
           showDepartment={showDepartment}
+          excel={excel}
         />
       ),
   }

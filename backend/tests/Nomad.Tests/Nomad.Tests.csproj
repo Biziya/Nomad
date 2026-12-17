@@ -25,4 +25,8 @@
     <ProjectReference Include="..\..\src\Nomad.Api\Nomad.Api.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="fixtures\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

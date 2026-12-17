@@ -1,4 +1,5 @@
-import type { SheetData } from 'read-excel-file/browser'
+/** Rows of cells, as typed into the team forms. */
+export type SheetData = unknown[][]
 
 export type Worker = {
   id: string

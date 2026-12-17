@@ -27,9 +27,15 @@ backend/
 │   │   ├── Endpoints/
 │   │   │   ├── AccountEndpoints.cs
 │   │   │   ├── ChangeEndpoints.cs
+│   │   │   ├── ExcelEndpoints.cs
 │   │   │   ├── HealthEndpoints.cs
 │   │   │   ├── ImportEndpoints.cs
 │   │   │   └── ScheduleEndpoints.cs
+│   │   ├── Excel/
+│   │   │   ├── ExcelText.cs
+│   │   │   ├── RosterSheet.cs
+│   │   │   ├── ScheduleSheets.cs
+│   │   │   └── ExcelTemplates.cs
 │   │   ├── Import/
 │   │   │   └── BrowserImportCheck.cs
 │   │   ├── Properties/launchSettings.json
@@ -67,6 +73,8 @@ backend/
         ├── RosterChangesTests.cs
         ├── RosterCheckTests.cs
         ├── RemovalTests.cs
+        ├── ExcelTests.cs
+        ├── fixtures/example.xlsx         a made-up roster workbook
         └── Nomad.Tests.csproj
 ```
 
@@ -82,6 +90,11 @@ backend/
 | `Endpoints/AccountEndpoints.cs` | `GET /api/me`: the Windows user the API runs as, for the user card. |
 | `Endpoints/HealthEndpoints.cs` | `GET /api/health`: 204 when Postgres answers, 503 otherwise. The sidebar's Online/Offline uses it. |
 | `Endpoints/ScheduleEndpoints.cs` | `GET /api/roster`, `/api/codes` and `/api/schedule?year=`: what the frontend loads on start; `GET /api/roster/removed` for the Restore list. |
+| `Endpoints/ExcelEndpoints.cs` | Reads uploaded `.xlsx` files (5 MB at most) and answers with clean rows or up to 20 plain-word problems; writes nothing. Also serves the templates. |
+| `Excel/ExcelText.cs` | Shared helpers: header matching ("Register no." = "REGISTER_NO"), cell text as shown, month sheet names (Jan, January, 1, 1-р сар). |
+| `Excel/RosterSheet.cs` | Reads a roster workbook's first sheet; headers in any order, blank team = General. |
+| `Excel/ScheduleSheets.cs` | Reads one sheet per month: a Register no. column and day columns 1–31; an empty cell clears that day; other sheets are skipped. |
+| `Excel/ExcelTemplates.cs` | Builds the roster template (today's people) and the schedule template (12 month sheets listing today's people). |
 | `Endpoints/ChangeEndpoints.cs` | `POST /api/changes`: Save. Writes changed cells and new codes in one transaction; 409 with the list of conflicts if someone saved the same cells first. |
 | `Changes/RosterCheck.cs` | The same for team changes: blank names, a person without a team, the same register number twice, a cell for a new person who isn't in the save. |
 | `Changes/ChangeCheck.cs` | Checks a Save before it reaches the database, in plain words: day outside the year, the same cell twice, a bad colour, and so on. |
@@ -124,12 +137,16 @@ backend/
 | `ChangeCheckTests.cs` | Each plain-words Save message. |
 | `RosterChangesTests.cs` | New department, team and person with cells in one save; edit and move; rename a department then its team; clashes refused; someone editing first writes nothing. |
 | `RosterCheckTests.cs` | Each plain-words team-change message. |
+| `ExcelTests.cs` | Month names, roster headers in any order, row problems, month sheets with cleared days, problems naming sheet and row, templates read back cleanly, the real fixture keeps leading zeros. |
 | `RemovalTests.cs` | Remove a person (schedule kept), archive an empty team and department and reuse the name, refuse non-empty ones, restore, stale removal refused, only unused codes deleted. |
 
 ## Endpoints
 
 | Method | Path | Answer |
 | --- | --- | --- |
+| POST | `/api/import/excel/roster` | Form field `file` (.xlsx). 200 `{ rows: [{ row, department, team, surname, givenName, registerNo, workPhone }] }`; 400 `{ title, problems }`. Writes nothing. |
+| POST | `/api/import/excel/schedule?year=2026` | Form field `file` (.xlsx). 200 `{ cells: [{ registerNo, day, code }], skipped }` (code "" clears the day); 400 `{ title, problems }`. Writes nothing. |
+| GET | `/api/import/excel/template?kind=roster\|schedule&year=2026` | A ready-to-fill `.xlsx` |
 | GET | `/api/health` | 204 when the API and Postgres both answer, 503 otherwise |
 | GET | `/api/me` | `{ name, account, domain, verifiedAt }` |
 | GET | `/api/roster` | `{ departments, teams, employees }` (active only) |

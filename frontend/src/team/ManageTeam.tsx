@@ -6,10 +6,9 @@ import { findTeam, headers, parseTeam, type Roster } from './team'
 import { Placement, WorkerFields, type EditTarget } from './RosterEditor'
 import { TeamDirectory } from './TeamDirectory'
 import { RemovedPeople } from './RemovedPeople'
-import type { SheetData } from 'read-excel-file/browser'
+import { ExcelImport } from './ExcelImport'
 
-// Excel import moves to the backend in phase 5; until then the tab is hidden.
-const tabs = ['Departments & teams', 'Worker', 'Removed people']
+const tabs = ['Departments & teams', 'Worker', 'Import Excel', 'Removed people']
 
 export function ManageTeam({
   roster,
@@ -19,8 +18,11 @@ export function ManageTeam({
   drag,
   controls,
   notify,
+  excel,
 }: {
   notify: Notify
+  /** Everything the Import Excel tab needs except the team itself. */
+  excel: Omit<Parameters<typeof ExcelImport>[0], 'roster'>
   drag: ReturnType<typeof useWorkerDrag>
   controls: ReactNode
   roster: Roster
@@ -32,29 +34,23 @@ export function ManageTeam({
   const registers = roster.workers.map((w) => w.register)
   const [tab, setTab] = useState('Departments & teams')
   const [problem, setError] = useState('')
-  const [batch, preview] = useState<Roster | null>(null)
-  const [loading, setLoading] = useState(false)
   const [lastDepartment, setLastDepartment] = useState(current)
 
   const directory = tab === 'Departments & teams'
-  function check(data: SheetData) {
+  function check(data: string[][]) {
     try {
       const parsed = parseTeam(data, names, registers, roster.teams)
-      if (tab === 'Import Excel') preview(parsed)
-      else
-        return apply(
-          parsed,
-          parsed.workers.length
-            ? 'Worker added.'
-            : parsed.departments.length
-              ? 'Department created.'
-              : 'Team created.',
-        )
+      return apply(
+        parsed,
+        parsed.workers.length
+          ? 'Worker added.'
+          : parsed.departments.length
+            ? 'Department created.'
+            : 'Team created.',
+      )
     } catch (e) {
       const message = (e as Error).message
-      setError(
-        tab === 'Import Excel' ? message : message.replace(/^Row 2 · /, ''),
-      )
+      setError(message.replace(/^Row 2 · /, ''))
     }
   }
   return (
@@ -64,12 +60,10 @@ export function ManageTeam({
           {tabs.map((t) => (
             <button
               key={t}
-              disabled={loading}
               aria-pressed={t === tab}
               onClick={() => {
                 setTab(t)
                 setError('')
-                preview(null)
               }}
             >
               {t}
@@ -113,98 +107,7 @@ export function ManageTeam({
       >
         <div>
           {tab === 'Import Excel' ? (
-            <div className="import">
-              <p>Use these headers on the first sheet of your .xlsx file.</p>
-              <b>{headers.join(' · ')}</b>
-              <p>
-                Format register numbers and phones as text. Work phone is
-                optional.
-              </p>
-              <p>
-                Give each new department a team. If a worker’s team is blank,
-                they’ll join General.
-              </p>
-              <label htmlFor="team-file" className="file-label mb-[8px] block">
-                Excel file
-              </label>
-              <input
-                id="team-file"
-                required
-                type="file"
-                aria-label="Excel file"
-                accept=".xlsx"
-                disabled={loading}
-                onChange={async (e) => {
-                  const file = e.target.files?.[0]
-                  if (!file) return
-                  preview(null)
-                  setError('')
-                  setLoading(true)
-                  try {
-                    const { readSheet } =
-                      await import('read-excel-file/browser')
-                    check(await readSheet(file, 1))
-                  } catch {
-                    notify(
-                      'error',
-                      'Try another .xlsx file.',
-                      'Couldn’t open this file',
-                    )
-                  } finally {
-                    setLoading(false)
-                  }
-                }}
-              />
-              {loading && <p>Reading workbook…</p>}
-              {batch && (
-                <>
-                  <p>
-                    {[
-                      [batch.departments.length, 'department'],
-                      [batch.teams.length, 'team'],
-                      [batch.workers.length, 'worker'],
-                    ]
-                      .filter(([n]) => n)
-                      .map(
-                        ([n, label]) =>
-                          n + ' new ' + label + (n === 1 ? '' : 's'),
-                      )
-                      .join(' · ')}
-                  </p>
-                  <div className="mb-[16px] max-h-[190px] overflow-auto wrap-anywhere">
-                    {batch.teams.map((t) => (
-                      <div key={JSON.stringify(t)}>
-                        {t.department} / {t.name}
-                      </div>
-                    ))}
-                    {batch.workers.map((w) => (
-                      <div key={w.register}>
-                        {w.department} / {w.team} · {w.surname} {w.givenName} ·{' '}
-                        {w.register} {w.phone}
-                      </div>
-                    ))}
-                  </div>
-                  <button
-                    className="primary"
-                    onClick={() => {
-                      const count = batch.workers.length
-                      const message = count
-                        ? count +
-                          (count === 1
-                            ? ' employee imported.'
-                            : ' employees imported.')
-                        : 'Teams imported.'
-                      if (apply(batch, message)) {
-                        preview(null)
-                        setTab('Departments & teams')
-                      }
-                    }}
-                  >
-                    Import
-                  </button>
-                </>
-              )}
-            </div>
+            <ExcelImport roster={roster} {...excel} />
           ) : (
             <form
               key={tab}
