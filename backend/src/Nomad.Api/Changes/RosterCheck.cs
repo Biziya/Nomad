@@ -30,6 +30,7 @@ public static class RosterCheck
                 return $"Person {p.RegisterNo} needs a surname and given name.";
             if (string.IsNullOrWhiteSpace(p.RegisterNo)) return $"{who} has no register number.";
             if (string.IsNullOrWhiteSpace(p.Department) || string.IsNullOrWhiteSpace(p.Team)) return $"{who} needs a team.";
+            if (RosterProblem(p.Roster, p.CycleStart) is { } problem) return $"{who}: {problem}";
         }
         if (people.GroupBy(p => p.RegisterNo).FirstOrDefault(g => g.Count() > 1) is { } twice)
             return $"Register number {twice.Key} is used twice.";
@@ -59,6 +60,20 @@ public static class RosterCheck
         var known = keys.ToHashSet();
         if (cells.FirstOrDefault(c => c.NewKey is { } k && !known.Contains(k)) is { } orphan)
             return $"A cell names new person \"{orphan.NewKey}\", who isn't in this save.";
+        return null;
+    }
+
+    /// <summary>A roster is 14/14 or 5/4 with a cycle start date; no roster has no date.</summary>
+    public static string? RosterProblem(string? roster, string? cycleStart)
+    {
+        var hasRoster = !string.IsNullOrWhiteSpace(roster);
+        var hasStart = !string.IsNullOrWhiteSpace(cycleStart);
+        if (hasRoster && !Rosters.Kinds.ContainsKey(roster!))
+            return $"roster {roster} isn't 14/14 or 5/4.";
+        if (hasRoster != hasStart)
+            return hasRoster ? "a roster needs a cycle start date." : "a cycle start needs a roster.";
+        if (hasStart && !DateOnly.TryParseExact(cycleStart, "yyyy-MM-dd", out _))
+            return $"cycle start {cycleStart} isn't a date like 2027-01-16.";
         return null;
     }
 }

@@ -129,4 +129,9 @@
   .person-pick {
     @apply py-[3px] pl-5;
   }
+
+  /* Edit worker: roster and cycle start side by side */
+  .roster-fields {
+    @apply grid grid-cols-2 gap-3;
+  }
 }

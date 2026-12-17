@@ -111,4 +111,24 @@ public class RosterChangesTests
         var roster = await new RosterRepository(database).GetAsync();
         Assert.Equal("A.", roster.Employees.Single(x => x.Id == altan.Id).Surname);
     }
+
+    [DatabaseFact]
+    public async Task Roster_and_cycle_start_are_saved_cleared_and_checked()
+    {
+        var (database, altan) = await ImportedAsync();
+        await using var _db = database;
+        var onRoster = Altan with { Roster = "5/4", CycleStart = "2027-01-16" };
+        await SaveAsync(database, new RosterChanges(EmployeeEdits: [new(altan.Id, Altan, onRoster)]));
+        var saved = (await new RosterRepository(database).GetAsync()).Employees.Single(e => e.Id == altan.Id);
+        Assert.Equal(("5/4", "2027-01-16"), (saved.Roster, saved.CycleStart));
+
+        // A screen that still shows Altan without a roster is out of date.
+        var stale = await Assert.ThrowsAsync<ConflictException>(() => SaveAsync(database,
+            new RosterChanges(EmployeeEdits: [new(altan.Id, Altan, Altan with { Roster = "14/14", CycleStart = "2027-02-01" })])));
+        Assert.Equal([altan.Id], stale.People);
+
+        await SaveAsync(database, new RosterChanges(EmployeeEdits: [new(altan.Id, onRoster, Altan)]));
+        var cleared = (await new RosterRepository(database).GetAsync()).Employees.Single(e => e.Id == altan.Id);
+        Assert.Equal((null, null), (cleared.Roster, cleared.CycleStart));
+    }
 }

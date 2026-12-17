@@ -7,7 +7,7 @@ namespace Nomad.Api.Excel;
 public static class ExcelTemplates
 {
     public static readonly string[] RosterHeaders =
-        ["Department", "Surname", "Given name", "Register no.", "Work phone", "Team"];
+        ["Department", "Surname", "Given name", "Register no.", "Work phone", "Team", "Roster", "Cycle start"];
 
     public static byte[] Roster(Roster current)
     {
@@ -20,7 +20,9 @@ public static class ExcelTemplates
         foreach (var e in current.Employees)
         {
             var team = teams[e.TeamId];
-            Text(sheet, row++, departments[team.DepartmentId], e.Surname, e.GivenName, e.RegisterNo, e.WorkPhone ?? "", team.Name);
+            // Cycle start as text "2027-01-16", which reads back the same in any locale.
+            Text(sheet, row++, departments[team.DepartmentId], e.Surname, e.GivenName, e.RegisterNo, e.WorkPhone ?? "",
+                team.Name, e.Roster ?? "", e.CycleStart ?? "");
         }
         sheet.Columns().AdjustToContents();
         return Save(book);

@@ -208,4 +208,8 @@
   .empty {
     @apply text-center text-muted p-[30px];
   }
+  /* The person's roster (14/14 or 5/4) after their name. */
+  .roster-tag {
+    @apply ml-[6px] rounded-[4px] bg-[#e3f5ef] px-[4px] py-px text-[10px] font-semibold whitespace-nowrap text-primary;
+  }
 }

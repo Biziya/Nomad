@@ -13,15 +13,17 @@ database/
 ├── 001_create_tables.sql      the five tables and their indexes
 ├── 002_seed_shift_codes.sql   the 28 standard shift codes (UB, S, R, ...)
 ├── 003_archive_teams.sql      teams and departments are archived, not deleted
+├── 004_employee_rosters.sql   each person's roster (14/14 or 5/4) and cycle start
 └── backups/                   made by "nomad-db.ps1 backup"; git-ignored (employee data)
 ```
 
-| File | What it does |
-| --- | --- |
-| `nomad-db.ps1` | One script for everything you do by hand. See [The script](#the-script). |
-| `001_create_tables.sql` | Creates `departments`, `teams`, `employees`, `shift_codes`, `schedule_entries`. Runs once per database. |
-| `002_seed_shift_codes.sql` | Fills `shift_codes` with the codes from `frontend/src/data.ts`. Safe to run again: existing codes are kept. |
-| `003_archive_teams.sql` | Adds `archived_at` to `departments` and `teams`; names only need to be unique among active ones, so a removed name can be used again. |
+| File                       | What it does                                                                                                                             |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `nomad-db.ps1`             | One script for everything you do by hand. See [The script](#the-script).                                                                 |
+| `001_create_tables.sql`    | Creates `departments`, `teams`, `employees`, `shift_codes`, `schedule_entries`. Runs once per database.                                  |
+| `002_seed_shift_codes.sql` | Fills `shift_codes` with the codes from `frontend/src/data.ts`. Safe to run again: existing codes are kept.                              |
+| `003_archive_teams.sql`    | Adds `archived_at` to `departments` and `teams`; names only need to be unique among active ones, so a removed name can be used again.    |
+| `004_employee_rosters.sql` | Adds `roster` ('14/14' or '5/4') and `cycle_start` (the first site day the rotation counts from) to `employees`; both set or both empty. |
 
 ## How the database gets created
 
@@ -54,13 +56,13 @@ Run from the repository root in PowerShell:
 .\database\nomad-db.ps1 setup
 ```
 
-| Command | What it does |
-| --- | --- |
-| `setup` | Creates the login and both databases if missing; sets a new password in Postgres and `appsettings.Local.json`. Run it on a new PC, or whenever the API says it can't log in. Safe to repeat; data is kept. |
-| `status` | Checks the Postgres service, logs in to both databases, lists the migrations that have run and how many rows each table has. Changes nothing. |
-| `shell` | Opens `psql` on `nomad` as `nomad_app`. Add `-Test` for `nomad_test`. `\dt` lists tables, `\q` leaves. |
-| `backup` | Saves `nomad` to `database/backups/nomad-YYYY-MM-DD-HHmm.dump`. |
-| `reset-test` | Empties `nomad_test`. Refuses any database whose name doesn't end in `_test`, so `nomad` is never touched. |
+| Command      | What it does                                                                                                                                                                                               |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `setup`      | Creates the login and both databases if missing; sets a new password in Postgres and `appsettings.Local.json`. Run it on a new PC, or whenever the API says it can't log in. Safe to repeat; data is kept. |
+| `status`     | Checks the Postgres service, logs in to both databases, lists the migrations that have run and how many rows each table has. Changes nothing.                                                              |
+| `shell`      | Opens `psql` on `nomad` as `nomad_app`. Add `-Test` for `nomad_test`. `\dt` lists tables, `\q` leaves.                                                                                                     |
+| `backup`     | Saves `nomad` to `database/backups/nomad-YYYY-MM-DD-HHmm.dump`.                                                                                                                                            |
+| `reset-test` | Empties `nomad_test`. Refuses any database whose name doesn't end in `_test`, so `nomad` is never touched.                                                                                                 |
 
 If PowerShell refuses to run scripts, allow local scripts once for your user:
 
@@ -80,14 +82,14 @@ To restore a backup into `nomad` (this replaces what's there):
 departments 1─* teams 1─* employees 1─* schedule_entries *─1 shift_codes
 ```
 
-| Table | Columns | Notes |
-| --- | --- | --- |
-| `departments` | `id`, `name`, `sort_order`, `archived_at` | e.g. GEOLOGY. Name is unique among active departments; deleting one sets `archived_at`. |
-| `teams` | `id`, `department_id`, `name`, `archived_at` | Name is unique among the department's active teams; deleting one sets `archived_at`. |
-| `employees` | `id`, `team_id`, `surname`, `given_name`, `register_no` (unique), `work_phone`, `archived_at`, `created_at`, `updated_at` | Removing someone sets `archived_at`; their past schedule stays and they can be restored. A register number stays theirs. |
-| `shift_codes` | `code` (key), `name_mn`, `name_en`, `color` (`#rrggbb`), `sort_order` | Renaming a code updates the schedule too. |
-| `schedule_entries` | `employee_id`, `work_date`, `code`, `updated_at`, `updated_by` | One row per filled cell; key is `(employee_id, work_date)`. An empty cell has no row, so any year works. |
-| `schema_versions` | `script`, `applied_at` | Made by the migrator: which `0*.sql` files have run. |
+| Table              | Columns                                                                                                                                            | Notes                                                                                                                                                                                                                          |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `departments`      | `id`, `name`, `sort_order`, `archived_at`                                                                                                          | e.g. GEOLOGY. Name is unique among active departments; deleting one sets `archived_at`.                                                                                                                                        |
+| `teams`            | `id`, `department_id`, `name`, `archived_at`                                                                                                       | Name is unique among the department's active teams; deleting one sets `archived_at`.                                                                                                                                           |
+| `employees`        | `id`, `team_id`, `surname`, `given_name`, `register_no` (unique), `work_phone`, `roster`, `cycle_start`, `archived_at`, `created_at`, `updated_at` | `roster` is 14/14 (14 site, 14 rest) or 5/4 (35 site, 28 rest) with its `cycle_start`, or both empty. Removing someone sets `archived_at`; their past schedule stays and they can be restored. A register number stays theirs. |
+| `shift_codes`      | `code` (key), `name_mn`, `name_en`, `color` (`#rrggbb`), `sort_order`                                                                              | Renaming a code updates the schedule too.                                                                                                                                                                                      |
+| `schedule_entries` | `employee_id`, `work_date`, `code`, `updated_at`, `updated_by`                                                                                     | One row per filled cell; key is `(employee_id, work_date)`. An empty cell has no row, so any year works.                                                                                                                       |
+| `schema_versions`  | `script`, `applied_at`                                                                                                                             | Made by the migrator: which `0*.sql` files have run.                                                                                                                                                                           |
 
 Rules the database enforces: names can't be blank, colours must be `#rrggbb`, and a
 code that a day still uses can't be deleted. People, teams and departments are never deleted, only

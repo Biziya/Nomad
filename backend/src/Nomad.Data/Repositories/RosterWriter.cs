@@ -15,9 +15,11 @@ internal static class RosterWriter
     private sealed record Owner(string Name, bool Removed);
 
     private sealed record Row(
-        int Id, string Department, string Team, string Surname, string GivenName, string RegisterNo, string? WorkPhone)
+        int Id, string Department, string Team, string Surname, string GivenName, string RegisterNo, string? WorkPhone,
+        string? Roster, string? CycleStart)
     {
-        public PersonValues Values => new(Department, Team, Surname, GivenName, RegisterNo, WorkPhone);
+        public PersonValues Values =>
+            new(Department, Team, Surname, GivenName, RegisterNo, WorkPhone, Roster, CycleStart);
     }
 
     /// <summary>Returns the new people's ids by their screen key, and how many people changed.</summary>
@@ -83,8 +85,9 @@ internal static class RosterWriter
             var v = person.Values;
             await RefuseRegisterAsync(connection, tx, v.RegisterNo, 0);
             var id = await connection.ExecuteScalarAsync<int?>("""
-                INSERT INTO employees (team_id, surname, given_name, register_no, work_phone)
-                SELECT t.id, @Surname, @GivenName, @RegisterNo, NULLIF(btrim(@WorkPhone), '')
+                INSERT INTO employees (team_id, surname, given_name, register_no, work_phone, roster, cycle_start)
+                SELECT t.id, @Surname, @GivenName, @RegisterNo, NULLIF(btrim(@WorkPhone), ''),
+                       NULLIF(@Roster, ''), NULLIF(@CycleStart, '')::date
                   FROM teams t JOIN departments d ON d.id = t.department_id
                  WHERE d.name = @Department AND t.name = @Team AND t.archived_at IS NULL AND d.archived_at IS NULL
                 RETURNING id
@@ -99,11 +102,13 @@ internal static class RosterWriter
             var updated = await connection.ExecuteAsync("""
                 UPDATE employees e
                    SET team_id = t.id, surname = @Surname, given_name = @GivenName, register_no = @RegisterNo,
-                       work_phone = NULLIF(btrim(@WorkPhone), ''), updated_at = now()
+                       work_phone = NULLIF(btrim(@WorkPhone), ''),
+                       roster = NULLIF(@Roster, ''), cycle_start = NULLIF(@CycleStart, '')::date, updated_at = now()
                   FROM teams t JOIN departments d ON d.id = t.department_id
                  WHERE e.id = @Id AND d.name = @Department AND t.name = @Team
                    AND t.archived_at IS NULL AND d.archived_at IS NULL
-                """, new { edit.Id, v.Department, v.Team, v.Surname, v.GivenName, v.RegisterNo, v.WorkPhone }, tx);
+                """, new { edit.Id, v.Department, v.Team, v.Surname, v.GivenName, v.RegisterNo, v.WorkPhone,
+                    v.Roster, v.CycleStart }, tx);
             if (updated == 0) throw new ChangeRefusedException($"Team {v.Department} / {v.Team} doesn't exist.");
         }
         var removed = await RosterRemovals.ApplyAsync(connection, tx, roster);
@@ -130,7 +135,8 @@ internal static class RosterWriter
         if (edits.Count == 0) return;
         var rows = (await connection.QueryAsync<Row>("""
             SELECT e.id, d.name AS department, t.name AS team, e.surname, e.given_name AS givenname,
-                   e.register_no AS registerno, e.work_phone AS workphone
+                   e.register_no AS registerno, e.work_phone AS workphone,
+                   e.roster, to_char(e.cycle_start, 'YYYY-MM-DD') AS cyclestart
               FROM employees e
               JOIN teams t ON t.id = e.team_id
               JOIN departments d ON d.id = t.department_id
@@ -145,10 +151,13 @@ internal static class RosterWriter
         if (stale.Count > 0) throw new ConflictException([], stale);
     }
 
-    private static bool Same(PersonValues a, PersonValues b) =>
-        a with { WorkPhone = Phone(a.WorkPhone) } == b with { WorkPhone = Phone(b.WorkPhone) };
+    // Empty and missing mean the same for the phone, roster and cycle start.
+    private static bool Same(PersonValues a, PersonValues b) => Plain(a) == Plain(b);
 
-    private static string Phone(string? phone) => phone?.Trim() ?? "";
+    private static PersonValues Plain(PersonValues v) =>
+        v with { WorkPhone = Text(v.WorkPhone), Roster = Text(v.Roster), CycleStart = Text(v.CycleStart) };
+
+    private static string Text(string? value) => value?.Trim() ?? "";
 
     private static async Task RefuseIfAsync(
         NpgsqlConnection connection, NpgsqlTransaction tx, string sql, object args, string message)
