@@ -5,6 +5,7 @@ namespace Nomad.Data.Repositories;
 
 /// <summary>
 /// Saves one ChangeSet in one transaction: all of it lands, or none of it.
+/// Team changes go first (RosterWriter), so cells can use people added in the same save.
 /// Every cell carries the value the screen showed; if the database now holds
 /// something else, someone saved first and the whole save is refused.
 /// </summary>
@@ -15,8 +16,13 @@ public sealed class ChangesRepository(Database database)
         await using var connection = await database.OpenAsync(cancel);
         await using var tx = await connection.BeginTransactionAsync(cancel);
 
-        var codes = await AddCodesAsync(connection, tx, changes.Codes);
-        var cells = changes.Cells;
+        var codes = await AddCodesAsync(connection, tx, changes.Codes ?? []);
+        var (newIds, people) = await RosterWriter.ApplyAsync(connection, tx, changes.Roster);
+        var cells = (changes.Cells ?? []).Select(c => c.NewKey is { } key
+                ? c with { EmployeeId = newIds.TryGetValue(key, out var id) ? id
+                    : throw new ChangeRefusedException("A cell names a new person who isn't in this save.") }
+                : c)
+            .ToList();
         var ids = cells.Select(c => c.EmployeeId).ToArray();
         var days = cells.Select(c => c.Day).ToArray();
 
@@ -78,7 +84,7 @@ public sealed class ChangesRepository(Database database)
         }, tx);
 
         await tx.CommitAsync(cancel);
-        return new SaveResult(cells.Count, codes);
+        return new SaveResult(cells.Count, codes, people);
     }
 
     // New codes go after the existing ones, in the order they were added.

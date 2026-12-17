@@ -16,18 +16,20 @@ public static partial class ChangeCheck
         if (changes.Year is < 2000 or > 2100) return "Year must be between 2000 and 2100.";
         var cells = changes.Cells ?? [];
         var codes = changes.Codes ?? [];
-        if (cells.Count == 0 && codes.Count == 0) return "There is nothing to save.";
+        var roster = changes.Roster ?? new RosterChanges();
+        if (cells.Count == 0 && codes.Count == 0 && roster.IsEmpty) return "There is nothing to save.";
         if (cells.Count > MaxCells) return $"A save can change at most {MaxCells:N0} cells.";
 
         var length = ScheduleRepository.DaysIn(changes.Year);
         foreach (var c in cells)
         {
+            if (c.EmployeeId <= 0 && c.NewKey is null) return "A cell doesn't say whose it is.";
             if (c.Day < 0 || c.Day >= length) return $"Day {c.Day} is outside {changes.Year}.";
             if (c.Before is null || c.After is null) return "Every cell needs a before and after value.";
             if (c.Before == c.After) return $"Employee {c.EmployeeId}, day {c.Day + 1}: nothing changes.";
         }
-        if (cells.GroupBy(c => (c.EmployeeId, c.Day)).FirstOrDefault(g => g.Count() > 1) is { } twice)
-            return $"Employee {twice.Key.EmployeeId}, day {twice.Key.Day + 1} is changed twice.";
+        if (cells.GroupBy(c => (c.EmployeeId, c.NewKey, c.Day)).FirstOrDefault(g => g.Count() > 1) is { } twice)
+            return $"Employee {twice.Key.NewKey ?? twice.Key.EmployeeId.ToString()}, day {twice.Key.Day + 1} is changed twice.";
 
         foreach (var code in codes)
         {
@@ -38,7 +40,7 @@ public static partial class ChangeCheck
         }
         if (codes.GroupBy(c => c.Code).FirstOrDefault(g => g.Count() > 1) is { } dup)
             return $"Code {dup.Key} is added twice.";
-        return null;
+        return RosterCheck.Problem(roster, cells);
     }
 
     [GeneratedRegex("^#[0-9a-fA-F]{6}$")]

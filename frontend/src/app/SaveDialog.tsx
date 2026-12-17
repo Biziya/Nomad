@@ -15,6 +15,7 @@ import {
   reviewLines,
   toChangeSet,
 } from './pending'
+import { rosterLines } from './rosterChanges'
 
 /** Save, Discard and Refresh, plus the save dialog when it is open. */
 export function useSaveFlow({
@@ -41,12 +42,12 @@ export function useSaveFlow({
   const [saving, setSaving] = useState(false)
   const name = useMemo(() => {
     const names = new Map(roster.workers.map((w) => [w.id, displayName(w)]))
-    return (id: number) => names.get(String(id)) ?? 'Employee ' + id
+    return (id: string) => names.get(id) ?? 'Employee ' + id
   }, [roster])
-  const { pending, base } = unsaved
+  const { pending, base, team } = unsaved
   const changes = useMemo(
-    () => (saving ? toChangeSet(pending, base, year) : null),
-    [saving, pending, base],
+    () => (saving ? toChangeSet(pending, base, year, team) : null),
+    [saving, pending, base, team],
   )
   return {
     saving,
@@ -76,6 +77,8 @@ export function useSaveFlow({
         close={() => setSaving(false)}
         saved={() => {
           setSaving(false)
+          // Drop the selection first: rows for unsaved new people disappear until the reload.
+          reset()
           history.clear()
           unsaved.clear()
           void reload(true)
@@ -100,13 +103,16 @@ export function SaveDialog({
   saved,
 }: {
   changes: ChangeSet
-  name: (employeeId: number) => string
+  name: (id: string) => string
   notify: Notify
   close: () => void
   saved: () => void
 }) {
   const [busy, setBusy] = useState(false)
-  const lines = useMemo(() => reviewLines(changes, name), [changes, name])
+  const lines = useMemo(
+    () => reviewLines(changes, name, rosterLines(changes.roster)),
+    [changes, name],
+  )
   const total = lines.length
   async function confirm() {
     if (busy) return
@@ -121,16 +127,17 @@ export function SaveDialog({
       saved()
     } catch (error) {
       const conflicts = error instanceof ApiError ? error.conflicts : []
+      const people = error instanceof ApiError ? error.people : []
       notify(
         'error',
-        conflicts.length
+        conflicts.length || people.length
           ? 'Someone else changed ' +
-              conflictSummary(changes.year, conflicts, name) +
+              conflictSummary(changes.year, conflicts, people, name) +
               ' first, so nothing was saved. Refresh to see their changes; your edits stay on screen.'
           : (error as Error).message + ' Nothing was saved.',
         'Not saved',
       )
-      if (conflicts.length) close()
+      if (conflicts.length || people.length) close()
       else setBusy(false)
     }
   }

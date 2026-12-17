@@ -23,6 +23,8 @@ type Props = {
   changes: Record<string, string>
   lookup: Record<string, Entry>
   selected: string[]
+  /** People added or edited but not saved yet. */
+  touched: Set<string>
 }
 export function ScheduleTable({
   frame,
@@ -37,6 +39,7 @@ export function ScheduleTable({
   changes,
   lookup,
   selected,
+  touched,
 }: Props) {
   const workers = useMemo(() => groups.flatMap((g) => g.employees), [groups])
   const range = useRowWindow(frame, workers.length, month)
@@ -165,7 +168,11 @@ export function ScheduleTable({
                     </span>
                   </th>
                 )}
-                <th className="name" title={employee.name}>
+                <th
+                  className="name"
+                  title={employee.name}
+                  data-unsaved={touched.has(employee.id) || undefined}
+                >
                   {manager ? (
                     <button
                       className="rename"

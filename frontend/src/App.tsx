@@ -15,28 +15,21 @@ import { CodePicker } from './schedule/CodePicker'
 import { groupWorkers } from './schedule/groups'
 import { months, year, today, monthDays } from './schedule/calendar'
 import { useHistory } from './shared/useHistory'
-import { useWorkerDrag } from './team/useWorkerDrag'
 import { useRange } from './schedule/useRange'
 import { validateSchedule } from './schedule/rules'
-import type { EditTarget } from './team/RosterEditor'
-import type { Transfer } from './team/TransferPrompts'
-import { TeamDialogs } from './team/TeamDialogs'
-import type { Roster } from './team/team'
 import { useDatabase } from './app/useDatabase'
 import type { DatabaseView } from './app/fromDatabase'
 import { MoveDataDialog, useMoveData } from './app/MoveDataDialog'
 import { usePreviewRole } from './app/usePreviewRole'
 import { usePending } from './app/usePending'
 import { useSaveFlow } from './app/SaveDialog'
+import { useTeamEdits } from './app/useTeamEdits'
 import { useSettingsPage } from './app/useSettingsPage'
 import {
   scrollToToday,
   trimLeadingSpace,
   useUndoShortcuts,
 } from './app/shortcuts'
-
-// Schedule and code edits save to the database; team edits follow in phase 3b.
-const teamEdits = false
 
 export default function App() {
   const [store] = useState(loadBrowserStore)
@@ -73,32 +66,24 @@ function Workspace({
   const settings = useSettingsPage(guest, () => grid.reset())
   const [collapsed, toggle] = useState(false)
   const [help, showHelp] = useState(false)
-  const [managingTeam, setManagingTeam] = useState(false)
-  const [directoryRevision, refreshDirectory] = useState(0)
-  const { records, save } = useStored(store, notify)
+  const { records } = useStored(store, notify)
   const unsaved = usePending(view)
   const scheduleChanges = unsaved.pending.cells
-  const roster = view.roster
+  const roster = unsaved.roster
   const [moveLater, setMoveLater] = useState(false)
   const moveData = useMoveData(view, records)
   const editHistory = useHistory(role)
-  const [transfer, setPendingTransfer] = useState<Transfer | null>(null)
-  const drag = useWorkerDrag(manager, (worker, unit) =>
-    setPendingTransfer({ worker, unit }),
-  )
-  const [target, setEditTarget] = useState<EditTarget | null>(null)
-  function updateRoster(next: Roster, message: string, label = 'team changes') {
-    if (
-      !editHistory.commit<Roster>(label, roster, next, save('nomad.team'), true)
-    )
-      return false
-    grid.reset()
-    setSearchQuery('')
-    setSelectedDepartments(null)
-    notify('success', message)
-    setEditTarget(null)
-    return true
-  }
+  const team = useTeamEdits({
+    manager,
+    unsaved,
+    history: editHistory,
+    notify,
+    changed: () => {
+      grid.reset()
+      setSearchQuery('')
+      setSelectedDepartments(null)
+    },
+  })
   const [addingCode, setAddingCode] = useState(false)
   const [query, setSearchQuery] = useState('')
   const [departmentFilter, setSelectedDepartments] = useState<string[] | null>(
@@ -125,6 +110,14 @@ function Workspace({
   const groups = useMemo(
     () => groupWorkers(roster, selected, query, (id) => view.days.get(id)),
     [roster, selected, query, view],
+  )
+  const touched = useMemo(
+    () =>
+      new Set([
+        ...unsaved.team.newEmployees.map((e) => e.key),
+        ...unsaved.team.employeeEdits.map((e) => String(e.id)),
+      ]),
+    [unsaved.team],
   )
   const days = useMemo(() => monthDays(month), [month])
   const rows = groups.flatMap((g) => g.employees)
@@ -166,9 +159,7 @@ function Workspace({
   function applyHistory(forward: boolean) {
     if (
       guest ||
-      target ||
-      transfer ||
-      drag.worker ||
+      team.busy ||
       grid.editing ||
       addingCode ||
       saveFlow.saving ||
@@ -184,11 +175,11 @@ function Workspace({
       forward ? 'Redone' : 'Undone',
     )
     if (step.managerOnly) {
-      refreshDirectory((n) => n + 1)
+      team.refreshDirectory()
       setSearchQuery('')
       setSelectedDepartments(null)
       grid.reset()
-    } else if (managingTeam) setManagingTeam(false)
+    } else if (team.managing) team.setManaging(false)
   }
   useUndoShortcuts(guest, applyHistory)
   const controls = (
@@ -249,8 +240,8 @@ function Workspace({
               change={setMonth}
               reset={grid.reset}
               jumpToToday={jumpToToday}
-              manager={manager && teamEdits}
-              showTeam={setManagingTeam}
+              manager={manager}
+              showTeam={team.setManaging}
               query={query}
               search={setSearchQuery}
               names={departmentNames}
@@ -275,14 +266,15 @@ function Workspace({
               month={month}
               groups={groups}
               days={days}
-              manager={manager && teamEdits}
+              manager={manager}
               guest={guest}
-              drag={drag}
+              drag={team.drag}
               grid={grid}
-              edit={setEditTarget}
+              edit={team.setTarget}
               changes={scheduleChanges}
               lookup={lookup}
               selected={selected}
+              touched={touched}
             />
           </>
         )}
@@ -296,23 +288,10 @@ function Workspace({
         />
       )}
       {saveFlow.dialog}
-      {manager && teamEdits && (
-        <TeamDialogs
-          roster={roster}
-          drag={drag}
-          notify={notify}
-          controls={controls}
-          current={selected.length === 1 ? selected[0] : ''}
-          revision={directoryRevision}
-          managing={managingTeam}
-          setManaging={setManagingTeam}
-          transfer={transfer}
-          setTransfer={setPendingTransfer}
-          target={target}
-          setTarget={setEditTarget}
-          updateRoster={updateRoster}
-          showDepartment={(name) => setSelectedDepartments([name])}
-        />
+      {team.dialogs(
+        controls,
+        selected.length === 1 ? selected[0] : '',
+        (name) => setSelectedDepartments([name]),
       )}
       {help && (
         <HelpDialog guest={guest} manager={manager} showHelp={showHelp} />

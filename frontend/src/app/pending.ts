@@ -1,11 +1,29 @@
-import type { ChangeSet } from '../shared/api'
+import type { ChangeSet, RosterChangeSet } from '../shared/api'
 import type { Entry } from '../data'
 import type { Change } from '../components/Review'
+import type { Roster } from '../team/team'
+import type { RenameRecord } from './rosterChanges'
 
-/** Unsaved edits: cells keyed "workerId-dayIndex", and codes added since the last save. */
-export type Pending = { cells: Record<string, string>; codes: Entry[] }
+/**
+ * Unsaved edits: cells keyed "workerId-dayIndex", codes added since the last
+ * save, and the edited team (null = unchanged) with the renames made to it.
+ */
+export type Pending = {
+  cells: Record<string, string>
+  codes: Entry[]
+  roster: Roster | null
+  renames: RenameRecord[]
+}
 
-export const nothingPending: Pending = { cells: {}, codes: [] }
+export const nothingPending: Pending = {
+  cells: {},
+  codes: [],
+  roster: null,
+  renames: [],
+}
+
+/** Saved people have the database's numeric id; people added on screen don't. */
+export const isSaved = (id: string) => /^\d+$/.test(id)
 
 type Base = (workerId: string) => readonly string[] | undefined
 
@@ -20,8 +38,8 @@ export function changedCells(cells: Record<string, string>, base: Base) {
   })
 }
 
-export function pendingCount(pending: Pending, base: Base) {
-  return changedCells(pending.cells, base).length + pending.codes.length
+export function pendingCount(pending: Pending, base: Base, team: number) {
+  return changedCells(pending.cells, base).length + pending.codes.length + team
 }
 
 /** The body of POST /api/changes. */
@@ -29,11 +47,15 @@ export function toChangeSet(
   pending: Pending,
   base: Base,
   year: number,
+  roster: RosterChangeSet,
 ): ChangeSet {
   return {
     year,
+    roster,
     cells: changedCells(pending.cells, base).map((c) => ({
-      employeeId: Number(c.id),
+      ...(isSaved(c.id)
+        ? { employeeId: Number(c.id) }
+        : { employeeId: 0, newKey: c.id }),
       day: c.day,
       before: c.before,
       after: c.after,
@@ -57,10 +79,14 @@ export function dayLabel(year: number, day: number) {
   )
 }
 
-/** The review list: new codes first, then cells by person and date. */
+const personOf = (c: { employeeId: number; newKey?: string }) =>
+  c.newKey ?? String(c.employeeId)
+
+/** The review list: new codes, then team changes, then cells by person and date. */
 export function reviewLines(
   set: ChangeSet,
-  name: (employeeId: number) => string,
+  name: (id: string) => string,
+  team: Change[] = [],
 ): Change[] {
   const codes = set.codes.map((c) => ({
     label: 'New code ' + c.code,
@@ -69,28 +95,32 @@ export function reviewLines(
   const cells = [...set.cells]
     .sort(
       (a, b) =>
-        name(a.employeeId).localeCompare(name(b.employeeId)) ||
-        a.employeeId - b.employeeId ||
+        name(personOf(a)).localeCompare(name(personOf(b))) ||
+        personOf(a).localeCompare(personOf(b)) ||
         a.day - b.day,
     )
     .map((c) => ({
-      label: name(c.employeeId) + ' · ' + dayLabel(set.year, c.day),
+      label: name(personOf(c)) + ' · ' + dayLabel(set.year, c.day),
       before: c.before || 'Empty',
       after: c.after || 'Empty',
     }))
-  return [...codes, ...cells]
+  return [...codes, ...team, ...cells]
 }
 
-/** "A. Altan · 1 Jan, B. Bold · 3 Mar and 4 more" for a 409 answer. */
+/** "B. Bold, A. Altan · 1 Jan and 4 more" for a 409 answer: people first, then cells. */
 export function conflictSummary(
   year: number,
   conflicts: { employeeId: number; day: number }[],
-  name: (employeeId: number) => string,
+  people: number[],
+  name: (id: string) => string,
 ) {
-  const shown = conflicts
-    .slice(0, 3)
-    .map((c) => name(c.employeeId) + ' · ' + dayLabel(year, c.day))
-    .join(', ')
-  const more = conflicts.length - 3
+  const items = [
+    ...people.map((id) => name(String(id))),
+    ...conflicts.map(
+      (c) => name(String(c.employeeId)) + ' · ' + dayLabel(year, c.day),
+    ),
+  ]
+  const shown = items.slice(0, 3).join(', ')
+  const more = items.length - 3
   return more > 0 ? shown + ' and ' + more + ' more' : shown
 }

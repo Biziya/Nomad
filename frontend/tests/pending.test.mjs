@@ -17,6 +17,14 @@ const base = (id) => days.get(id)
 const names = { 11: 'A. Altan', 12: 'B. Bold' }
 const name = (id) => names[id] ?? 'Employee ' + id
 
+const noTeam = {
+  departments: [],
+  teams: [],
+  renames: [],
+  newEmployees: [],
+  employeeEdits: [],
+}
+
 const pending = {
   cells: {
     '11-0': 'R', // UB -> R
@@ -32,13 +40,14 @@ test('only cells that differ from the database count as changes', () => {
     { id: '11', day: 0, before: 'UB', after: 'R' },
     { id: '12', day: 1, before: '', after: 'S' },
   ])
-  assert.equal(pendingCount(pending, base), 3)
-  assert.equal(pendingCount({ cells: { '11-0': 'UB' }, codes: [] }, base), 0)
+  assert.equal(pendingCount(pending, base, 0), 3)
+  assert.equal(pendingCount({ cells: { '11-0': 'UB' }, codes: [] }, base, 0), 0)
 })
 
 test('the save request carries before, after and new codes', () => {
-  assert.deepEqual(toChangeSet(pending, base, 2026), {
+  assert.deepEqual(toChangeSet(pending, base, 2026, noTeam), {
     year: 2026,
+    roster: noTeam,
     cells: [
       { employeeId: 11, day: 0, before: 'UB', after: 'R' },
       { employeeId: 12, day: 1, before: '', after: 'S' },
@@ -52,6 +61,7 @@ test('review lists new codes first, then cells by name and date', () => {
     { ...pending, cells: { ...pending.cells, '11-1': '' } },
     base,
     2026,
+    noTeam,
   )
   assert.deepEqual(reviewLines(set, name), [
     { label: 'New code YY', after: 'New · Шинэ · #abcdef' },
@@ -61,7 +71,12 @@ test('review lists new codes first, then cells by name and date', () => {
 })
 
 test('clearing a cell reads as a change to Empty', () => {
-  const set = toChangeSet({ cells: { '11-61': '' }, codes: [] }, base, 2026)
+  const set = toChangeSet(
+    { cells: { '11-61': '' }, codes: [] },
+    base,
+    2026,
+    noTeam,
+  )
   assert.deepEqual(reviewLines(set, name), [
     { label: 'A. Altan · 3 Mar', before: 'S', after: 'Empty' },
   ])
@@ -76,11 +91,11 @@ test('day labels follow the calendar, including leap years', () => {
 test('conflict summary names three cells and counts the rest', () => {
   const conflicts = [0, 1, 2, 3, 4].map((day) => ({ employeeId: 11, day }))
   assert.equal(
-    conflictSummary(2026, conflicts, name),
+    conflictSummary(2026, conflicts, [], name),
     'A. Altan · 1 Jan, A. Altan · 2 Jan, A. Altan · 3 Jan and 2 more',
   )
   assert.equal(
-    conflictSummary(2026, conflicts.slice(0, 1), name),
+    conflictSummary(2026, conflicts.slice(0, 1), [], name),
     'A. Altan · 1 Jan',
   )
 })

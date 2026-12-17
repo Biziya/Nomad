@@ -7,6 +7,9 @@ import { Placement, WorkerFields, type EditTarget } from './RosterEditor'
 import { TeamDirectory } from './TeamDirectory'
 import type { SheetData } from 'read-excel-file/browser'
 
+// Excel import moves to the backend in phase 5; until then the tab is hidden.
+const tabs = ['Departments & teams', 'Worker']
+
 export function ManageTeam({
   roster,
   current,
@@ -57,7 +60,7 @@ export function ManageTeam({
     <>
       <div className="line team-tools">
         <div className="tabs">
-          {['Departments & teams', 'Worker', 'Import Excel'].map((t) => (
+          {tabs.map((t) => (
             <button
               key={t}
               disabled={loading}

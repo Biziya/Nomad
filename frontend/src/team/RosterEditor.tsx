@@ -297,7 +297,7 @@ function RosterEditor({
         <Review
           changes={pending.changes}
           cancel="Back"
-          action={worker ? 'Save changes' : 'Rename ' + target.kind}
+          action={worker ? 'Apply changes' : 'Rename ' + target.kind}
           onCancel={() => confirm(null)}
           onAccept={() => apply(pending.roster)}
         />
