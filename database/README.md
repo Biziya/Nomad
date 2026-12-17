@@ -12,6 +12,7 @@ database/
 ├── nomad-db.ps1               create, check, open, back up and reset the local database
 ├── 001_create_tables.sql      the five tables and their indexes
 ├── 002_seed_shift_codes.sql   the 28 standard shift codes (UB, S, R, ...)
+├── 003_archive_teams.sql      teams and departments are archived, not deleted
 └── backups/                   made by "nomad-db.ps1 backup"; git-ignored (employee data)
 ```
 
@@ -20,6 +21,7 @@ database/
 | `nomad-db.ps1` | One script for everything you do by hand. See [The script](#the-script). |
 | `001_create_tables.sql` | Creates `departments`, `teams`, `employees`, `shift_codes`, `schedule_entries`. Runs once per database. |
 | `002_seed_shift_codes.sql` | Fills `shift_codes` with the codes from `frontend/src/data.ts`. Safe to run again: existing codes are kept. |
+| `003_archive_teams.sql` | Adds `archived_at` to `departments` and `teams`; names only need to be unique among active ones, so a removed name can be used again. |
 
 ## How the database gets created
 
@@ -80,15 +82,16 @@ departments 1─* teams 1─* employees 1─* schedule_entries *─1 shift_codes
 
 | Table | Columns | Notes |
 | --- | --- | --- |
-| `departments` | `id`, `name` (unique), `sort_order` | e.g. GEOLOGY |
-| `teams` | `id`, `department_id`, `name` | Name is unique within its department. |
-| `employees` | `id`, `team_id`, `surname`, `given_name`, `register_no` (unique), `work_phone`, `archived_at`, `created_at`, `updated_at` | Removing someone sets `archived_at`; their past schedule stays. |
+| `departments` | `id`, `name`, `sort_order`, `archived_at` | e.g. GEOLOGY. Name is unique among active departments; deleting one sets `archived_at`. |
+| `teams` | `id`, `department_id`, `name`, `archived_at` | Name is unique among the department's active teams; deleting one sets `archived_at`. |
+| `employees` | `id`, `team_id`, `surname`, `given_name`, `register_no` (unique), `work_phone`, `archived_at`, `created_at`, `updated_at` | Removing someone sets `archived_at`; their past schedule stays and they can be restored. A register number stays theirs. |
 | `shift_codes` | `code` (key), `name_mn`, `name_en`, `color` (`#rrggbb`), `sort_order` | Renaming a code updates the schedule too. |
 | `schedule_entries` | `employee_id`, `work_date`, `code`, `updated_at`, `updated_by` | One row per filled cell; key is `(employee_id, work_date)`. An empty cell has no row, so any year works. |
 | `schema_versions` | `script`, `applied_at` | Made by the migrator: which `0*.sql` files have run. |
 
 Rules the database enforces: names can't be blank, colours must be `#rrggbb`, and a
-department, team, employee or code can't be deleted while something still points at it.
+code that a day still uses can't be deleted. People, teams and departments are never deleted, only
+archived, so old schedules always point at real rows.
 
 ## Changing the tables
 

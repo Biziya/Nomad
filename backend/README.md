@@ -51,7 +51,8 @@ backend/
 │       │   ├── ScheduleRepository.cs
 │       │   ├── BrowserImportRepository.cs
 │       │   ├── ChangesRepository.cs
-│       │   └── RosterWriter.cs
+│       │   ├── RosterWriter.cs
+│       │   └── RosterRemovals.cs
 │       └── Nomad.Data.csproj           also embeds ../../../database/0*.sql
 └── tests/
     └── Nomad.Tests/                    xUnit
@@ -65,6 +66,7 @@ backend/
         ├── ChangeCheckTests.cs
         ├── RosterChangesTests.cs
         ├── RosterCheckTests.cs
+        ├── RemovalTests.cs
         └── Nomad.Tests.csproj
 ```
 
@@ -79,7 +81,7 @@ backend/
 | `DatabaseErrors.cs` | When Postgres can't be reached (down, wrong password, timeout), every endpoint answers 503 "Can't reach the database" instead of crashing. |
 | `Endpoints/AccountEndpoints.cs` | `GET /api/me`: the Windows user the API runs as, for the user card. |
 | `Endpoints/HealthEndpoints.cs` | `GET /api/health`: 204 when Postgres answers, 503 otherwise. The sidebar's Online/Offline uses it. |
-| `Endpoints/ScheduleEndpoints.cs` | `GET /api/roster`, `/api/codes` and `/api/schedule?year=`: what the frontend loads on start. |
+| `Endpoints/ScheduleEndpoints.cs` | `GET /api/roster`, `/api/codes` and `/api/schedule?year=`: what the frontend loads on start; `GET /api/roster/removed` for the Restore list. |
 | `Endpoints/ChangeEndpoints.cs` | `POST /api/changes`: Save. Writes changed cells and new codes in one transaction; 409 with the list of conflicts if someone saved the same cells first. |
 | `Changes/RosterCheck.cs` | The same for team changes: blank names, a person without a team, the same register number twice, a cell for a new person who isn't in the save. |
 | `Changes/ChangeCheck.cs` | Checks a Save before it reaches the database, in plain words: day outside the year, the same cell twice, a bad colour, and so on. |
@@ -104,6 +106,7 @@ backend/
 | `ChangeModels.cs` | What a Save sends and returns: `ChangeSet`, `CellChange` (with the value the screen showed), `Conflict`, `SaveResult`. |
 | `RosterChangeModels.cs` | The team part of a Save: new departments and teams, `Rename`, `NewEmployee` (with a temporary key) and `EmployeeEdit` (with before and after values). |
 | `Repositories/RosterWriter.cs` | Writes the team part inside the Save's transaction: checks edited people against what the screen showed, then adds departments, renames, adds teams, adds people and applies edits. Refuses clashing names and register numbers in plain words. |
+| `Repositories/RosterRemovals.cs` | The removal part, run last: restores people, archives removed people, then archives empty teams and departments. Refuses a team that has people or a department that has teams. |
 | `Repositories/ChangesRepository.cs` | Writes one Save in one transaction. Locks the people being changed, compares every cell with what the screen showed, refuses the whole save on any mismatch, then deletes cleared cells and inserts or updates the rest. |
 | `Repositories/BrowserImportRepository.cs` | Writes a whole browser import in one transaction. Refuses if the database already has people, so it can never overwrite real data; if anything fails, nothing is written. |
 
@@ -121,6 +124,7 @@ backend/
 | `ChangeCheckTests.cs` | Each plain-words Save message. |
 | `RosterChangesTests.cs` | New department, team and person with cells in one save; edit and move; rename a department then its team; clashes refused; someone editing first writes nothing. |
 | `RosterCheckTests.cs` | Each plain-words team-change message. |
+| `RemovalTests.cs` | Remove a person (schedule kept), archive an empty team and department and reuse the name, refuse non-empty ones, restore, stale removal refused, only unused codes deleted. |
 
 ## Endpoints
 
@@ -128,10 +132,11 @@ backend/
 | --- | --- | --- |
 | GET | `/api/health` | 204 when the API and Postgres both answer, 503 otherwise |
 | GET | `/api/me` | `{ name, account, domain, verifiedAt }` |
-| GET | `/api/roster` | `{ departments, teams, employees }` |
+| GET | `/api/roster` | `{ departments, teams, employees }` (active only) |
+| GET | `/api/roster/removed` | `[{ id, surname, givenName, registerNo, workPhone, department, team, teamActive, removedAt }]` |
 | GET | `/api/codes` | `[{ code, nameMn, nameEn, color, sortOrder }]` |
 | GET | `/api/schedule?year=2026` | `{ year, days: { employeeId: ["UB", "", ...] } }`; year 2000 to 2100 |
-| POST | `/api/changes` | Body `{ year, cells: [{ employeeId, newKey?, day, before, after }], codes: [...], roster: { departments, teams, renames, newEmployees, employeeEdits } }` (day 0 = 1 January, "" = empty). 200 `{ cells, codes, people }`; 400 with a plain message; 409 `{ title, conflicts, people }` if someone saved first; 503 without a database |
+| POST | `/api/changes` | Body `{ year, cells: [{ employeeId, newKey?, day, before, after }], codes: [...], roster: { departments, teams, renames, newEmployees, employeeEdits, removedEmployees, restoredEmployees, removedTeams, removedDepartments }, removedCodes: [...] }` (day 0 = 1 January, "" = empty). 200 `{ cells, codes, people, removed }`; 400 with a plain message; 409 `{ title, conflicts, people }` if someone saved first; 503 without a database |
 | POST | `/api/import/browser` | 200 with counts; 400 with a plain message if the data has a problem; 409 if the database already has people; 503 without a database |
 
 ## Database setup

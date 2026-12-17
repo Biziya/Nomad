@@ -83,8 +83,27 @@ public sealed class ChangesRepository(Database database)
             codes = filled.Select(c => c.After).ToArray(),
         }, tx);
 
+        var removedCodes = await RemoveCodesAsync(connection, tx, changes.RemovedCodes ?? []);
         await tx.CommitAsync(cancel);
-        return new SaveResult(cells.Count, codes, people);
+        return new SaveResult(cells.Count, codes, people, removedCodes);
+    }
+
+    // Runs after the cells, so a save that clears a code's last days can also delete it.
+    private static async Task<int> RemoveCodesAsync(NpgsqlConnection connection, NpgsqlTransaction tx, IReadOnlyList<string> codes)
+    {
+        if (codes.Count == 0) return 0;
+        await connection.ExecuteAsync("LOCK TABLE shift_codes IN EXCLUSIVE MODE", transaction: tx);
+        foreach (var code in codes)
+        {
+            var days = await connection.ExecuteScalarAsync<int>(
+                "SELECT count(*) FROM schedule_entries WHERE code = @code", new { code }, tx);
+            if (days > 0)
+                throw new ChangeRefusedException(
+                    $"Code {code} is used on {days} {(days == 1 ? "day" : "days")}, so it can't be deleted. Clear those days first.");
+            if (await connection.ExecuteAsync("DELETE FROM shift_codes WHERE code = @code", new { code }, tx) == 0)
+                throw new ChangeRefusedException($"Code {code} doesn't exist any more.");
+        }
+        return codes.Count;
     }
 
     // New codes go after the existing ones, in the order they were added.

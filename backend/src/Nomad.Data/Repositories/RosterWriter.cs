@@ -6,11 +6,14 @@ namespace Nomad.Data.Repositories;
 /// <summary>
 /// The team part of a Save, run inside ChangesRepository's transaction:
 /// checks edited people against what the screen showed, then adds
-/// departments, renames, adds teams, adds people and applies edits.
+/// departments, renames, adds teams, adds people, applies edits, then
+/// removals (RosterRemovals).
 /// Every refusal says what is wrong in plain words; nothing is written.
 /// </summary>
 internal static class RosterWriter
 {
+    private sealed record Owner(string Name, bool Removed);
+
     private sealed record Row(
         int Id, string Department, string Team, string Surname, string GivenName, string RegisterNo, string? WorkPhone)
     {
@@ -27,11 +30,13 @@ internal static class RosterWriter
         await connection.ExecuteAsync("LOCK TABLE departments, teams IN EXCLUSIVE MODE", transaction: tx);
 
         var edits = roster.EmployeeEdits ?? [];
-        await CheckEditsAsync(connection, tx, edits);
+        var removals = roster.RemovedEmployees ?? [];
+        await CheckPeopleAsync(connection, tx,
+            edits.Select(e => (e.Id, e.Before)).Concat(removals.Select(r => (r.Id, r.Before))).ToList());
 
         foreach (var name in roster.Departments ?? [])
         {
-            await RefuseIfAsync(connection, tx, "SELECT EXISTS (SELECT 1 FROM departments WHERE upper(name) = upper(@name))",
+            await RefuseIfAsync(connection, tx, "SELECT EXISTS (SELECT 1 FROM departments WHERE upper(name) = upper(@name) AND archived_at IS NULL)",
                 new { name }, $"Department {name} already exists.");
             await connection.ExecuteAsync("""
                 INSERT INTO departments (name, sort_order)
@@ -46,16 +51,18 @@ internal static class RosterWriter
             await RefuseIfAsync(connection, tx, team
                     ? """
                       SELECT EXISTS (SELECT 1 FROM teams t JOIN departments d ON d.id = t.department_id
-                                      WHERE d.name = @Department AND upper(t.name) = upper(@To) AND t.name <> @From)
+                                      WHERE d.name = @Department AND upper(t.name) = upper(@To) AND t.name <> @From
+                                        AND t.archived_at IS NULL AND d.archived_at IS NULL)
                       """
-                    : "SELECT EXISTS (SELECT 1 FROM departments WHERE upper(name) = upper(@To) AND name <> @From)",
+                    : "SELECT EXISTS (SELECT 1 FROM departments WHERE upper(name) = upper(@To) AND name <> @From AND archived_at IS NULL)",
                 r, team ? $"Team {r.Department} / {r.To} already exists." : $"Department {r.To} already exists.");
             var renamed = await connection.ExecuteAsync(team
                 ? """
                   UPDATE teams t SET name = @To FROM departments d
                    WHERE d.id = t.department_id AND d.name = @Department AND t.name = @From
+                     AND t.archived_at IS NULL AND d.archived_at IS NULL
                   """
-                : "UPDATE departments SET name = @To WHERE name = @From", r, tx);
+                : "UPDATE departments SET name = @To WHERE name = @From AND archived_at IS NULL", r, tx);
             if (renamed == 0) throw new ChangeRefusedException($"{what} doesn't exist any more. Refresh and try again.");
         }
 
@@ -63,23 +70,23 @@ internal static class RosterWriter
         {
             await RefuseIfAsync(connection, tx, """
                 SELECT EXISTS (SELECT 1 FROM teams t JOIN departments d ON d.id = t.department_id
-                                WHERE d.name = @Department AND upper(t.name) = upper(@Name))
+                                WHERE d.name = @Department AND upper(t.name) = upper(@Name)
+                                  AND t.archived_at IS NULL AND d.archived_at IS NULL)
                 """, t, $"Team {t.Department} / {t.Name} already exists.");
             var added = await connection.ExecuteAsync(
-                "INSERT INTO teams (department_id, name) SELECT id, @Name FROM departments WHERE name = @Department", t, tx);
+                "INSERT INTO teams (department_id, name) SELECT id, @Name FROM departments WHERE name = @Department AND archived_at IS NULL", t, tx);
             if (added == 0) throw new ChangeRefusedException($"Department {t.Department} doesn't exist.");
         }
 
         foreach (var person in roster.NewEmployees ?? [])
         {
             var v = person.Values;
-            await RefuseIfAsync(connection, tx, "SELECT EXISTS (SELECT 1 FROM employees WHERE register_no = @RegisterNo)",
-                v, $"Register number {v.RegisterNo} is already used.");
+            await RefuseRegisterAsync(connection, tx, v.RegisterNo, 0);
             var id = await connection.ExecuteScalarAsync<int?>("""
                 INSERT INTO employees (team_id, surname, given_name, register_no, work_phone)
                 SELECT t.id, @Surname, @GivenName, @RegisterNo, NULLIF(btrim(@WorkPhone), '')
                   FROM teams t JOIN departments d ON d.id = t.department_id
-                 WHERE d.name = @Department AND t.name = @Team
+                 WHERE d.name = @Department AND t.name = @Team AND t.archived_at IS NULL AND d.archived_at IS NULL
                 RETURNING id
                 """, v, tx);
             newIds[person.Key] = id ?? throw new ChangeRefusedException($"Team {v.Department} / {v.Team} doesn't exist.");
@@ -88,23 +95,37 @@ internal static class RosterWriter
         foreach (var edit in edits)
         {
             var v = edit.After;
-            await RefuseIfAsync(connection, tx,
-                "SELECT EXISTS (SELECT 1 FROM employees WHERE register_no = @RegisterNo AND id <> @Id)",
-                new { v.RegisterNo, edit.Id }, $"Register number {v.RegisterNo} is already used.");
+            await RefuseRegisterAsync(connection, tx, v.RegisterNo, edit.Id);
             var updated = await connection.ExecuteAsync("""
                 UPDATE employees e
                    SET team_id = t.id, surname = @Surname, given_name = @GivenName, register_no = @RegisterNo,
                        work_phone = NULLIF(btrim(@WorkPhone), ''), updated_at = now()
                   FROM teams t JOIN departments d ON d.id = t.department_id
                  WHERE e.id = @Id AND d.name = @Department AND t.name = @Team
+                   AND t.archived_at IS NULL AND d.archived_at IS NULL
                 """, new { edit.Id, v.Department, v.Team, v.Surname, v.GivenName, v.RegisterNo, v.WorkPhone }, tx);
             if (updated == 0) throw new ChangeRefusedException($"Team {v.Department} / {v.Team} doesn't exist.");
         }
-        return (newIds, newIds.Count + edits.Count);
+        var removed = await RosterRemovals.ApplyAsync(connection, tx, roster);
+        return (newIds, newIds.Count + edits.Count + removed);
     }
 
-    // Locks the edited people and compares them with what the screen showed.
-    private static async Task CheckEditsAsync(NpgsqlConnection connection, NpgsqlTransaction tx, IReadOnlyList<EmployeeEdit> edits)
+    // A register number can't be reused, not even one of a removed person.
+    private static async Task RefuseRegisterAsync(NpgsqlConnection connection, NpgsqlTransaction tx, string register, int id)
+    {
+        var owner = await connection.QueryFirstOrDefaultAsync<Owner>("""
+            SELECT surname || ' ' || given_name AS name, archived_at IS NOT NULL AS removed
+              FROM employees WHERE register_no = @register AND id <> @id
+            """, new { register, id }, tx);
+        if (owner is { } o)
+            throw new ChangeRefusedException(o.Removed
+                ? $"Register number {register} belongs to removed person {o.Name}. Restore them instead."
+                : $"Register number {register} is already used.");
+    }
+
+    // Locks the edited or removed people and compares them with what the screen showed.
+    private static async Task CheckPeopleAsync(
+        NpgsqlConnection connection, NpgsqlTransaction tx, IReadOnlyList<(int Id, PersonValues Before)> edits)
     {
         if (edits.Count == 0) return;
         var rows = (await connection.QueryAsync<Row>("""
@@ -118,8 +139,8 @@ internal static class RosterWriter
                FOR UPDATE OF e
             """, new { ids = edits.Select(e => e.Id).ToArray() }, tx)).ToDictionary(r => r.Id);
 
-        if (edits.FirstOrDefault(e => !rows.ContainsKey(e.Id)) is { } gone)
-            throw new ChangeRefusedException($"Employee {gone.Id} was removed or doesn't exist. Refresh and try again.");
+        if (edits.Where(e => !rows.ContainsKey(e.Id)).Select(e => (int?)e.Id).FirstOrDefault() is { } gone)
+            throw new ChangeRefusedException($"Employee {gone} was removed or doesn't exist. Refresh and try again.");
         var stale = edits.Where(e => !Same(rows[e.Id].Values, e.Before)).Select(e => e.Id).ToList();
         if (stale.Count > 0) throw new ConflictException([], stale);
     }

@@ -17,7 +17,12 @@ public static partial class ChangeCheck
         var cells = changes.Cells ?? [];
         var codes = changes.Codes ?? [];
         var roster = changes.Roster ?? new RosterChanges();
-        if (cells.Count == 0 && codes.Count == 0 && roster.IsEmpty) return "There is nothing to save.";
+        var removedCodes = changes.RemovedCodes ?? [];
+        if (cells.Count == 0 && codes.Count == 0 && roster.IsEmpty && removedCodes.Count == 0)
+            return "There is nothing to save.";
+        if (removedCodes.Any(string.IsNullOrWhiteSpace)) return "A code to delete is blank.";
+        if (removedCodes.FirstOrDefault(c => codes.Any(n => n.Code == c)) is { } both)
+            return $"Code {both} is both added and deleted.";
         if (cells.Count > MaxCells) return $"A save can change at most {MaxCells:N0} cells.";
 
         var length = ScheduleRepository.DaysIn(changes.Year);

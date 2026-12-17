@@ -84,7 +84,9 @@ export function TeamDialogs({
         <RosterDialog
           roster={roster}
           target={target}
-          apply={(next) => updateRoster(next, editMessage(target))}
+          apply={(next, message) =>
+            updateRoster(next, message ?? editMessage(target))
+          }
           close={() => setTarget(null)}
         />
       )}

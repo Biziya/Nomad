@@ -12,6 +12,8 @@ import {
   renameDepartment,
   renameTeam,
   mergeRoster,
+  removeEmpty,
+  removeWorker,
 } from '../src/team/team.ts'
 
 const altan = {
@@ -160,4 +162,73 @@ test('editing a phone lists only the phone', () => {
   assert.deepEqual(rosterLines(rosterChanges(base, next, [])), [
     { label: 'A.Altan · phone', before: '99112233', after: 'Empty' },
   ])
+})
+
+test('removing a person and an empty team and department', () => {
+  const bold = { ...altan, id: '12', team: 'Drilling', register: 'DE2' }
+  const start = { ...base, workers: [altan, bold] }
+  const next = removeEmpty(
+    removeEmpty(
+      {
+        ...removeWorker(start, '12'),
+        departments: [...base.departments, 'OLD'],
+        teams: [...base.teams, { department: 'OLD', name: 'X' }],
+      },
+      'GEOLOGY',
+      'Drilling',
+    ),
+    'OLD',
+    'X',
+  )
+  const withOld = {
+    ...start,
+    departments: [...base.departments, 'OLD'],
+    teams: [...base.teams, { department: 'OLD', name: 'X' }],
+  }
+  const set = rosterChanges(withOld, removeEmpty(next, 'OLD'), [])
+  assert.deepEqual(set.removedEmployees, [
+    {
+      id: 12,
+      before: { ...altanValues, team: 'Drilling', registerNo: 'DE2' },
+    },
+  ])
+  assert.deepEqual(set.removedTeams, [
+    { department: 'GEOLOGY', name: 'Drilling' },
+    { department: 'OLD', name: 'X' },
+  ])
+  assert.deepEqual(set.removedDepartments, ['OLD'])
+  assert.equal(rosterCount(set), 4)
+  assert.deepEqual(rosterLines(set).at(0), {
+    label: 'Remove person A.Altan',
+    after: 'GEOLOGY / Drilling · DE2',
+  })
+})
+
+test('a removed person coming back is a restore, not a new person', () => {
+  const back = { ...altan, id: '40', team: 'Drilling', register: 'DE40' }
+  const set = rosterChanges(base, { ...base, workers: [altan, back] }, [])
+  assert.deepEqual(set.restoredEmployees, [
+    { id: 40, department: 'GEOLOGY', team: 'Drilling' },
+  ])
+  assert.deepEqual(set.newEmployees, [])
+  assert.deepEqual(
+    rosterLines(set, () => 'Z.Zaya'),
+    [{ label: 'Restore Z.Zaya', after: 'GEOLOGY / Drilling' }],
+  )
+})
+
+test('a renamed team that is then removed is removed under its new name', () => {
+  const renamed = renameTeam(
+    base,
+    { department: 'GEOLOGY', name: 'Drilling' },
+    'Rig',
+  )
+  const rename = renameOf(base, renamed, {
+    kind: 'team',
+    unit: { department: 'GEOLOGY', name: 'Drilling' },
+  })
+  const set = rosterChanges(base, removeEmpty(renamed, 'GEOLOGY', 'Rig'), [
+    rename,
+  ])
+  assert.deepEqual(set.removedTeams, [{ department: 'GEOLOGY', name: 'Rig' }])
 })

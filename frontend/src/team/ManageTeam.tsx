@@ -5,10 +5,11 @@ import { useState, type ReactNode } from 'react'
 import { findTeam, headers, parseTeam, type Roster } from './team'
 import { Placement, WorkerFields, type EditTarget } from './RosterEditor'
 import { TeamDirectory } from './TeamDirectory'
+import { RemovedPeople } from './RemovedPeople'
 import type { SheetData } from 'read-excel-file/browser'
 
 // Excel import moves to the backend in phase 5; until then the tab is hidden.
-const tabs = ['Departments & teams', 'Worker']
+const tabs = ['Departments & teams', 'Worker', 'Removed people']
 
 export function ManageTeam({
   roster,
@@ -77,7 +78,33 @@ export function ManageTeam({
         </div>
         {controls}
       </div>
+      {tab === 'Removed people' && (
+        <RemovedPeople
+          roster={roster}
+          restore={(p, unit) =>
+            apply(
+              {
+                departments: [],
+                teams: [],
+                workers: [
+                  {
+                    id: String(p.id),
+                    department: unit.department,
+                    team: unit.name,
+                    surname: p.surname,
+                    givenName: p.givenName,
+                    register: p.registerNo,
+                    phone: p.workPhone ?? '',
+                  },
+                ],
+              },
+              'Person restored.',
+            )
+          }
+        />
+      )}
       <div
+        hidden={tab === 'Removed people'}
         className={
           directory
             ? 'organization grid grid-cols-[minmax(210px,1fr)_minmax(0,1.7fr)] gap-[24px] max-[721px]:block'

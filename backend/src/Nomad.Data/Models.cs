@@ -7,6 +7,11 @@ public sealed record Team(int Id, int DepartmentId, string Name);
 public sealed record Employee(
     int Id, int TeamId, string Surname, string GivenName, string RegisterNo, string? WorkPhone);
 
+/// <summary>A removed person; TeamActive is false when their team was removed too.</summary>
+public sealed record RemovedEmployee(
+    int Id, string Surname, string GivenName, string RegisterNo, string? WorkPhone,
+    string Department, string Team, bool TeamActive, DateTime RemovedAt);
+
 public sealed record ShiftCode(string Code, string NameMn, string NameEn, string Color, int SortOrder);
 
 public sealed record Roster(

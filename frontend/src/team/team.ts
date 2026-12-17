@@ -149,11 +149,7 @@ export function findTeam(teams: Unit[], department: string, name: string) {
   )
 }
 
-export function updateWorker(
-  roster: Roster,
-  worker: Worker,
-  values: string[],
-) {
+export function updateWorker(roster: Roster, worker: Worker, values: string[]) {
   const [department, surname, givenName, id, phone, team] = values.map((s) =>
     s.trim(),
   )
@@ -249,6 +245,11 @@ export function parseTeam(
   )
     throw Error('No new departments, teams or workers found.')
   return result
+}
+
+/** Takes a person off the team; once saved they are archived, not deleted. */
+export function removeWorker(roster: Roster, id: string): Roster {
+  return { ...roster, workers: roster.workers.filter((w) => w.id !== id) }
 }
 
 export function removeEmpty(

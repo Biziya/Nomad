@@ -19,10 +19,10 @@ edit cells / add code / team edit ─► usePending (memory only, undo/redo) ─
    ─► POST /api/changes ─► saved: reload │ conflict: nothing written, edits stay on screen
 ```
 
-Schedule cells, new codes and team edits (add, edit or move people; add or rename
-departments and teams) save to the database together. Edits stay unsaved, with an amber
-bar on each changed cell and person, until Save. Closing the tab with unsaved changes asks
-first. Deleting teams comes in phase 4; Excel import moves to the backend in phase 5.
+Schedule cells, codes (added or deleted) and team edits (add, edit, move, remove or
+restore people; add, rename or delete departments and teams) save to the database together.
+Edits stay unsaved, with an amber bar on each changed cell and person, until Save. Closing
+the tab with unsaved changes asks first. Excel import moves to the backend in phase 5.
 
 ## Folder tree
 
@@ -71,6 +71,7 @@ frontend/
 | `pending.ts` | Pure Save logic: which cells really changed, the request body, the review lines ("A. Altan · 3 Mar: S → R") and the conflict message. |
 | `usePending.ts` | Unsaved cells and codes in memory; warns before the tab closes while anything is unsaved. |
 | `rosterChanges.ts` | Pure team-diff logic: compares the unsaved team with the database's and finds new departments, teams and people, edits, moves and renames, plus their review lines. |
+| `useCodeEdits.ts` | Adding and deleting codes as unsaved changes; a code in use on screen can't be deleted. |
 | `useTeamEdits.tsx` | The manager's team dialogs; each team edit becomes an unsaved change with undo. |
 | `SaveDialog.tsx` | The Save review window, plus `useSaveFlow`: Save, Discard (undoable) and Refresh (keeps unsaved edits). |
 | `MoveDataDialog.tsx` | Shown once while the database is empty: lists what this browser holds and moves it into the database on "Move data". The browser copy is left as it was. |
@@ -113,7 +114,7 @@ frontend/
 
 | File | What it does |
 | --- | --- |
-| `SettingsPage.tsx` | Shift code list with colours and both descriptions; adding codes (saved with the next Save; hidden for guests). |
+| `SettingsPage.tsx` | Shift code list with colours and both descriptions; add and delete buttons (saved with the next Save; hidden for guests). |
 
 ### src/shared/
 
@@ -132,9 +133,10 @@ frontend/
 | File | What it does |
 | --- | --- |
 | `team.ts` | Team logic: workers, departments, teams, renames, moves, Excel parsing, duplicate checks. |
-| `TeamDirectory.tsx` | Departments, teams and workers with rename and drag targets (delete buttons hidden until phase 4). |
-| `ManageTeam.tsx` | The Manage team window: add departments, teams and people (the Excel tab is hidden until phase 5). |
-| `RosterEditor.tsx` | The add/edit worker form and where they go. |
+| `TeamDirectory.tsx` | Departments, teams and workers with rename, delete (empty ones only) and drag targets. |
+| `ManageTeam.tsx` | The Manage team window: add departments, teams and people, and the Removed people tab (the Excel tab is hidden until phase 5). |
+| `RemovedPeople.tsx` | People removed in earlier saves, with a team picker and Restore. |
+| `RosterEditor.tsx` | The add/edit worker form and where they go, Remove person, and the delete-team review. |
 | `TeamDialogs.tsx` | Opens the right team dialog: transfers, Manage team, roster edits. |
 | `TransferPrompts.tsx` | "Move this worker to ...?" confirmation. |
 | `useWorkerDrag.ts` | Dragging a worker to another team. |
@@ -153,7 +155,7 @@ frontend/
 
 | File | What it tests |
 | --- | --- |
-| `rosterChanges.test.mjs` | Moves, renames (by position, and renamed twice), new department, team and person with cells, field-by-field review lines. |
+| `rosterChanges.test.mjs` | Moves, renames (by position, and renamed twice), new department, team and person with cells, removals, restores, field-by-field review lines. |
 | `pending.test.mjs` | Which cells count as changes, the save request, review lines, date labels, conflict message. |
 | `database.test.mjs` | API answers become the screen's data; browser data becomes a correct import. |
 | `schedule.test.mjs` | Schedule rules and bulk assignments. |

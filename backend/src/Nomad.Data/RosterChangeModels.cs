@@ -9,11 +9,17 @@ public sealed record RosterChanges(
     IReadOnlyList<ImportTeam>? Teams = null,
     IReadOnlyList<Rename>? Renames = null,
     IReadOnlyList<NewEmployee>? NewEmployees = null,
-    IReadOnlyList<EmployeeEdit>? EmployeeEdits = null)
+    IReadOnlyList<EmployeeEdit>? EmployeeEdits = null,
+    IReadOnlyList<EmployeeRemoval>? RemovedEmployees = null,
+    IReadOnlyList<EmployeeRestore>? RestoredEmployees = null,
+    IReadOnlyList<ImportTeam>? RemovedTeams = null,
+    IReadOnlyList<string>? RemovedDepartments = null)
 {
     public bool IsEmpty =>
         (Departments?.Count ?? 0) + (Teams?.Count ?? 0) + (Renames?.Count ?? 0)
-        + (NewEmployees?.Count ?? 0) + (EmployeeEdits?.Count ?? 0) == 0;
+        + (NewEmployees?.Count ?? 0) + (EmployeeEdits?.Count ?? 0)
+        + (RemovedEmployees?.Count ?? 0) + (RestoredEmployees?.Count ?? 0)
+        + (RemovedTeams?.Count ?? 0) + (RemovedDepartments?.Count ?? 0) == 0;
 }
 
 /// <summary>
@@ -31,3 +37,9 @@ public sealed record NewEmployee(string Key, PersonValues Values);
 
 /// <summary>Before is what the screen showed; if the database differs, someone edited first.</summary>
 public sealed record EmployeeEdit(int Id, PersonValues Before, PersonValues After);
+
+/// <summary>Archives a person; Before works as for an edit. Their schedule stays.</summary>
+public sealed record EmployeeRemoval(int Id, PersonValues Before);
+
+/// <summary>Brings an archived person back into an active team.</summary>
+public sealed record EmployeeRestore(int Id, string Department, string Team);

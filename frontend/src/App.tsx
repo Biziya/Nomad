@@ -24,6 +24,7 @@ import { usePreviewRole } from './app/usePreviewRole'
 import { usePending } from './app/usePending'
 import { useSaveFlow } from './app/SaveDialog'
 import { useTeamEdits } from './app/useTeamEdits'
+import { useCodeEdits } from './app/useCodeEdits'
 import { useSettingsPage } from './app/useSettingsPage'
 import {
   scrollToToday,
@@ -99,10 +100,8 @@ function Workspace({
   useEffect(() => {
     if (!settings && month === today.getMonth()) jumpToToday()
   }, [month, settings])
-  const entries = useMemo(
-    () => [...view.entries, ...unsaved.pending.codes],
-    [view, unsaved.pending.codes],
-  )
+  const codes = useCodeEdits({ view, unsaved, history: editHistory, notify })
+  const entries = codes.entries
   const lookup = useMemo(
     () => Object.fromEntries(entries.map((c) => [c.code, c])),
     [entries],
@@ -227,6 +226,7 @@ function Workspace({
             <SettingsPage
               entries={entries}
               add={guest ? undefined : setAddingCode}
+              remove={guest ? undefined : codes.remove}
             />
             <div className="line min-h-[44px] text-[12px] text-muted">
               {entries.length} codes
@@ -307,20 +307,7 @@ function Workspace({
         />
       )}
       {!guest && addingCode && (
-        <AddCodeDialog
-          lookup={lookup}
-          add={setAddingCode}
-          onSave={(item) => {
-            const saved = editHistory.commit(
-              'code addition',
-              unsaved.pending,
-              { ...unsaved.pending, codes: [...unsaved.pending.codes, item] },
-              unsaved.set,
-            )
-            if (saved) notify('success', 'Schedule code added.')
-            return saved
-          }}
-        />
+        <AddCodeDialog lookup={lookup} add={setAddingCode} onSave={codes.add} />
       )}
     </div>
   )
