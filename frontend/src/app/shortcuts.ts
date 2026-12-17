@@ -26,6 +26,24 @@ export function useUndoShortcuts(
   })
 }
 
+/**
+ * Ctrl/Cmd+S opens the Save review; it never saves on its own. It also keeps
+ * the browser's "Save page" dialog away while the shortcut is ours.
+ */
+export function useSaveShortcut(disabled: boolean, save: () => void) {
+  useEffect(() => {
+    function shortcut(e: KeyboardEvent) {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || disabled)
+        return
+      if (e.key.toLowerCase() !== 's') return
+      e.preventDefault()
+      save()
+    }
+    window.addEventListener('keydown', shortcut)
+    return () => window.removeEventListener('keydown', shortcut)
+  })
+}
+
 /** Strips leading spaces from text fields while keeping the caret in place. */
 export function trimLeadingSpace(event: FormEvent) {
   const field = event.target

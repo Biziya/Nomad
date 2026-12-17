@@ -13,6 +13,7 @@ import {
   conflictSummary,
   nothingPending,
   reviewLines,
+  saveQuestion,
   toChangeSet,
 } from './pending'
 import { rosterLines } from './rosterChanges'
@@ -149,13 +150,13 @@ export function SaveDialog({
       close={() => !busy && close()}
     >
       <p className="mt-3 text-[13px]">
-        Check the list, then save. Everything is saved together, or nothing is.
+        {saveQuestion(total)} Check the list first.
       </p>
       <Review
         changes={lines.slice(0, shown)}
         note={more > 0 ? 'And ' + more + ' more.' : undefined}
-        action={busy ? 'Saving…' : 'Save to database'}
-        cancel="Back"
+        action={busy ? 'Saving…' : 'Yes, save to database'}
+        cancel="Cancel"
         onAccept={confirm}
         onCancel={() => !busy && close()}
       />

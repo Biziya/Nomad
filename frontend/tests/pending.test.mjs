@@ -7,6 +7,8 @@ import {
   dayLabel,
   pendingCount,
   reviewLines,
+  saveLabel,
+  saveQuestion,
   toChangeSet,
 } from '../src/app/pending.ts'
 
@@ -119,4 +121,18 @@ test('code uses count saved days with unsaved edits on top', () => {
   assert.equal(codeUses('S', days, cells), 3) // 3 Mar, day 5 and the new person's cell
   assert.equal(codeUses('UB', days, cells), 0) // 1 Jan was changed to R
   assert.equal(codeUses('R', days, cells), 1)
+})
+
+test('the Save button says how many changes wait', () => {
+  assert.equal(saveLabel(0), 'All saved')
+  assert.equal(saveLabel(1), 'Save (1)')
+  assert.equal(saveLabel(12), 'Save (12)')
+})
+
+test('the review asks before saving', () => {
+  assert.match(
+    saveQuestion(1),
+    /^You are about to save 1 change to the database\./,
+  )
+  assert.match(saveQuestion(3), /save 3 changes to the database/)
 })

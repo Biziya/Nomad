@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, type ReactNode } from 'react'
 import {
   CalendarDays,
   Settings,
@@ -110,12 +110,15 @@ export function Header({
   refresh,
   showHelp,
   settings,
+  save,
 }: {
   refresh: () => void
   role: string
   setRole: (r: string) => void
   showHelp: (v: boolean) => void
   settings: boolean
+  /** Save and Discard; left out for guests. */
+  save?: ReactNode
 }) {
   return (
     <header className="line -mx-[26px] h-[76px] flex-none border-0 border-b border-solid border-line px-[26px] max-[981px]:-mx-[14px] max-[981px]:h-[60px] max-[981px]:px-[14px]">
@@ -123,6 +126,7 @@ export function Header({
         {settings ? 'Settings' : 'Employee schedule'}
       </h1>
       <div className="actions">
+        {save}
         <RefreshButton refresh={refresh} />
         <button
           aria-label="Help"

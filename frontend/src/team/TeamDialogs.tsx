@@ -13,6 +13,7 @@ export function TeamDialogs({
   drag,
   notify,
   controls,
+  saveButtons,
   current,
   revision,
   managing,
@@ -29,6 +30,8 @@ export function TeamDialogs({
   drag: ReturnType<typeof useWorkerDrag>
   notify: Notify
   controls: ReactNode
+  /** Save and Discard, shown under Manage team so imports can be saved there. */
+  saveButtons: ReactNode
   current: string
   revision: number
   managing: boolean
@@ -81,6 +84,10 @@ export function TeamDialogs({
               return false
             }}
           />
+          <div className="team-save">
+            <span>Changes here reach the database only when you save.</span>
+            {saveButtons}
+          </div>
         </Modal>
       )}
       {target && (
