@@ -30,6 +30,11 @@ Manage team, and on Ctrl+S) opens the review: "You are about to save N changes t
 database". Only **Yes, save to database** writes; **Cancel** keeps everything unsaved. With
 nothing to save the button reads **All saved** and is disabled.
 
+**Years.** The app opens on today's year. The year control (‹ 2026 ›) and the month arrows
+(past December or before January) open another year; a year with nothing saved opens empty,
+with the whole team listed. Unsaved changes belong to their year, so leaving a year with
+any asks first: **Save first**, **Discard and open 2027**, or **Stay in 2026**.
+
 ## Folder tree
 
 ```
@@ -70,21 +75,23 @@ frontend/
 
 ### src/app/
 
-| File                 | What it does                                                                                                                                                              |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `useDatabase.ts`     | Loads roster, codes and this year's schedule from the API. States: loading, error, ready. `reload()` fetches again.                                                       |
-| `fromDatabase.ts`    | Turns API answers into what the screen uses (`toView`), and turns this browser's saved data into one import (`toBrowserImport`).                                          |
-| `pending.ts`         | Pure Save logic: which cells really changed, the request body, the review lines ("A. Altan · 3 Mar: S → R"), the conflict message and the Save button and review wording. |
-| `usePending.ts`      | Unsaved cells and codes in memory; warns before the tab closes while anything is unsaved.                                                                                 |
-| `rosterChanges.ts`   | Pure team-diff logic: compares the unsaved team with the database's and finds new departments, teams and people, edits, moves and renames, plus their review lines.       |
-| `importExcel.ts`     | Pure logic that turns the backend's rows into team changes (known register = update, new = add) and its cells into unsaved cells (the file wins, empty clears).           |
-| `useCodeEdits.ts`    | Adding and deleting codes as unsaved changes; a code in use on screen can't be deleted.                                                                                   |
-| `useTeamEdits.tsx`   | The manager's team dialogs; each team edit becomes an unsaved change with undo.                                                                                           |
-| `SaveDialog.tsx`     | The Save review window, plus `useSaveFlow`: Save, Discard (undoable) and Refresh (keeps unsaved edits).                                                                   |
-| `MoveDataDialog.tsx` | Shown once while the database is empty: lists what this browser holds and moves it into the database on "Move data". The browser copy is left as it was.                  |
-| `usePreviewRole.ts`  | The Guest / Manager / Developer preview switch, kept for this browser session only.                                                                                       |
-| `useSettingsPage.ts` | Follows the `#settings` address; sends guests back to `#schedule`.                                                                                                        |
-| `shortcuts.ts`       | Keyboard shortcuts (Ctrl+Z undo, Ctrl+Y redo, Ctrl+S opens the Save review) and small input helpers.                                                                      |
+| File                  | What it does                                                                                                                                                              |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `useDatabase.ts`      | Loads roster, codes and one year's schedule. Switching years loads quietly (late answers dropped). `reload()` fetches again.                                              |
+| `fromDatabase.ts`     | Turns API answers into what the screen uses (`toView`), and turns this browser's saved data into one import (`toBrowserImport`).                                          |
+| `pending.ts`          | Pure Save logic: which cells really changed, the request body, the review lines ("A. Altan · 3 Mar: S → R"), the conflict message and the Save button and review wording. |
+| `usePending.ts`       | Unsaved cells and codes in memory; warns before the tab closes while anything is unsaved.                                                                                 |
+| `rosterChanges.ts`    | Pure team-diff logic: compares the unsaved team with the database's and finds new departments, teams and people, edits, moves and renames, plus their review lines.       |
+| `importExcel.ts`      | Pure logic that turns the backend's rows into team changes (known register = update, new = add) and its cells into unsaved cells (the file wins, empty clears).           |
+| `useCodeEdits.ts`     | Adding and deleting codes as unsaved changes; a code in use on screen can't be deleted.                                                                                   |
+| `useTeamEdits.tsx`    | The manager's team dialogs; each team edit becomes an unsaved change with undo.                                                                                           |
+| `SaveDialog.tsx`      | The Save review window, plus `useSaveFlow`: Save (optionally followed by a next step), Discard (undoable) and Refresh (keeps unsaved edits).                              |
+| `useYearSwitch.tsx`   | Opens a month in any year; leaving a year with unsaved changes asks: save first, discard or stay.                                                                         |
+| `useEditControls.tsx` | Undo/redo and Save/Discard buttons and their shortcuts (Ctrl+Z, Ctrl+Y, Ctrl+S).                                                                                          |
+| `MoveDataDialog.tsx`  | Shown once while the database is empty: lists what this browser holds and moves it into the database on "Move data". The browser copy is left as it was.                  |
+| `usePreviewRole.ts`   | The Guest / Manager / Developer preview switch, kept for this browser session only.                                                                                       |
+| `useSettingsPage.ts`  | Follows the `#settings` address; sends guests back to `#schedule`.                                                                                                        |
+| `shortcuts.ts`        | Keyboard shortcuts (Ctrl+Z undo, Ctrl+Y redo, Ctrl+S opens the Save review) and small input helpers.                                                                      |
 
 ### src/components/
 
@@ -106,11 +113,11 @@ frontend/
 | File                   | What it does                                                                                         |
 | ---------------------- | ---------------------------------------------------------------------------------------------------- |
 | `ScheduleTable.tsx`    | The year grid: sticky name columns, month headers, one cell per day; marks unsaved cells and people. |
-| `ScheduleToolbar.tsx`  | Search, department filter, previous/next month and refresh above the grid.                           |
+| `ScheduleToolbar.tsx`  | Search, department filter, month and year controls (crossing year ends) and Today above the grid.    |
 | `SelectionBar.tsx`     | The action bar: undo/redo, employee count and selected-cell actions.                                 |
 | `CodePicker.tsx`       | The list of codes to put in selected cells.                                                          |
 | `DepartmentFilter.tsx` | The department filter dropdown.                                                                      |
-| `calendar.ts`          | Months, today, the current year and days per month.                                                  |
+| `calendar.ts`          | Months, today, the year range, days per year (leap years) and month, and stepping across year ends.  |
 | `groups.ts`            | Groups workers by department and team for the grid; `sampleDays` gives the bundled days.             |
 | `range.ts`             | Selection maths: which cells a range covers, moving and copying ranges.                              |
 | `useRange.ts`          | Mouse and keyboard selection, drag to move, Ctrl-drag to copy.                                       |
@@ -176,6 +183,7 @@ frontend/
 | `team.test.mjs`          | Roster edits, moves and duplicate checks.                                                                                                     |
 | `importExcel.test.mjs`   | Roster update plus new people and teams; schedule overwrite, clear and no-op days.                                                            |
 | `toast.test.mjs`         | Notification queue rules.                                                                                                                     |
+| `calendar.test.mjs`      | Leap years, stepping across year ends, days of a month in any year.                                                                           |
 | `file-size.test.mjs`     | Fails if any source file is over 350 lines.                                                                                                   |
 
 ## Run and check

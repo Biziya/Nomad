@@ -1,9 +1,18 @@
 import { ChevronLeft, ChevronRight, Users, Search } from 'lucide-react'
 import { DepartmentFilter } from './DepartmentFilter'
-import { months, year, today } from './calendar'
+import {
+  months,
+  today,
+  thisYear,
+  firstYear,
+  lastYear,
+  stepMonth,
+} from './calendar'
 type Props = {
   month: number
-  change: (month: number) => void
+  year: number
+  /** Opens a month, maybe in another year (which asks about unsaved changes). */
+  go: (to: { year: number; month: number }) => void
   reset: () => void
   jumpToToday: () => void
   manager: boolean
@@ -16,7 +25,8 @@ type Props = {
 }
 export function ScheduleToolbar({
   month,
-  change,
+  year,
+  go,
   reset,
   jumpToToday,
   manager,
@@ -34,11 +44,8 @@ export function ScheduleToolbar({
           <button
             className="text-primary enabled:hover:bg-emerald-50"
             aria-label="Previous month"
-            disabled={!month}
-            onClick={() => {
-              reset()
-              change(month - 1)
-            }}
+            disabled={year === firstYear && !month}
+            onClick={() => go(stepMonth(year, month, -1))}
           >
             <ChevronLeft />
           </button>
@@ -47,10 +54,7 @@ export function ScheduleToolbar({
             <select
               aria-label="Month"
               value={month}
-              onChange={(e) => {
-                reset()
-                change(+e.target.value)
-              }}
+              onChange={(e) => go({ year, month: +e.target.value })}
             >
               {months.map((m, i) => (
                 <option value={i} key={m}>
@@ -62,33 +66,44 @@ export function ScheduleToolbar({
           <button
             className="text-primary enabled:hover:bg-emerald-50"
             aria-label="Next month"
-            disabled={month === 11}
-            onClick={() => {
-              reset()
-              change(month + 1)
-            }}
+            disabled={year === lastYear && month === 11}
+            onClick={() => go(stepMonth(year, month, 1))}
           >
             <ChevronRight />
           </button>
         </div>
-        {today.getFullYear() === year && (
+        <div className="control date bg-canvas" role="group" aria-label="Year">
           <button
-            className="control border-[#b5e4d6] bg-[#effbf7] font-semibold text-primary before:size-[7px] before:rounded-full before:bg-primary hover:bg-[#eaf6f2]"
-            onClick={() => {
-              if (month === today.getMonth()) jumpToToday()
-              else {
-                reset()
-                change(today.getMonth())
-              }
-            }}
+            className="text-primary enabled:hover:bg-emerald-50"
+            aria-label="Previous year"
+            disabled={year === firstYear}
+            onClick={() => go({ year: year - 1, month })}
           >
-            Today ·{' '}
-            {today.toLocaleDateString('en-GB', {
-              day: 'numeric',
-              month: 'short',
-            })}
+            <ChevronLeft />
           </button>
-        )}
+          <span className="px-1 font-semibold tabular-nums">{year}</span>
+          <button
+            className="text-primary enabled:hover:bg-emerald-50"
+            aria-label="Next year"
+            disabled={year === lastYear}
+            onClick={() => go({ year: year + 1, month })}
+          >
+            <ChevronRight />
+          </button>
+        </div>
+        <button
+          className="control border-[#b5e4d6] bg-[#effbf7] font-semibold text-primary before:size-[7px] before:rounded-full before:bg-primary hover:bg-[#eaf6f2]"
+          onClick={() => {
+            if (year === thisYear && month === today.getMonth()) jumpToToday()
+            else go({ year: thisYear, month: today.getMonth() })
+          }}
+        >
+          Today ·{' '}
+          {today.toLocaleDateString('en-GB', {
+            day: 'numeric',
+            month: 'short',
+          })}
+        </button>
       </div>
       <div className="filters">
         {manager && (

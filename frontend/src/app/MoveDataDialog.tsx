@@ -8,12 +8,14 @@ import type { Records } from '../shared/storage'
 import { sampleRoster } from '../data'
 import { loadRoster } from '../team/team'
 import { sampleDays } from '../schedule/groups'
-import { year } from '../schedule/calendar'
 import {
   importSummary,
   toBrowserImport,
   type DatabaseView,
 } from './fromDatabase'
+
+/** The browser copy only ever held 2026 ("nomad.schedule.2026"). */
+const browserYear = 2026
 
 /** What this browser would move, or null once the database has people. */
 export function useMoveData(view: DatabaseView, records: Records) {
@@ -26,7 +28,7 @@ export function useMoveData(view: DatabaseView, records: Records) {
             records['nomad.codes'],
             records['nomad.schedule.2026'],
             sampleDays,
-            year,
+            browserYear,
             365,
           ),
     [view, records],

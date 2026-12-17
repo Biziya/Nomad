@@ -6,15 +6,13 @@ import { useMemo, useState, useRef, useEffect } from 'react'
 import { Sidebar, Header } from './components/Layout'
 import { SettingsPage, AddCodeDialog } from './settings/SettingsPage'
 import { HelpDialog } from './components/HelpDialog'
-import { HistoryControls } from './components/HistoryControls'
-import { SaveButtons } from './components/SaveButtons'
 import { StatusScreen } from './components/StatusScreen'
 import { ScheduleToolbar } from './schedule/ScheduleToolbar'
 import { ScheduleTable } from './schedule/ScheduleTable'
 import { SelectionBar } from './schedule/SelectionBar'
 import { CodePicker } from './schedule/CodePicker'
 import { groupWorkers } from './schedule/groups'
-import { months, year, today, monthDays } from './schedule/calendar'
+import { months, today, thisYear, monthDays, daysIn } from './schedule/calendar'
 import { useHistory } from './shared/useHistory'
 import { useRange } from './schedule/useRange'
 import { validateSchedule } from './schedule/rules'
@@ -27,16 +25,14 @@ import { useSaveFlow } from './app/SaveDialog'
 import { useTeamEdits } from './app/useTeamEdits'
 import { useCodeEdits } from './app/useCodeEdits'
 import { useSettingsPage } from './app/useSettingsPage'
-import {
-  scrollToToday,
-  trimLeadingSpace,
-  useSaveShortcut,
-  useUndoShortcuts,
-} from './app/shortcuts'
+import { useYearSwitch } from './app/useYearSwitch'
+import { useEditControls } from './app/useEditControls'
+import { scrollToToday, trimLeadingSpace } from './app/shortcuts'
 
 export default function App() {
   const [store] = useState(loadBrowserStore)
-  const { state, reload } = useDatabase(year)
+  const [wanted, setYear] = useState(thisYear)
+  const { state, reload } = useDatabase(wanted)
   if (!store)
     return (
       <p role="alert">
@@ -51,16 +47,32 @@ export default function App() {
         retry={() => reload()}
       />
     )
-  return <Workspace store={store} view={state.view} reload={reload} />
+  return (
+    <Workspace
+      store={store}
+      view={state.view}
+      year={state.year}
+      switching={wanted !== state.year}
+      setYear={setYear}
+      reload={reload}
+    />
+  )
 }
 function Workspace({
   store,
   view,
+  year,
+  switching,
+  setYear,
   reload,
 }: {
   store: BrowserStore
   view: DatabaseView
   reload: (quiet?: boolean) => Promise<boolean>
+  /** The year on screen; switching is true while another one loads. */
+  year: number
+  switching: boolean
+  setYear: (year: number) => void
 }) {
   const { notify, items, dismiss } = useToast()
   const [role, setRole] = usePreviewRole(notify)
@@ -81,6 +93,7 @@ function Workspace({
     unsaved,
     history: editHistory,
     notify,
+    year,
     changed: () => {
       grid.reset()
       setSearchQuery('')
@@ -96,12 +109,11 @@ function Workspace({
   const selected = departmentFilter ?? departmentNames
   const frame = useRef<HTMLDivElement>(null)
   const jumpToToday = () => scrollToToday(frame.current)
-  const [month, setMonth] = useState(
-    today.getFullYear() === year ? today.getMonth() : 11,
-  )
+  const [month, setMonth] = useState(today.getMonth())
   useEffect(() => {
-    if (!settings && month === today.getMonth()) jumpToToday()
-  }, [month, settings])
+    if (!settings && year === thisYear && month === today.getMonth())
+      jumpToToday()
+  }, [year, month, settings])
   const codes = useCodeEdits({ view, unsaved, history: editHistory, notify })
   const entries = codes.entries
   const lookup = useMemo(
@@ -109,8 +121,15 @@ function Workspace({
     [entries],
   )
   const groups = useMemo(
-    () => groupWorkers(roster, selected, query, (id) => view.days.get(id)),
-    [roster, selected, query, view],
+    () =>
+      groupWorkers(
+        roster,
+        selected,
+        query,
+        (id) => view.days.get(id),
+        daysIn(year),
+      ),
+    [roster, selected, query, view, year],
   )
   const touched = useMemo(
     () =>
@@ -120,7 +139,7 @@ function Workspace({
       ]),
     [unsaved.team],
   )
-  const days = useMemo(() => monthDays(month), [month])
+  const days = useMemo(() => monthDays(year, month), [year, month])
   const rows = groups.flatMap((g) => g.employees)
   const grid = useRange(
     rows,
@@ -128,7 +147,7 @@ function Workspace({
     days.length,
     scheduleChanges,
     (next, affected, message) => {
-      if (guest) return false
+      if (guest || switching) return false
       try {
         const checked = validateSchedule(affected, scheduleChanges, next, year)
         const saved = editHistory.commit(
@@ -155,62 +174,38 @@ function Workspace({
       setSelectedDepartments(null)
     },
     reload,
+    year,
+  })
+  const years = useYearSwitch({
+    year,
+    setYear,
+    month,
+    setMonth,
+    unsaved,
+    history: editHistory,
+    reset: grid.reset,
+    save: (then) => saveFlow.open(then),
   })
 
-  function applyHistory(forward: boolean) {
-    if (
-      guest ||
-      team.busy ||
+  const { saveButtons, controls } = useEditControls({
+    guest,
+    busy:
       grid.editing ||
       addingCode ||
-      saveFlow.saving ||
-      help
-    )
-      return
-    const step = editHistory.travel(forward)
-    if (!step) return
-    const what = step.label.charAt(0).toUpperCase() + step.label.slice(1)
-    notify(
-      'success',
-      what + (forward ? ' restored.' : ' undone.'),
-      forward ? 'Redone' : 'Undone',
-    )
-    if (step.managerOnly) {
-      team.refreshDirectory()
+      help ||
+      !!years.dialog ||
+      (!!moveData && !moveLater),
+    history: editHistory,
+    notify,
+    unsaved,
+    saveFlow,
+    team,
+    resetView: () => {
       setSearchQuery('')
       setSelectedDepartments(null)
       grid.reset()
-    } else if (team.managing) team.setManaging(false)
-  }
-  useUndoShortcuts(guest, applyHistory)
-  function openSave() {
-    if (unsaved.count) saveFlow.open()
-    else notify('success', 'Nothing is waiting to be saved.', 'All saved')
-  }
-  useSaveShortcut(
-    guest ||
-      team.busy ||
-      grid.editing ||
-      addingCode ||
-      saveFlow.saving ||
-      help ||
-      (!!moveData && !moveLater),
-    openSave,
-  )
-  const saveButtons = (
-    <SaveButtons
-      count={unsaved.count}
-      save={saveFlow.open}
-      discard={saveFlow.discard}
-    />
-  )
-  const controls = (
-    <HistoryControls
-      undo={editHistory.undo}
-      redo={editHistory.redo}
-      travel={applyHistory}
-    />
-  )
+    },
+  })
   const active = grid.range?.start
   const title =
     active && grid.count === 1
@@ -261,7 +256,8 @@ function Workspace({
           <>
             <ScheduleToolbar
               month={month}
-              change={setMonth}
+              year={year}
+              go={years.go}
               reset={grid.reset}
               jumpToToday={jumpToToday}
               manager={manager}
@@ -308,6 +304,7 @@ function Workspace({
           moved={() => reload(true)}
         />
       )}
+      {years.dialog}
       {saveFlow.dialog}
       {team.dialogs(
         controls,
