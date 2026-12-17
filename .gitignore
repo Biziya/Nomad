@@ -1,9 +1,15 @@
-backend/bin/
-backend/obj/
+# Build output
+bin/
+obj/
+.vs/
+
+# Frontend
 frontend/node_modules/
 frontend/dist/
 frontend/src/shifts.json
 frontend/.env
 frontend/.env.*.local
 frontend/.env.local
-.vs/
+
+# Local database passwords; never commit.
+appsettings.Local.json

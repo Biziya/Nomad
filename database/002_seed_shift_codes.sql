@@ -1,0 +1,32 @@
+-- Shift codes, copied from the frontend's list in src/data.ts.
+-- Re-running is safe: existing codes are left as they are.
+INSERT INTO shift_codes (code, name_mn, name_en, color, sort_order) VALUES
+  ('UB', 'Улаанбаатарт ажилласан өдрүүд', 'Ulaanbaatar office', '#ffe0a1', 10),
+  ('UB+T', 'Улаанбаатарт ажиллаад орой нь галт тэргээр зорчсон өдрүүд', 'Train after work in Ulaanbaatar', '#ffbe73', 20),
+  ('S', 'Сайт дээр ажилласан өдрүүд', 'Site work', '#bcf0cf', 30),
+  ('S+T', 'Сайт дээр ажиллаад орой нь галт тэргээр зорчсон өдрүүд', 'Train after site work', '#79dea5', 40),
+  ('R', 'Нөхөн амарсан өдрүүд', 'Recuperation', '#c9dcfa', 50),
+  ('R+T', 'Нөхөн амраад орой нь галт тэргээр зорчсон өдрүүд', 'Train after recuperation', '#bcb7f5', 60),
+  ('W+T', 'Ажлын бус өдрийн орой галт тэргээр зорчсон тохиолдол', 'Train on a day off', '#dde2ea', 70),
+  ('WW+T', 'Ажлын бус өдөр ажиллаад орой нь галт тэргээр зорчсон тохиолдол', 'Train after working on a day off in Ulaanbaatar', '#cbd3dd', 80),
+  ('SSH', 'Сайншандад ажилласан өдрүүд', 'Sainshand office', '#f8cdd2', 90),
+  ('SSH+T', 'Сайншандад ажиллаад орой нь галт тэргээр зорчсон өдрүүд', 'Train after work in Sainshand', '#ffa9af', 100),
+  ('CT', 'Автомашинаар УБ-ДГ/ДГ-УБ чиглэлд зорчсон өдрүүд', 'By car between Ulaanbaatar and Dornogobi', '#d1d5ec', 110),
+  ('UPL', 'Цалингүй чөлөөтэй байсан өдрүүд', 'Unpaid leave', '#dfc2ed', 120),
+  ('UPL+T', 'Цалингүй чөлөөтэй байсан өдрийн орой галт тэргээр зорчсон тохиолдол', 'Train after unpaid leave', '#cca6dc', 130),
+  ('AL', 'Ээлжийн амралттай байсан өдрүүд', 'Annual leave', '#fff2a5', 140),
+  ('AL+T', 'Ээлжийн амралттай байсан өдрийн орой галт тэргээр зорчсон тохиолдол', 'Train after annual leave', '#ffe27c', 150),
+  ('PL', 'Цалинтай чөлөөтэй байсан өдрүүд', 'Paid leave', '#ebd8f5', 160),
+  ('PL+T', 'Цалинтай чөлөөтэй байсан өдрийн орой нь галт тэргээр зорчсон тохиолдол', 'Train after paid leave', '#ddbcee', 170),
+  ('SL', 'Өвчтэй байсан өдрүүд', 'Sick leave', '#dae594', 180),
+  ('M', 'Гадаадад томилолтоор ажилласан өдрүүд', 'Work trip abroad', '#cce9a8', 190),
+  ('D', 'Гэрээс буюу зайнаас ажилласан өдрүүд', 'Remote work', '#adf1ef', 200),
+  ('D+T', 'Гэрээс буюу зайнаас ажилласан өдрийн орой галт тэргээр зорчсон өдрүүд', 'Train after remote work', '#80e5e6', 210),
+  ('OTH', 'Бусад', 'Other', '#dae1f4', 220),
+  ('OA+T', 'Дорноговь аймгаас бусад аймаг руу томилолтоор ажиллахаар зорчсон өдөр', 'Travel to another province', '#e4f3da', 230),
+  ('OA', 'Дорноговь аймгаас бусад аймагт томилолтоор ажилласан өдрүүд', 'Work in another province', '#d8ecc7', 240),
+  ('TL', 'Автомашинаар сайтаас аймаг сум руу зорчсон', 'Drive from site to soum', '#90d4fb', 250),
+  ('TS', 'Автомашинаар аймаг сумаас сайт руу зорчсон', 'Drive from soum to site', '#a4ccff', 260),
+  ('NS', 'Шөнийн ээлж', 'Night shift', '#81d8bf', 270),
+  ('V', 'ОУ-ын нислэг', 'International flight', '#ffddd0', 280)
+ON CONFLICT (code) DO NOTHING;
