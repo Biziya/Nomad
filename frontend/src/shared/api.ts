@@ -1,4 +1,22 @@
 /** Typed calls to the Nomad API. Every call has a time limit. */
+function upload(file: File) {
+  const form = new FormData()
+  form.append('file', file)
+  return form
+}
+
+/** A roster row the backend read from a workbook. */
+export type RosterRow = {
+  row: number
+  department: string
+  team: string
+  surname: string
+  givenName: string
+  registerNo: string
+  workPhone: string
+}
+/** A schedule day the backend read; code "" clears the day. */
+export type ScheduleCell = { registerNo: string; day: number; code: string }
 
 export type ApiRoster = {
   departments: { id: number; name: string; sortOrder: number }[]
@@ -118,6 +136,8 @@ export class ApiError extends Error {
     readonly status: number,
     readonly conflicts: Conflict[] = [],
     readonly people: number[] = [],
+    /** Plain-word problems found in an uploaded file. */
+    readonly problems: string[] = [],
   ) {
     super(message)
   }
@@ -146,6 +166,7 @@ async function request<T>(
       response.status,
       problem?.conflicts ?? [],
       problem?.people ?? [],
+      problem?.problems ?? [],
     )
   }
   return (await response.json()) as T
@@ -167,6 +188,22 @@ export const api = {
       },
       60,
     ),
+  /** Reads a roster workbook on the server; nothing is saved. */
+  readRoster: (file: File) =>
+    request<{ rows: RosterRow[] }>(
+      '/api/import/excel/roster',
+      { method: 'POST', body: upload(file) },
+      60,
+    ),
+  /** Reads a schedule workbook (one sheet per month); nothing is saved. */
+  readSchedule: (file: File, year: number) =>
+    request<{ cells: ScheduleCell[]; skipped: string[] }>(
+      '/api/import/excel/schedule?year=' + year,
+      { method: 'POST', body: upload(file) },
+      60,
+    ),
+  templateUrl: (kind: 'roster' | 'schedule', year: number) =>
+    '/api/import/excel/template?kind=' + kind + '&year=' + year,
   saveChanges: (body: ChangeSet) =>
     request<SaveResult>(
       '/api/changes',

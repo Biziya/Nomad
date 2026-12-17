@@ -23,6 +23,7 @@ export function TeamDialogs({
   setTarget,
   updateRoster,
   showDepartment,
+  excel,
 }: {
   roster: Roster
   drag: ReturnType<typeof useWorkerDrag>
@@ -38,6 +39,7 @@ export function TeamDialogs({
   setTarget: (target: EditTarget | null) => void
   updateRoster: (next: Roster, message: string, label?: string) => boolean
   showDepartment: (department: string) => void
+  excel: Parameters<typeof ManageTeam>[0]['excel']
 }) {
   return (
     <>
@@ -68,6 +70,7 @@ export function TeamDialogs({
             roster={roster}
             edit={setTarget}
             current={current}
+            excel={excel}
             apply={(batch, message) => {
               if (updateRoster(mergeRoster(roster, batch), message)) {
                 if (batch.workers.length === 1)
