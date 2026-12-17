@@ -13,3 +13,6 @@ frontend/.env.local
 
 # Local database passwords; never commit.
 appsettings.Local.json
+
+# Database backups hold employee data; never commit.
+database/backups/

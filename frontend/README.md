@@ -1,55 +1,178 @@
-# Local frontend checks
+# Nomad frontend
 
-Use Node 24 or newer with native TypeScript support. From `frontend/`, run
-`npm ci` on a fresh checkout. Run `npm run check` before opening a PR.
-It runs the Node tests, checks TypeScript, then builds the Vite app.
-Use `npm test` to run the tests alone. To verify the backend
-separately, run `dotnet build ../backend/Nomad.slnx` with the .NET 10 SDK.
+React 19 + Vite + TypeScript + Tailwind app for the Nomad shift scheduler. It shows the
+year's schedule as a grid, lets managers edit shifts and the team, and talks only to the
+backend API (`/api/*`), never to the database.
 
-Run `npm run preview` after a build. For a fresh browser profile, use a
-separate test profile or a new local port. Never clear a manager's storage.
-The optional local `src/shifts.json` is bundled when present. Use a clean
-checkout for shared demos and keep private builds, environment files and
-employee data out of Git. The Excel fixture in `tests/fixtures` is synthetic.
+## How data flows
 
-## Backend status
+```
+start ─► useDatabase ─► api.ts ─► GET /api/roster, /api/codes, /api/schedule?year=
+              │
+              ▼
+        fromDatabase.toView ─► App ─► ScheduleTable (grid), TeamDirectory, SettingsPage
+              │
+   API down?  └─► StatusScreen: "Can't reach the database" + Retry
+   database empty but this browser has data? ─► MoveDataDialog ─► POST /api/import/browser
+```
 
-From the repository root, run `dotnet run --project backend/src/Nomad.Api --launch-profile http`.
-Vite forwards `/api/*` (health check and the `/api/me` user card) to the local API on port 5240. For a deployed build,
-route that path to the API on the same origin. The sidebar checks every 15
-seconds and shows Online for HTTP 204. A failed check or four-second timeout
-shows Offline. Schedule edits still use browser storage in either state.
+Phase 2: the screen reads from the database and is read-only. Saving changes to the
+database comes in phase 3; until then the edit tools are hidden or locked.
 
-## Review checklist
+## Folder tree
 
-- Keep the storage keys and legacy shapes in [the review](../docs/frontend-review.md).
-  Check reload, failed writes and stale tabs. A register edit or transfer must
-  preserve the worker ID and shifts.
-- Verify weekend UB, cross-month travel pairs, selection, overlapping moves,
-  Ctrl-drag copies, undo and redo. Check sticky columns on wide and narrow screens.
-- Preview all three roles. Guests see only Schedule. Check Manager confirmations,
-  empty-only deletion and importing the fixture twice to test duplicate rejection.
-- Keep surname first, both code descriptions and the current colors.
-  For rendering changes, compare 67 and 500 synthetic workers under the same conditions.
-- Keep changes focused. Use the local Prettier settings if your editor supports them.
+```
+frontend/
+├── README.md
+├── index.html                 the page Vite serves; mounts src/main.tsx
+├── package.json               scripts and packages (npm run dev / check / test / build)
+├── package-lock.json          exact package versions
+├── vite.config.ts             Vite + React + Tailwind; sends /api/* to http://localhost:5240
+├── tsconfig.json              TypeScript settings
+├── .prettierrc.json           code formatting
+├── .env.example               optional environment values
+├── src/
+│   ├── main.tsx
+│   ├── App.tsx
+│   ├── data.ts
+│   ├── index.css
+│   ├── app/          start-up, database loading, page switching
+│   ├── components/   reusable pieces: layout, dialogs, toasts, user card
+│   ├── schedule/     the grid: calendar, selection, rules, rendering
+│   ├── settings/     shift code management
+│   ├── shared/       API calls, browser storage, undo history, notifications
+│   ├── styles/       CSS split by area
+│   └── team/         roster, transfers, Excel import
+└── tests/            Node test runner (*.test.mjs) + fixtures/example.xlsx
+```
 
-## Frontend map
+## What each file does
 
-- `schedule/` owns calendar, selection, validation and table rendering.
-- `team/` owns roster edits, worker transfers and workbook imports.
-- `settings/` owns code management. Reusable UI lives in `components/`.
-- `shared/` holds browser storage, history and notifications.
-- Use Tailwind utilities for layout. Keep shared tokens, reusable control styles
-  and sticky table rules in `src/index.css`. Native form defaults are intentional.
+### src/
 
-## Refresh and feedback checks
+| File | What it does |
+| --- | --- |
+| `main.tsx` | Starts React and renders `App`. |
+| `App.tsx` | The whole screen: waits for the database, then wires the schedule, team and settings pages, role preview, undo/redo, toasts and dialogs together. |
+| `data.ts` | The 28 standard shift codes, the department list and the bundled sample team. The database's `002_seed_shift_codes.sql` is copied from here. |
+| `index.css` | Tailwind setup, colours and shared control styles; imports `styles/*.css`. |
 
-Open two tabs at the same disposable demo origin. Make an edit in tab A
-and refresh using the arrows next to Help. Undo must remain available.
-Load tab B, edit a different cell there, then try another edit in A.
-The stale save must fail with a persistent message. Close the picker.
-Cancel the refresh prompt and verify that the old values remain. Confirm
-refresh and check that B’s value appears, history clears and scroll stays put.
-Try the same flow with a search and department filter. Verify that a bad
-weekend assignment shows a warning in the picker and a successful single
-edit stays silent. Never run these checks against a manager’s saved schedule.
+### src/app/
+
+| File | What it does |
+| --- | --- |
+| `useDatabase.ts` | Loads roster, codes and this year's schedule from the API. States: loading, error, ready. `reload()` fetches again. |
+| `fromDatabase.ts` | Turns API answers into what the screen uses (`toView`), and turns this browser's saved data into one import (`toBrowserImport`). |
+| `MoveDataDialog.tsx` | Shown once while the database is empty: lists what this browser holds and moves it into the database on "Move data". The browser copy is left as it was. |
+| `usePreviewRole.ts` | The Guest / Manager / Developer preview switch, kept for this browser session only. |
+| `useSettingsPage.ts` | Follows the `#settings` address; sends guests back to `#schedule`. |
+| `shortcuts.ts` | Keyboard shortcuts (Ctrl+Z undo, Ctrl+Y redo) and small input helpers. |
+
+### src/components/
+
+| File | What it does |
+| --- | --- |
+| `Layout.tsx` | Sidebar (pages, Online/Offline, user card) and the page header. |
+| `UserCard.tsx` | The account card: name, account, domain, access level, last verified (from `/api/me`), with the Developer role switch. |
+| `StatusScreen.tsx` | Full-page "Loading" or "Can't reach the database" with a Retry button. |
+| `Modal.tsx` | The dialog frame every dialog uses: focus, Escape to close. |
+| `Review.tsx` | Lists changes for the user to check before confirming them. |
+| `Toast.tsx` | Notifications: green done, yellow check this, red failed (stays until closed). |
+| `HelpDialog.tsx` | The Help & shortcuts window: how to find or change a shift, keyboard and mouse shortcuts. |
+| `HistoryControls.tsx` | Undo and redo buttons. |
+| `Badge.tsx` | A coloured shift code chip. |
+
+### src/schedule/
+
+| File | What it does |
+| --- | --- |
+| `ScheduleTable.tsx` | The year grid: sticky name columns, month headers, one cell per day. |
+| `ScheduleToolbar.tsx` | Search, department filter, previous/next month and refresh above the grid. |
+| `SelectionBar.tsx` | The action bar for selected cells; shows "Read-only" in phase 2. |
+| `CodePicker.tsx` | The list of codes to put in selected cells. |
+| `DepartmentFilter.tsx` | The department filter dropdown. |
+| `calendar.ts` | Months, today, the current year and days per month. |
+| `groups.ts` | Groups workers by department and team for the grid; `sampleDays` gives the bundled days. |
+| `range.ts` | Selection maths: which cells a range covers, moving and copying ranges. |
+| `useRange.ts` | Mouse and keyboard selection, drag to move, Ctrl-drag to copy. |
+| `rules.ts` | Schedule rules, e.g. no UB on a weekend, travel days must pair up. |
+| `window.ts` | Which rows and days are on screen, so only those are drawn. |
+| `useRowWindow.ts` | Keeps that visible window up to date while scrolling. |
+
+### src/settings/
+
+| File | What it does |
+| --- | --- |
+| `SettingsPage.tsx` | Shift code list with colours and both descriptions; adding codes (hidden while read-only). |
+
+### src/shared/
+
+| File | What it does |
+| --- | --- |
+| `api.ts` | Every call to the backend, each with a time limit; a failed call becomes `ApiError` with the API's message. |
+| `storage.ts` | Reads and writes browser storage safely (old formats, damaged data, full storage). |
+| `useStored.ts` | A React value kept in browser storage. |
+| `history.ts` | The undo/redo stacks (last 100 steps). |
+| `useHistory.ts` | Undo/redo as a React hook. |
+| `toasts.ts` | The notification queue rules (no duplicates, errors stay). |
+| `useToast.ts` | Shows a notification from any component. |
+
+### src/team/
+
+| File | What it does |
+| --- | --- |
+| `team.ts` | Team logic: workers, departments, teams, renames, moves, Excel parsing, duplicate checks. |
+| `TeamDirectory.tsx` | Departments, teams and workers with rename, delete and drag targets. |
+| `ManageTeam.tsx` | The Manage team window: add people and import Excel. |
+| `RosterEditor.tsx` | The add/edit worker form and where they go. |
+| `TeamDialogs.tsx` | Opens the right team dialog: transfers, Manage team, roster edits. |
+| `TransferPrompts.tsx` | "Move this worker to ...?" confirmation. |
+| `useWorkerDrag.ts` | Dragging a worker to another team. |
+
+### src/styles/
+
+| File | What it styles |
+| --- | --- |
+| `layout.css` | Layout, navigation, account card, toolbar controls. |
+| `table.css` | The schedule grid and sticky columns. |
+| `actions.css` | The action bar above the grid. |
+| `dialogs.css` | Settings, dialogs, forms, filters, the move-data summary. |
+| `team.css` | Team directory, transfers, confirmations. |
+
+### tests/
+
+| File | What it tests |
+| --- | --- |
+| `database.test.mjs` | API answers become the screen's data; browser data becomes a correct import. |
+| `schedule.test.mjs` | Schedule rules and bulk assignments. |
+| `boundaries.test.mjs` | Travel pairs across months and the year end. |
+| `range.test.mjs` | Selection, move and copy maths. |
+| `window.test.mjs` | Visible rows/days and keyboard reach. |
+| `history.test.mjs` | Undo/redo order, limits, failed saves. |
+| `storage.test.mjs` | Browser storage: old formats, damaged data, full storage. |
+| `team.test.mjs` | Roster edits, moves and duplicate checks. |
+| `import.test.mjs` | Excel import with `fixtures/example.xlsx` (made-up data). |
+| `toast.test.mjs` | Notification queue rules. |
+| `file-size.test.mjs` | Fails if any source file is over 350 lines. |
+
+## Run and check
+
+Use Node 24 or newer. From `frontend/`:
+
+```powershell
+npm ci
+npm run dev
+npm run check
+```
+
+`npm run dev` needs the backend running on port 5240 (see [../backend/README.md](../backend/README.md)).
+`npm run check` runs the tests, TypeScript, then a production build. Run it before every PR.
+
+## Rules for changes
+
+- Never clear a manager's browser storage. Use a separate browser profile or a new local port for checks.
+- Keep private builds, `.env` files and employee data out of Git. The Excel fixture is made up.
+- Keep the storage keys and old data shapes listed in [the review](../docs/frontend-review.md).
+- Keep surname first, both code descriptions and the current colours.
+- Check all three roles: guests see only Schedule; managers get confirmations.
+- Tailwind for layout; shared tokens and sticky table rules in `index.css`. Keep files under 350 lines.

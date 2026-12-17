@@ -5,10 +5,14 @@ const originalDays = new Map(
 )
 const blankDays = Array<string>(365).fill('')
 
+/** The days this browser shows for a worker before its saved edits. */
+export const sampleDays = (id: string) => originalDays.get(id) ?? blankDays
+
 export function groupWorkers(
   roster: Roster,
   selected: string[],
   query: string,
+  daysOf: (id: string) => string[] | undefined,
 ) {
   const term = query.trim().toLowerCase()
   let row = 0
@@ -24,7 +28,7 @@ export function groupWorkers(
               worker,
               unit,
               name: displayName(worker),
-              days: originalDays.get(worker.id) ?? blankDays,
+              days: daysOf(worker.id) ?? blankDays,
             }))
             .filter((e) =>
               [e.name, e.register, e.phone, e.team]

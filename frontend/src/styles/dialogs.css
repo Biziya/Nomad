@@ -223,4 +223,16 @@
       right: 12px;
     }
   }
+
+  /* Move browser data to the database */
+  .move-summary {
+    @apply my-4 grid gap-0 text-[13px];
+  }
+  .move-summary div {
+    @apply flex justify-between py-2;
+    border-bottom: 1px solid var(--color-line);
+  }
+  .move-summary dd {
+    @apply font-semibold;
+  }
 }
