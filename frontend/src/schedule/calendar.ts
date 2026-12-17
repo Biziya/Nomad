@@ -41,3 +41,15 @@ export function monthDays(year: number, month: number) {
     },
   )
 }
+
+/** "2027-01-04" for a day index of the year, as a date input wants it. */
+export function dateOf(year: number, index: number) {
+  return new Date(Date.UTC(year, 0, 1 + index)).toISOString().slice(0, 10)
+}
+
+/** The day index for a date input's value, or null outside the year. */
+export function indexOf(year: number, value: string) {
+  const [y, m, d] = value.split('-').map(Number)
+  if (y !== year || !m || !d) return null
+  return (Date.UTC(y, m - 1, d) - Date.UTC(year, 0, 1)) / 86400000
+}
