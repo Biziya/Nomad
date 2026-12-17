@@ -154,3 +154,20 @@ export function rosterCells({
   }
   return { next, changed }
 }
+
+/**
+ * Someone went to site on `day`: how far that is from the planned first
+ * site day nearest to it. by < 0 is early, by > 0 late, 0 on plan; planned
+ * is that day's index in `year` (it may fall in the year before or after).
+ */
+export function tripShift(
+  cycle: number,
+  cycleStart: string,
+  year: number,
+  day: number,
+) {
+  const into = ((daysSince(cycleStart, year, day) % cycle) + cycle) % cycle
+  return into <= cycle / 2
+    ? { by: into, planned: day - into }
+    : { by: into - cycle, planned: day - into + cycle }
+}

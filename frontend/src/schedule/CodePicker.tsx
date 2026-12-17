@@ -1,6 +1,20 @@
 import { Modal } from '../components/Modal'
 import { Badge } from '../components/Badge'
 import type { Entry } from '../data'
+import type { Range } from './range'
+
+/** "A.Altan · March 4" for one cell, else "6 cells selected". */
+export function pickerTitle(
+  range: Range | null,
+  count: number,
+  rows: { name: string }[],
+  month: string,
+) {
+  const at = range?.start
+  return at && count === 1
+    ? rows[at.row].name + ' · ' + month + ' ' + (at.col + 1)
+    : count + ' cells selected'
+}
 
 export function CodePicker({
   title,

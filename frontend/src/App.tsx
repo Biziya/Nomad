@@ -10,7 +10,7 @@ import { StatusScreen } from './components/StatusScreen'
 import { ScheduleToolbar } from './schedule/ScheduleToolbar'
 import { ScheduleTable } from './schedule/ScheduleTable'
 import { SelectionBar } from './schedule/SelectionBar'
-import { CodePicker } from './schedule/CodePicker'
+import { CodePicker, pickerTitle } from './schedule/CodePicker'
 import { groupWorkers } from './schedule/groups'
 import { months, today, thisYear, monthDays, daysIn } from './schedule/calendar'
 import { useHistory } from './shared/useHistory'
@@ -137,16 +137,23 @@ function Workspace({
   const touched = useMemo(() => touchedPeople(unsaved.team), [unsaved.team])
   const days = useMemo(() => monthDays(year, month), [year, month])
   const rows = groups.flatMap((g) => g.employees)
-  // Every schedule edit (cells, a fill or a rotation) passes the rules here.
-  function saveCells(next: Changes, affected: Employee[], message?: string) {
+  // Every schedule edit (cells, a fill or a rotation) passes the rules here;
+  // a trip restart also changes the team (a new cycle start) in the same step.
+  function saveCells(
+    next: Changes,
+    affected: Employee[],
+    message?: string,
+    team?: typeof roster,
+  ) {
     if (guest || switching) return false
     try {
       const checked = validateSchedule(affected, scheduleChanges, next, year)
       const saved = editHistory.commit(
-        'schedule edit',
+        team ? 'trip restart' : 'schedule edit',
         unsaved.pending,
-        { ...unsaved.pending, cells: checked },
+        { ...unsaved.pending, cells: checked, ...(team && { roster: team }) },
         unsaved.set,
+        !!team,
       )
       if (saved && message)
         notify('success', message + ' Save to keep them.', 'Not saved yet')
@@ -218,11 +225,6 @@ function Workspace({
       grid.reset()
     },
   })
-  const active = grid.range?.start
-  const title =
-    active && grid.count === 1
-      ? rows[active.row].name + ' · ' + months[month] + ' ' + (active.col + 1)
-      : grid.count + ' cells selected'
   return (
     <div
       className={
@@ -332,7 +334,7 @@ function Workspace({
       )}
       {!guest && grid.editing && (
         <CodePicker
-          title={title}
+          title={pickerTitle(grid.range, grid.count, rows, months[month])}
           entries={entries}
           current={grid.code}
           count={grid.count}

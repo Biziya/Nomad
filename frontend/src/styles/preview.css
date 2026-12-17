@@ -34,7 +34,8 @@
   }
 
   /* Import Excel, schedule: month → file → sheet → preview */
-  dialog:has(.import .month-preview) {
+  /* Any dialog showing a month preview (import, Went to site) needs room. */
+  dialog:has(.month-preview) {
     width: min(900px, 96vw);
   }
   .import-steps {

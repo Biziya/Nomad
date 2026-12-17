@@ -1,5 +1,13 @@
 import type { ReactNode } from 'react'
-import { CalendarSync, Eraser, Repeat, Tags, Users, X } from 'lucide-react'
+import {
+  CalendarSync,
+  Eraser,
+  PlaneLanding,
+  Repeat,
+  Tags,
+  Users,
+  X,
+} from 'lucide-react'
 
 /** The action bar above the grid. Keeps its height so the table never jumps. */
 export function SelectionBar({
@@ -21,8 +29,8 @@ export function SelectionBar({
   edit: () => void
   clear: () => void
   deselect: () => void
-  /** Fill rotation and Fill from rosters; managers only. */
-  fills?: { open: () => void; openRosters: () => void }
+  /** Fill rotation, Fill from rosters and Went to site; managers only. */
+  fills?: { open: () => void; openRosters: () => void; openWent: () => void }
 }) {
   return (
     <div className="line mb-2 min-h-10 flex-wrap gap-y-2 text-[13px]">
@@ -68,6 +76,15 @@ export function SelectionBar({
             <button className="action-button primary-action" onClick={edit}>
               <Tags /> Assign code
             </button>
+            {fills && (
+              <button
+                className="action-button"
+                title="This person went to site on the selected day: restart their rotation from it"
+                onClick={fills.openWent}
+              >
+                <PlaneLanding /> Went to site
+              </button>
+            )}
             <button className="action-button danger-action" onClick={clear}>
               <Eraser /> Clear
             </button>
