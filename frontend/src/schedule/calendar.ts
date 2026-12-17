@@ -3,8 +3,22 @@ export const months =
     ' ',
   )
 export const today = new Date()
-export const year = 2026
-export function monthDays(month: number) {
+/** The year the app opens on. */
+export const thisYear = today.getFullYear()
+/** The years the backend accepts. */
+export const firstYear = 2000
+export const lastYear = 2100
+
+export const daysIn = (year: number) =>
+  new Date(year, 1, 29).getDate() === 29 ? 366 : 365
+
+/** The month before or after, crossing into the next or previous year. */
+export function stepMonth(year: number, month: number, by: number) {
+  const total = year * 12 + month + by
+  return { year: Math.floor(total / 12), month: ((total % 12) + 12) % 12 }
+}
+
+export function monthDays(year: number, month: number) {
   return Array.from(
     { length: new Date(year, month + 1, 0).getDate() },
     (_, i) => {

@@ -7,7 +7,6 @@ import type { Notify } from '../shared/toasts'
 import type { Roster } from '../team/team'
 import type { useHistory } from '../shared/useHistory'
 import { displayName } from '../team/team'
-import { year } from '../schedule/calendar'
 import type { usePending } from './usePending'
 import {
   conflictSummary,
@@ -26,6 +25,7 @@ export function useSaveFlow({
   notify,
   reset,
   reload,
+  year,
 }: {
   unsaved: ReturnType<typeof usePending>
   roster: Roster
@@ -33,14 +33,17 @@ export function useSaveFlow({
   notify: Notify
   reset: () => void
   reload: (quiet?: boolean) => Promise<boolean>
+  year: number
 }): {
   saving: boolean
-  open: () => void
+  /** Opens the review; then() runs after a successful save. */
+  open: (then?: () => void) => void
   discard: () => void
   refresh: () => void
   dialog: ReactNode
 } {
   const [saving, setSaving] = useState(false)
+  const [then, setThen] = useState<(() => void) | null>(null)
   const name = useMemo(() => {
     const names = new Map(roster.workers.map((w) => [w.id, displayName(w)]))
     return (id: string) => names.get(id) ?? 'Employee ' + id
@@ -48,11 +51,14 @@ export function useSaveFlow({
   const { pending, base, team } = unsaved
   const changes = useMemo(
     () => (saving ? toChangeSet(pending, base, year, team) : null),
-    [saving, pending, base, team],
+    [saving, pending, base, team, year],
   )
   return {
     saving,
-    open: () => setSaving(true),
+    open(after) {
+      setThen(() => after ?? null)
+      setSaving(true)
+    },
     async refresh() {
       reset()
       if (await reload(true))
@@ -82,7 +88,8 @@ export function useSaveFlow({
           reset()
           history.clear()
           unsaved.clear()
-          void reload(true)
+          if (then) then()
+          else void reload(true)
         }}
       />
     ),

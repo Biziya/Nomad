@@ -8,7 +8,6 @@ import { useWorkerDrag } from '../team/useWorkerDrag'
 import type { Roster } from '../team/team'
 import type { usePending } from './usePending'
 import { renameOf } from './rosterChanges'
-import { year } from '../schedule/calendar'
 
 /**
  * Manager team edits: moves, edits, renames and additions. Each one becomes
@@ -20,12 +19,15 @@ export function useTeamEdits({
   history,
   notify,
   changed,
+  year,
 }: {
   manager: boolean
   unsaved: ReturnType<typeof usePending>
   history: ReturnType<typeof useHistory>
   notify: Notify
   changed: () => void
+  /** The year on screen; the Excel schedule import reads into it. */
+  year: number
 }) {
   const [managing, setManaging] = useState(false)
   const [revision, refreshDirectory] = useState(0)

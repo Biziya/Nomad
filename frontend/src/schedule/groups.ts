@@ -13,8 +13,11 @@ export function groupWorkers(
   selected: string[],
   query: string,
   daysOf: (id: string) => string[] | undefined,
+  /** Days in the year shown, for people with nothing saved yet. */
+  length = 365,
 ) {
   const term = query.trim().toLowerCase()
+  const blank = Array<string>(length).fill('')
   let row = 0
   return roster.departments
     .map((name, index) => {
@@ -28,7 +31,7 @@ export function groupWorkers(
               worker,
               unit,
               name: displayName(worker),
-              days: daysOf(worker.id) ?? blankDays,
+              days: daysOf(worker.id) ?? blank,
             }))
             .filter((e) =>
               [e.name, e.register, e.phone, e.team]
