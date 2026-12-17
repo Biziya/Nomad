@@ -37,6 +37,9 @@ nothing to save the button reads **All saved** and is disabled.
 with the whole team listed. Unsaved changes belong to their year, so leaving a year with
 any asks first: **Save first**, **Discard and open 2027**, or **Stay in 2026**.
 
+> **Hidden for now:** Fill rotation, Fill from rosters and Went to site are switched off with
+> `showFills = false` in `src/schedule/SelectionBar.tsx`; set it to `true` to show them again.
+
 **Fill rotation** (managers, above the grid) repeats a pattern of codes for chosen people
 from a start day to an end day: ready-made 14/14, 14/14 with travel, 5/4 weeks, 28/28 and 21/7, or your
 own steps (code × days). It can start partway through the cycle, and either fills only empty

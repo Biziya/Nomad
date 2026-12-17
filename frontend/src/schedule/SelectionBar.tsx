@@ -9,6 +9,12 @@ import {
   X,
 } from 'lucide-react'
 
+/**
+ * Fill rotation, Fill from rosters and Went to site are hidden for now.
+ * Set this to true to show them again; their code is unchanged.
+ */
+const showFills = false
+
 /** The action bar above the grid. Keeps its height so the table never jumps. */
 export function SelectionBar({
   guest,
@@ -40,7 +46,7 @@ export function SelectionBar({
           <Users className="size-4" />
           {employees} {employees === 1 ? 'employee' : 'employees'}
         </span>
-        {fills && (
+        {showFills && fills && (
           <>
             <button
               className="action-button"
@@ -76,7 +82,7 @@ export function SelectionBar({
             <button className="action-button primary-action" onClick={edit}>
               <Tags /> Assign code
             </button>
-            {fills && (
+            {showFills && fills && (
               <button
                 className="action-button"
                 title="This person went to site on the selected day: restart their rotation from it"
