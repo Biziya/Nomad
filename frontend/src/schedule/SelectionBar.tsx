@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react'
-import { Eraser, Tags, Users, X } from 'lucide-react'
+import { Eraser, Save, Tags, Undo2, Users, X } from 'lucide-react'
 
 /** The action bar above the grid. Keeps its height so the table never jumps. */
 export function SelectionBar({
   guest,
-  readOnly = false,
   controls,
+  unsaved,
+  save,
+  discard,
   employees,
   count,
   selecting,
@@ -14,8 +16,10 @@ export function SelectionBar({
   deselect,
 }: {
   guest: boolean
-  readOnly?: boolean
   controls: ReactNode
+  unsaved: number
+  save: () => void
+  discard: () => void
   employees: number
   count: number
   selecting: boolean
@@ -31,12 +35,21 @@ export function SelectionBar({
           <Users className="size-4" />
           {employees} {employees === 1 ? 'employee' : 'employees'}
         </span>
+        {!guest && unsaved > 0 && (
+          <span className="unsaved" role="group" aria-label="Unsaved changes">
+            <span className="unsaved-count">{unsaved} unsaved</span>
+            <button className="action-button" onClick={discard}>
+              <Undo2 /> Discard
+            </button>
+            <button className="action-button primary-action" onClick={save}>
+              <Save /> Save
+            </button>
+          </span>
+        )}
       </div>
       {guest ? (
         <span className="rounded-full bg-slate-100 px-3 py-1 text-muted">
-          {readOnly
-            ? 'Read-only · Saving to the database comes in the next update'
-            : 'Guest · View only'}
+          Guest · View only
         </span>
       ) : (
         selecting && (

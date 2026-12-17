@@ -1,0 +1,157 @@
+import { useMemo, useState, type ReactNode } from 'react'
+import { DatabaseZap } from 'lucide-react'
+import { Modal } from '../components/Modal'
+import { Review } from '../components/Review'
+import { api, ApiError, type ChangeSet } from '../shared/api'
+import type { Notify } from '../shared/toasts'
+import type { Roster } from '../team/team'
+import type { useHistory } from '../shared/useHistory'
+import { displayName } from '../team/team'
+import { year } from '../schedule/calendar'
+import type { usePending } from './usePending'
+import {
+  conflictSummary,
+  nothingPending,
+  reviewLines,
+  toChangeSet,
+} from './pending'
+
+/** Save, Discard and Refresh, plus the save dialog when it is open. */
+export function useSaveFlow({
+  unsaved,
+  roster,
+  history,
+  notify,
+  reset,
+  reload,
+}: {
+  unsaved: ReturnType<typeof usePending>
+  roster: Roster
+  history: ReturnType<typeof useHistory>
+  notify: Notify
+  reset: () => void
+  reload: (quiet?: boolean) => Promise<boolean>
+}): {
+  saving: boolean
+  open: () => void
+  discard: () => void
+  refresh: () => void
+  dialog: ReactNode
+} {
+  const [saving, setSaving] = useState(false)
+  const name = useMemo(() => {
+    const names = new Map(roster.workers.map((w) => [w.id, displayName(w)]))
+    return (id: number) => names.get(String(id)) ?? 'Employee ' + id
+  }, [roster])
+  const { pending, base } = unsaved
+  const changes = useMemo(
+    () => (saving ? toChangeSet(pending, base, year) : null),
+    [saving, pending, base],
+  )
+  return {
+    saving,
+    open: () => setSaving(true),
+    async refresh() {
+      reset()
+      if (await reload(true))
+        notify(
+          'success',
+          'Showing the latest database data.' +
+            (unsaved.count ? ' Your unsaved changes are kept.' : ''),
+          'Refreshed',
+        )
+    },
+    discard() {
+      reset()
+      if (
+        history.commit('discard', unsaved.pending, nothingPending, unsaved.set)
+      )
+        notify('success', 'Undo brings them back.', 'Unsaved changes discarded')
+    },
+    dialog: changes && (
+      <SaveDialog
+        changes={changes}
+        name={name}
+        notify={notify}
+        close={() => setSaving(false)}
+        saved={() => {
+          setSaving(false)
+          history.clear()
+          unsaved.clear()
+          void reload(true)
+        }}
+      />
+    ),
+  }
+}
+
+const shown = 50
+
+/**
+ * Save: lists every unsaved change, then writes them all in one go.
+ * If someone else saved the same cells first, nothing is written and the
+ * user's edits stay on screen.
+ */
+export function SaveDialog({
+  changes,
+  name,
+  notify,
+  close,
+  saved,
+}: {
+  changes: ChangeSet
+  name: (employeeId: number) => string
+  notify: Notify
+  close: () => void
+  saved: () => void
+}) {
+  const [busy, setBusy] = useState(false)
+  const lines = useMemo(() => reviewLines(changes, name), [changes, name])
+  const total = lines.length
+  async function confirm() {
+    if (busy) return
+    setBusy(true)
+    try {
+      await api.saveChanges(changes)
+      notify(
+        'success',
+        total + (total === 1 ? ' change is' : ' changes are') + ' saved.',
+        'Saved',
+      )
+      saved()
+    } catch (error) {
+      const conflicts = error instanceof ApiError ? error.conflicts : []
+      notify(
+        'error',
+        conflicts.length
+          ? 'Someone else changed ' +
+              conflictSummary(changes.year, conflicts, name) +
+              ' first, so nothing was saved. Refresh to see their changes; your edits stay on screen.'
+          : (error as Error).message + ' Nothing was saved.',
+        'Not saved',
+      )
+      if (conflicts.length) close()
+      else setBusy(false)
+    }
+  }
+  const more = total - shown
+  return (
+    <Modal
+      icon={DatabaseZap}
+      title={'Save ' + total + (total === 1 ? ' change' : ' changes')}
+      close={() => !busy && close()}
+    >
+      <p className="mt-3 text-[13px]">
+        Check the list, then save. Everything is saved together, or nothing is.
+      </p>
+      <Review
+        changes={lines.slice(0, shown)}
+        note={more > 0 ? 'And ' + more + ' more.' : undefined}
+        action={busy ? 'Saving…' : 'Save to database'}
+        cancel="Back"
+        onAccept={confirm}
+        onCancel={() => !busy && close()}
+      />
+    </Modal>
+  )
+}

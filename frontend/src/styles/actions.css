@@ -50,6 +50,13 @@
   .team-button:hover {
     @apply border-primary bg-[#effbf7];
   }
+  .unsaved {
+    @apply flex items-center gap-2 border-0 border-l border-solid border-line pl-3;
+  }
+  .unsaved-count {
+    @apply rounded-full bg-amber-100 px-2.5 py-0.5 font-semibold whitespace-nowrap text-amber-800;
+    font-variant-numeric: tabular-nums;
+  }
   .history-controls {
     @apply h-8 overflow-hidden;
   }

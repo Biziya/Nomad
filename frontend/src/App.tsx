@@ -22,11 +22,12 @@ import type { EditTarget } from './team/RosterEditor'
 import type { Transfer } from './team/TransferPrompts'
 import { TeamDialogs } from './team/TeamDialogs'
 import type { Roster } from './team/team'
-import type { Entry } from './data'
 import { useDatabase } from './app/useDatabase'
 import type { DatabaseView } from './app/fromDatabase'
 import { MoveDataDialog, useMoveData } from './app/MoveDataDialog'
 import { usePreviewRole } from './app/usePreviewRole'
+import { usePending } from './app/usePending'
+import { useSaveFlow } from './app/SaveDialog'
 import { useSettingsPage } from './app/useSettingsPage'
 import {
   scrollToToday,
@@ -34,9 +35,8 @@ import {
   useUndoShortcuts,
 } from './app/shortcuts'
 
-// Phase 2: data comes from the database; saving it arrives in phase 3.
-const readOnly = true
-const noChanges: Record<string, string> = {}
+// Schedule and code edits save to the database; team edits follow in phase 3b.
+const teamEdits = false
 
 export default function App() {
   const [store] = useState(loadBrowserStore)
@@ -69,17 +69,15 @@ function Workspace({
   const { notify, items, dismiss } = useToast()
   const [role, setRole] = usePreviewRole(notify)
   const guest = role === 'Guest'
-  const locked = guest || readOnly
   const manager = role === 'Manager'
   const settings = useSettingsPage(guest, () => grid.reset())
   const [collapsed, toggle] = useState(false)
-
   const [help, showHelp] = useState(false)
   const [managingTeam, setManagingTeam] = useState(false)
   const [directoryRevision, refreshDirectory] = useState(0)
   const { records, save } = useStored(store, notify)
-  const customCodes = records['nomad.codes']
-  const scheduleChanges = noChanges
+  const unsaved = usePending(view)
+  const scheduleChanges = unsaved.pending.cells
   const roster = view.roster
   const [moveLater, setMoveLater] = useState(false)
   const moveData = useMoveData(view, records)
@@ -116,7 +114,10 @@ function Workspace({
   useEffect(() => {
     if (!settings && month === today.getMonth()) jumpToToday()
   }, [month, settings])
-  const entries = view.entries
+  const entries = useMemo(
+    () => [...view.entries, ...unsaved.pending.codes],
+    [view, unsaved.pending.codes],
+  )
   const lookup = useMemo(
     () => Object.fromEntries(entries.map((c) => [c.code, c])),
     [entries],
@@ -133,14 +134,14 @@ function Workspace({
     days.length,
     scheduleChanges,
     (next, affected, message) => {
-      if (locked) return false
+      if (guest) return false
       try {
         const checked = validateSchedule(affected, scheduleChanges, next, year)
         const saved = editHistory.commit(
           'schedule edit',
-          scheduleChanges,
-          checked,
-          save('nomad.schedule.2026'),
+          unsaved.pending,
+          { ...unsaved.pending, cells: checked },
+          unsaved.set,
         )
         if (saved && message) notify('success', message)
         return saved
@@ -150,22 +151,27 @@ function Workspace({
       }
     },
   )
-  async function refreshData() {
-    editHistory.clear()
-    grid.reset()
-    setSelectedDepartments(null)
-    if (await reload(true))
-      notify('success', 'Showing the latest database data.', 'Refreshed')
-  }
+  const saveFlow = useSaveFlow({
+    unsaved,
+    roster,
+    history: editHistory,
+    notify,
+    reset: () => {
+      grid.reset()
+      setSelectedDepartments(null)
+    },
+    reload,
+  })
 
   function applyHistory(forward: boolean) {
     if (
-      locked ||
+      guest ||
       target ||
       transfer ||
       drag.worker ||
       grid.editing ||
       addingCode ||
+      saveFlow.saving ||
       help
     )
       return
@@ -184,7 +190,7 @@ function Workspace({
       grid.reset()
     } else if (managingTeam) setManagingTeam(false)
   }
-  useUndoShortcuts(locked, applyHistory)
+  useUndoShortcuts(guest, applyHistory)
   const controls = (
     <HistoryControls
       undo={editHistory.undo}
@@ -216,7 +222,7 @@ function Workspace({
       />
       <main className="flex min-h-0 flex-col px-[26px] pb-3 max-[981px]:px-[14px] max-[691px]:flex-1">
         <Header
-          refresh={() => refreshData()}
+          refresh={saveFlow.refresh}
           role={role}
           settings={settings}
           showHelp={showHelp}
@@ -229,7 +235,7 @@ function Workspace({
           <>
             <SettingsPage
               entries={entries}
-              add={locked ? undefined : setAddingCode}
+              add={guest ? undefined : setAddingCode}
             />
             <div className="line min-h-[44px] text-[12px] text-muted">
               {entries.length} codes
@@ -243,7 +249,7 @@ function Workspace({
               change={setMonth}
               reset={grid.reset}
               jumpToToday={jumpToToday}
-              manager={manager && !readOnly}
+              manager={manager && teamEdits}
               showTeam={setManagingTeam}
               query={query}
               search={setSearchQuery}
@@ -252,9 +258,11 @@ function Workspace({
               filter={setSelectedDepartments}
             />
             <SelectionBar
-              guest={locked}
-              readOnly={readOnly && !guest}
+              guest={guest}
               controls={controls}
+              unsaved={unsaved.count}
+              save={saveFlow.open}
+              discard={saveFlow.discard}
               employees={rows.length}
               count={grid.count}
               selecting={!!grid.range}
@@ -267,8 +275,8 @@ function Workspace({
               month={month}
               groups={groups}
               days={days}
-              manager={manager && !readOnly}
-              guest={locked}
+              manager={manager && teamEdits}
+              guest={guest}
               drag={drag}
               grid={grid}
               edit={setEditTarget}
@@ -287,7 +295,8 @@ function Workspace({
           moved={() => reload(true)}
         />
       )}
-      {manager && !readOnly && (
+      {saveFlow.dialog}
+      {manager && teamEdits && (
         <TeamDialogs
           roster={roster}
           drag={drag}
@@ -308,7 +317,7 @@ function Workspace({
       {help && (
         <HelpDialog guest={guest} manager={manager} showHelp={showHelp} />
       )}
-      {!locked && grid.editing && (
+      {!guest && grid.editing && (
         <CodePicker
           title={title}
           entries={entries}
@@ -318,16 +327,16 @@ function Workspace({
           close={() => grid.edit(false)}
         />
       )}
-      {!locked && addingCode && (
+      {!guest && addingCode && (
         <AddCodeDialog
           lookup={lookup}
           add={setAddingCode}
           onSave={(item) => {
-            const saved = editHistory.commit<Entry[]>(
+            const saved = editHistory.commit(
               'code addition',
-              customCodes,
-              [...customCodes, item],
-              save('nomad.codes'),
+              unsaved.pending,
+              { ...unsaved.pending, codes: [...unsaved.pending.codes, item] },
+              unsaved.set,
             )
             if (saved) notify('success', 'Schedule code added.')
             return saved

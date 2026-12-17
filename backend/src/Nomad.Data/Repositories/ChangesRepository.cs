@@ -1,0 +1,108 @@
+using Dapper;
+using Npgsql;
+
+namespace Nomad.Data.Repositories;
+
+/// <summary>
+/// Saves one ChangeSet in one transaction: all of it lands, or none of it.
+/// Every cell carries the value the screen showed; if the database now holds
+/// something else, someone saved first and the whole save is refused.
+/// </summary>
+public sealed class ChangesRepository(Database database)
+{
+    public async Task<SaveResult> SaveAsync(ChangeSet changes, string savedBy, CancellationToken cancel = default)
+    {
+        await using var connection = await database.OpenAsync(cancel);
+        await using var tx = await connection.BeginTransactionAsync(cancel);
+
+        var codes = await AddCodesAsync(connection, tx, changes.Codes);
+        var cells = changes.Cells;
+        var ids = cells.Select(c => c.EmployeeId).ToArray();
+        var days = cells.Select(c => c.Day).ToArray();
+
+        // Locking the employees makes two saves for the same people wait for each other,
+        // so the before-check below can't race with another save.
+        var active = (await connection.QueryAsync<int>("""
+            SELECT id FROM employees
+             WHERE id = ANY(@ids::int[]) AND archived_at IS NULL
+             ORDER BY id FOR UPDATE
+            """, new { ids = ids.Distinct().ToArray() }, tx)).ToHashSet();
+        if (ids.Where(id => !active.Contains(id)).Select(id => (int?)id).FirstOrDefault() is { } missing)
+            throw new ChangeRefusedException($"Employee {missing} was removed or doesn't exist. Refresh and try again.");
+
+        var wanted = cells.Select(c => c.After).Where(c => c != "").Distinct().ToArray();
+        var known = (await connection.QueryAsync<string>(
+            "SELECT code FROM shift_codes WHERE code = ANY(@wanted::text[])", new { wanted }, tx)).ToHashSet();
+        if (wanted.FirstOrDefault(c => !known.Contains(c)) is { } unknown)
+            throw new ChangeRefusedException($"Code {unknown} doesn't exist.");
+
+        var current = (await connection.QueryAsync<(int Id, int Day, string Code)>("""
+            SELECT s.employee_id, s.work_date - make_date(@year, 1, 1), s.code
+              FROM schedule_entries s
+              JOIN unnest(@ids::int[], @days::int[]) AS c(id, day)
+                ON s.employee_id = c.id AND s.work_date = make_date(@year, 1, 1) + c.day
+            """, new { year = changes.Year, ids, days }, tx))
+            .ToDictionary(c => (c.Id, c.Day), c => c.Code);
+        var conflicts = cells
+            .Select(c => new Conflict(c.EmployeeId, c.Day, c.Before, current.GetValueOrDefault((c.EmployeeId, c.Day), "")))
+            .Where(c => c.Expected != c.Actual)
+            .ToList();
+        if (conflicts.Count > 0) throw new ConflictException(conflicts);
+
+        var cleared = cells.Where(c => c.After == "").ToList();
+        await connection.ExecuteAsync("""
+            DELETE FROM schedule_entries s
+             USING unnest(@ids::int[], @days::int[]) AS c(id, day)
+             WHERE s.employee_id = c.id AND s.work_date = make_date(@year, 1, 1) + c.day
+            """, new
+        {
+            year = changes.Year,
+            ids = cleared.Select(c => c.EmployeeId).ToArray(),
+            days = cleared.Select(c => c.Day).ToArray(),
+        }, tx);
+
+        var filled = cells.Where(c => c.After != "").ToList();
+        await connection.ExecuteAsync("""
+            INSERT INTO schedule_entries (employee_id, work_date, code, updated_by)
+            SELECT c.id, make_date(@year, 1, 1) + c.day, c.code, @by
+              FROM unnest(@ids::int[], @days::int[], @codes::text[]) AS c(id, day, code)
+            ON CONFLICT (employee_id, work_date)
+            DO UPDATE SET code = EXCLUDED.code, updated_at = now(), updated_by = EXCLUDED.updated_by
+            """, new
+        {
+            year = changes.Year,
+            by = savedBy,
+            ids = filled.Select(c => c.EmployeeId).ToArray(),
+            days = filled.Select(c => c.Day).ToArray(),
+            codes = filled.Select(c => c.After).ToArray(),
+        }, tx);
+
+        await tx.CommitAsync(cancel);
+        return new SaveResult(cells.Count, codes);
+    }
+
+    // New codes go after the existing ones, in the order they were added.
+    private static async Task<int> AddCodesAsync(NpgsqlConnection connection, NpgsqlTransaction tx, IReadOnlyList<ImportCode> codes)
+    {
+        if (codes.Count == 0) return 0;
+        await connection.ExecuteAsync("LOCK TABLE shift_codes IN EXCLUSIVE MODE", transaction: tx);
+        var names = codes.Select(c => c.Code).ToArray();
+        var taken = await connection.QueryFirstOrDefaultAsync<string>(
+            "SELECT code FROM shift_codes WHERE code = ANY(@names::text[]) ORDER BY code", new { names }, tx);
+        if (taken is not null) throw new ChangeRefusedException($"Code {taken} already exists.");
+
+        return await connection.ExecuteAsync("""
+            INSERT INTO shift_codes (code, name_mn, name_en, color, sort_order)
+            SELECT c.code, c.mn, c.en, c.color,
+                   (SELECT coalesce(max(sort_order), 0) FROM shift_codes) + c.ord * 10
+              FROM unnest(@code::text[], @mn::text[], @en::text[], @color::text[])
+                   WITH ORDINALITY AS c(code, mn, en, color, ord)
+            """, new
+        {
+            code = names,
+            mn = codes.Select(c => c.NameMn).ToArray(),
+            en = codes.Select(c => c.NameEn).ToArray(),
+            color = codes.Select(c => c.Color).ToArray(),
+        }, tx);
+    }
+}

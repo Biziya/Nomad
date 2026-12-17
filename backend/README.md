@@ -21,8 +21,11 @@ backend/
 │   │   ├── Program.cs
 │   │   ├── DatabaseSetup.cs
 │   │   ├── DatabaseErrors.cs
+│   │   ├── Changes/
+│   │   │   └── ChangeCheck.cs
 │   │   ├── Endpoints/
 │   │   │   ├── AccountEndpoints.cs
+│   │   │   ├── ChangeEndpoints.cs
 │   │   │   ├── HealthEndpoints.cs
 │   │   │   ├── ImportEndpoints.cs
 │   │   │   └── ScheduleEndpoints.cs
@@ -39,11 +42,13 @@ backend/
 │       ├── Migrator.cs
 │       ├── Models.cs
 │       ├── ImportModels.cs
+│       ├── ChangeModels.cs
 │       ├── Repositories/
 │       │   ├── RosterRepository.cs
 │       │   ├── CodeRepository.cs
 │       │   ├── ScheduleRepository.cs
-│       │   └── BrowserImportRepository.cs
+│       │   ├── BrowserImportRepository.cs
+│       │   └── ChangesRepository.cs
 │       └── Nomad.Data.csproj           also embeds ../../../database/0*.sql
 └── tests/
     └── Nomad.Tests/                    xUnit
@@ -53,6 +58,8 @@ backend/
         ├── SchemaTests.cs
         ├── RepositoryTests.cs
         ├── BrowserImportCheckTests.cs
+        ├── ChangesRepositoryTests.cs
+        ├── ChangeCheckTests.cs
         └── Nomad.Tests.csproj
 ```
 
@@ -68,6 +75,8 @@ backend/
 | `Endpoints/AccountEndpoints.cs` | `GET /api/me`: the Windows user the API runs as, for the user card. |
 | `Endpoints/HealthEndpoints.cs` | `GET /api/health`: 204 when Postgres answers, 503 otherwise. The sidebar's Online/Offline uses it. |
 | `Endpoints/ScheduleEndpoints.cs` | `GET /api/roster`, `/api/codes` and `/api/schedule?year=`: what the frontend loads on start. |
+| `Endpoints/ChangeEndpoints.cs` | `POST /api/changes`: Save. Writes changed cells and new codes in one transaction; 409 with the list of conflicts if someone saved the same cells first. |
+| `Changes/ChangeCheck.cs` | Checks a Save before it reaches the database, in plain words: day outside the year, the same cell twice, a bad colour, and so on. |
 | `Endpoints/ImportEndpoints.cs` | `POST /api/import/browser`: moves the schedule from browser storage into an empty database, once. |
 | `Import/BrowserImportCheck.cs` | Checks an import before it reaches the database and explains problems in plain words, e.g. "Register number X is used twice." |
 | `Properties/launchSettings.json` | `dotnet run` profiles; the `http` profile listens on http://localhost:5240. |
@@ -86,6 +95,8 @@ backend/
 | `Repositories/RosterRepository.cs` | Reads departments, teams and current (not archived) employees in one round trip. |
 | `Repositories/CodeRepository.cs` | Reads shift codes in display order. |
 | `Repositories/ScheduleRepository.cs` | Reads one year of the schedule as one code per day per employee (`""` for an empty day). |
+| `ChangeModels.cs` | What a Save sends and returns: `ChangeSet`, `CellChange` (with the value the screen showed), `Conflict`, `SaveResult`. |
+| `Repositories/ChangesRepository.cs` | Writes one Save in one transaction. Locks the people being changed, compares every cell with what the screen showed, refuses the whole save on any mismatch, then deletes cleared cells and inserts or updates the rest. |
 | `Repositories/BrowserImportRepository.cs` | Writes a whole browser import in one transaction. Refuses if the database already has people, so it can never overwrite real data; if anything fails, nothing is written. |
 
 ### Nomad.Tests
@@ -98,6 +109,8 @@ backend/
 | `SchemaTests.cs` | The table rules: a schedule entry saves and reads back; a duplicate register number, an unknown code, two codes on one day, and deleting a team that still has people are refused. |
 | `RepositoryTests.cs` | Import, then read back; a second import is refused; a failed import writes nothing; an empty database reads as empty. |
 | `BrowserImportCheckTests.cs` | Each plain-words import message. |
+| `ChangesRepositoryTests.cs` | Cells and a new code save together; someone saving first writes nothing; unknown codes, unknown people and existing codes are refused. |
+| `ChangeCheckTests.cs` | Each plain-words Save message. |
 
 ## Endpoints
 
@@ -108,6 +121,7 @@ backend/
 | GET | `/api/roster` | `{ departments, teams, employees }` |
 | GET | `/api/codes` | `[{ code, nameMn, nameEn, color, sortOrder }]` |
 | GET | `/api/schedule?year=2026` | `{ year, days: { employeeId: ["UB", "", ...] } }`; year 2000 to 2100 |
+| POST | `/api/changes` | Body `{ year, cells: [{ employeeId, day, before, after }], codes: [...] }` (day 0 = 1 January, "" = empty). 200 `{ cells, codes }`; 400 with a plain message; 409 `{ title, conflicts }` if someone saved first; 503 without a database |
 | POST | `/api/import/browser` | 200 with counts; 400 with a plain message if the data has a problem; 409 if the database already has people; 503 without a database |
 
 ## Database setup
