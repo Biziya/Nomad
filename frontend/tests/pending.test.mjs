@@ -124,9 +124,9 @@ test('code uses count saved days with unsaved edits on top', () => {
 })
 
 test('the Save button says how many changes wait', () => {
-  assert.equal(saveLabel(0), 'All saved')
-  assert.equal(saveLabel(1), 'Save (1)')
-  assert.equal(saveLabel(12), 'Save (12)')
+  assert.equal(saveLabel(0), 'Save to database, nothing to save')
+  assert.equal(saveLabel(1), 'Save to database, 1 unsaved change')
+  assert.equal(saveLabel(12), 'Save to database, 12 unsaved changes')
 })
 
 test('the review asks before saving', () => {

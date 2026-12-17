@@ -7,7 +7,7 @@ import { DropList, TransferDialog, type Transfer } from './TransferPrompts'
 import type { useWorkerDrag } from './useWorkerDrag'
 import { mergeRoster, moveWorker, type Roster } from './team'
 
-/** Manager-only team dialogs: drag targets, transfers, Manage team and roster edits. */
+/** Manager-only team dialogs: drag targets, transfers, People & teams and roster edits. */
 export function TeamDialogs({
   roster,
   drag,
@@ -30,7 +30,7 @@ export function TeamDialogs({
   drag: ReturnType<typeof useWorkerDrag>
   notify: Notify
   controls: ReactNode
-  /** Save and Discard, shown under Manage team so imports can be saved there. */
+  /** Save and Discard, shown under People & teams so imports can be saved there. */
   saveButtons: ReactNode
   current: string
   revision: number
@@ -64,7 +64,7 @@ export function TeamDialogs({
         />
       )}
       {managing && (
-        <Modal title="Manage team" close={() => setManaging(false)}>
+        <Modal title="People & teams" close={() => setManaging(false)}>
           <ManageTeam
             key={revision}
             notify={notify}
