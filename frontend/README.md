@@ -33,7 +33,8 @@ database". Only **Yes, save to database** writes; **Cancel** keeps everything un
 nothing to save it still reads **Save to database** but is greyed out; with changes it is green
 with an amber count.
 
-**Years.** The app opens on today's year. The year control (‹ 2026 ›) and the month arrows
+**Years.** The app opens on today's year. Clicking the month (e.g. **December 2026**) opens a
+panel with the year and its 12 months; the year control (‹ 2026 ›) and the month arrows
 (past December or before January) open another year; a year with nothing saved opens empty,
 with the whole team listed. Unsaved changes belong to their year, so leaving a year with
 any asks first: **Save first**, **Discard and open 2027**, or **Stay in 2026**.
@@ -171,7 +172,8 @@ frontend/
 | File                   | What it does                                                                                                                                                                       |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ScheduleTable.tsx`    | The year grid: sticky name columns, month headers, one cell per day; marks unsaved cells and people.                                                                               |
-| `ScheduleToolbar.tsx`  | Search, department filter, month and year controls (crossing year ends) and Today above the grid.                                                                                  |
+| `ScheduleToolbar.tsx`  | Search, department filter, month picker and arrows, year control (crossing year ends) and Today above the grid.                                                                    |
+| `MonthPicker.tsx`      | The month on screen; opens a panel with the year (‹ 2026 ›) and its 12 months, today's month dotted; arrow keys, Esc and click-outside.                                            |
 | `SelectionBar.tsx`     | The action bar: undo/redo, employee count, Fill rotation and Fill from rosters (managers) and selected-cell actions (Assign code, Went to site, Clear).                            |
 | `rotation.ts`          | Pure rotation logic: presets, the code on each cycle day, step checks, the cells a fill changes, roster fills counted from each cycle start, and how early or late a trip started. |
 | `RotationDialog.tsx`   | Fill rotation: pattern steps, dates, cycle start, fill empty or overwrite, preview, Apply.                                                                                         |
@@ -180,7 +182,7 @@ frontend/
 | `PeoplePicker.tsx`     | Tick people one by one or a whole team at once.                                                                                                                                    |
 | `CodePicker.tsx`       | The list of codes to put in selected cells.                                                                                                                                        |
 | `DepartmentFilter.tsx` | The department filter dropdown.                                                                                                                                                    |
-| `calendar.ts`          | Months, today, the year range, days per year (leap years) and month, stepping across year ends, and date-input values.                                                             |
+| `calendar.ts`          | Months, today, the year range, days per year (leap years) and month, stepping across year ends, date-input values and the picker's month grid.                                     |
 | `groups.ts`            | Groups workers by department and team for the grid; `sampleDays` gives the bundled days.                                                                                           |
 | `range.ts`             | Selection maths: which cells a range covers, moving and copying ranges.                                                                                                            |
 | `useRange.ts`          | Mouse and keyboard selection, drag to move, Ctrl-drag to copy.                                                                                                                     |
@@ -226,7 +228,7 @@ frontend/
 
 | File           | What it styles                                                                  |
 | -------------- | ------------------------------------------------------------------------------- |
-| `layout.css`   | Layout, navigation, account card, toolbar controls.                             |
+| `layout.css`   | Layout, navigation, account card, toolbar controls and the month picker panel.  |
 | `table.css`    | The schedule grid, sticky columns and the roster tag after a name.              |
 | `buttons.css`  | The four button styles: primary, secondary, danger, icon.                       |
 | `dropdown.css` | The dropdown's look, including the compact one for the access level.            |
@@ -252,7 +254,7 @@ frontend/
 | `importExcel.test.mjs`   | Roster update plus new people and teams; schedule overwrite, clear and no-op days, and who changed.                                                                  |
 | `toast.test.mjs`         | Notification queue rules.                                                                                                                                            |
 | `dropdown.test.mjs`      | Dropdown keys: opening, moving, stopping at the ends, choosing, closing, letters wrapping.                                                                           |
-| `calendar.test.mjs`      | Leap years, stepping across year ends, days of a month in any year, date-input values.                                                                               |
+| `calendar.test.mjs`      | Leap years, stepping across year ends, days of a month in any year, date-input values, the picker's month grid.                                                      |
 | `rotation.test.mjs`      | Cycle repeats, presets, step checks, filling ranges, starting partway, keeping or overwriting days, leap years, roster fills across year ends, early and late trips. |
 | `file-size.test.mjs`     | Fails if any source file is over 350 lines.                                                                                                                          |
 

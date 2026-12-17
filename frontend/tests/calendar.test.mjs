@@ -5,6 +5,7 @@ import {
   daysIn,
   indexOf,
   monthDays,
+  monthGrid,
   stepMonth,
 } from '../src/schedule/calendar.ts'
 
@@ -40,4 +41,25 @@ test('date inputs map to day indexes of the year', () => {
   assert.equal(indexOf(2028, '2028-12-31'), 365)
   assert.equal(indexOf(2027, '2026-12-31'), null)
   assert.equal(indexOf(2027, ''), null)
+})
+
+test('the month picker marks the month on screen and today', () => {
+  const now = new Date(2026, 11, 17)
+  const grid = monthGrid(2026, { year: 2026, month: 2 }, now)
+  assert.equal(grid.length, 12)
+  assert.deepEqual(
+    grid.filter((m) => m.shown).map((m) => m.short),
+    ['Mar'],
+  )
+  assert.deepEqual(
+    grid.filter((m) => m.today).map((m) => m.name),
+    ['December'],
+  )
+  // Another year: nothing on screen and no today.
+  const next = monthGrid(2027, { year: 2026, month: 2 }, now)
+  assert.equal(
+    next.some((m) => m.shown || m.today),
+    false,
+  )
+  assert.equal(monthGrid(2101, { year: 2026, month: 2 }, now)[0].disabled, true)
 })

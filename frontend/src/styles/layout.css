@@ -158,18 +158,59 @@
   label {
     @apply relative;
   }
-  select {
-    @apply absolute inset-0 w-full opacity-0 cursor-pointer;
-  }
   .date {
     @apply p-0 text-[14px];
     gap: 0;
     font-weight: 620;
   }
-  .date button {
+  .date > button {
     @apply w-[35px] h-full rounded-[7px];
   }
-  .date label {
-    @apply w-[144px] text-center;
+
+  /* Month picker: the month on screen opens a year + 12-month panel. */
+  .month-picker {
+    @apply relative h-full;
+  }
+  .month-button {
+    @apply h-full w-[150px] gap-1 rounded-[7px] text-[14px] font-[620];
+  }
+  .month-button:hover,
+  .month-button[aria-expanded='true'] {
+    @apply bg-primary-soft;
+  }
+  .month-button svg {
+    @apply size-4 text-muted;
+  }
+  .month-panel {
+    @apply absolute top-[calc(100%+6px)] left-1/2 z-30 w-[260px] -translate-x-1/2 rounded-[12px] border border-solid border-line bg-white p-3 font-normal;
+    box-shadow: 0 12px 34px #14233426;
+  }
+  .month-panel-year {
+    @apply mb-2 flex items-center justify-between text-[15px];
+  }
+  .month-grid {
+    @apply grid grid-cols-4 gap-1;
+  }
+  .month-grid button {
+    @apply relative h-9 rounded-[8px] text-[13px] font-medium text-ink;
+  }
+  .month-grid button:enabled:hover {
+    @apply bg-hover;
+  }
+  .month-grid button[aria-pressed='true'] {
+    @apply bg-primary font-semibold text-white;
+  }
+  /* Today's month: a small green dot under its name. */
+  .month-grid button[data-today]::after {
+    @apply absolute bottom-[4px] left-1/2 size-[4px] -translate-x-1/2 rounded-full bg-primary;
+    content: '';
+  }
+  .month-grid button[aria-pressed='true'][data-today]::after {
+    @apply bg-white;
+  }
+  .month-grid button:focus-visible,
+  .month-button:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 1px;
   }
 }

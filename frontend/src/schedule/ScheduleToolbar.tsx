@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight, Users, Search } from 'lucide-react'
 import { DepartmentFilter } from './DepartmentFilter'
+import { MonthPicker } from './MonthPicker'
 import {
   months,
   today,
@@ -49,20 +50,7 @@ export function ScheduleToolbar({
           >
             <ChevronLeft />
           </button>
-          <label className="rounded py-1 hover:bg-primary-soft">
-            {months[month]} {year}
-            <select
-              aria-label="Month"
-              value={month}
-              onChange={(e) => go({ year, month: +e.target.value })}
-            >
-              {months.map((m, i) => (
-                <option value={i} key={m}>
-                  {m} {year}
-                </option>
-              ))}
-            </select>
-          </label>
+          <MonthPicker year={year} month={month} go={go} />
           <button
             className="text-primary enabled:hover:bg-primary-soft"
             aria-label="Next month"
