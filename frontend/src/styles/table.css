@@ -17,12 +17,12 @@
   thead {
     @apply sticky top-0;
     z-index: 4;
-    background: #f6f8fa;
+    background: var(--color-panel);
   }
   thead th {
     @apply font-semibold;
-    background: #f6f8fa;
-    color: #435365;
+    background: var(--color-panel);
+    color: var(--color-muted);
   }
   .schedule {
     @apply select-none text-center;
@@ -114,12 +114,12 @@
   }
   tbody .reg,
   tbody .phone {
-    color: #607081;
+    color: var(--color-muted);
     font-size: 11.5px;
     font-weight: 440;
   }
   tbody + tbody tr:first-child > * {
-    border-top: 1px solid #a9b7c7;
+    border-top: 1px solid var(--color-line-strong);
   }
   /* Keep native day widths stable when the widest shift is off screen. */
   .column-codes {
@@ -163,20 +163,20 @@
   }
   /* A person added or edited but not saved yet: an amber bar on the left. */
   .schedule th.name[data-unsaved] {
-    box-shadow: inset 3px 0 0 #f59e0b;
+    box-shadow: inset 3px 0 0 var(--color-unsaved);
   }
   /* Edited but not saved yet: an amber bar along the bottom of the cell. */
   .schedule td button[data-unsaved] {
-    box-shadow: inset 0 -3px 0 #f59e0b;
+    box-shadow: inset 0 -3px 0 var(--color-unsaved);
   }
   /* Unassigned days show a faint dot, so blank cells read as "no shift". */
   .schedule td:not(.weekend, .today) > button:empty {
-    background: #fbfcfd;
+    background: var(--color-panel);
   }
   .schedule td > button:empty::after {
     @apply size-[3px] rounded-full;
     content: '';
-    background: #c5ced8;
+    background: var(--color-line-strong);
   }
   tbody tr:hover .name,
   tbody tr:hover .phone,
@@ -184,8 +184,8 @@
     background: var(--tint);
   }
   .weekend {
-    background: #eff2f5;
-    color: #ce4a51;
+    background: var(--color-line);
+    color: var(--color-weekend);
   }
   td.weekend {
     @apply text-inherit;
@@ -197,7 +197,7 @@
   }
   td.today {
     @apply relative;
-    background: #e4faf3;
+    background: var(--color-primary-soft);
   }
   td.today::after {
     @apply absolute pointer-events-none;
@@ -210,6 +210,6 @@
   }
   /* The person's roster (14/14 or 5/4) after their name. */
   .roster-tag {
-    @apply ml-[6px] rounded-[4px] bg-[#e3f5ef] px-[4px] py-px text-[10px] font-semibold whitespace-nowrap text-primary;
+    @apply ml-[6px] rounded-[4px] bg-primary-tint px-[4px] py-px text-[10px] font-semibold whitespace-nowrap text-primary;
   }
 }

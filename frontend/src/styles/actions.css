@@ -1,54 +1,11 @@
-/* Action bar above the grid: selection actions, undo and redo, Manage team */
+/* Action bar above the grid: selection actions, undo and redo, Save and Discard */
 @layer components {
   .selection-actions {
-    @apply flex flex-wrap items-center gap-1.5 rounded-xl border border-solid border-[#cfe9df] bg-[#f3fbf8] p-1 pl-3;
+    @apply flex flex-wrap items-center gap-1.5 rounded-xl border border-solid border-primary-line bg-primary-soft p-1 pl-3;
   }
   .selection-count {
     @apply mr-1 font-semibold whitespace-nowrap text-primary;
     font-variant-numeric: tabular-nums;
-  }
-  .action-button,
-  .icon-button,
-  .team-button {
-    @apply h-8 gap-1.5 rounded-lg border border-solid px-3 text-[13px] font-semibold whitespace-nowrap transition-colors;
-  }
-  .action-button svg,
-  .icon-button svg,
-  .team-button svg {
-    @apply size-4;
-  }
-  .action-button:focus-visible,
-  .icon-button:focus-visible,
-  .team-button:focus-visible,
-  .history-controls button:focus-visible {
-    outline: 2px solid var(--color-primary);
-    outline-offset: 2px;
-  }
-  .primary-action {
-    @apply border-primary bg-primary text-white;
-    box-shadow: 0 1px 2px #00785f33;
-  }
-  .primary-action:hover {
-    @apply border-[#005e49] bg-[#005e49];
-  }
-  .danger-action {
-    @apply border-[#f1c4c6] bg-white text-error;
-  }
-  .danger-action:hover {
-    @apply border-error bg-error text-white;
-  }
-  .icon-button {
-    @apply w-8 border-transparent p-0 text-muted;
-  }
-  .icon-button:hover {
-    @apply bg-white text-[#192838];
-  }
-  .team-button {
-    @apply h-[38px] border-[#b5e4d6] bg-white px-3.5 text-primary;
-    box-shadow: 0 1px 2px #14253407;
-  }
-  .team-button:hover {
-    @apply border-primary bg-[#effbf7];
   }
   .save-buttons {
     @apply flex items-center gap-2;
@@ -59,15 +16,9 @@
   .save-buttons .action-button:disabled {
     @apply cursor-default border-line bg-white text-muted opacity-100;
   }
-  /* Saving is the main action: green, with the unsaved count in amber. */
-  .save-pending {
-    @apply border-primary bg-primary text-white;
-  }
-  .save-pending:hover {
-    @apply border-[#005e49] bg-[#005e49];
-  }
+  /* The Save button is a primary-action; the unsaved count is amber. */
   .save-count {
-    @apply min-w-[20px] rounded-full bg-amber-400 px-[6px] text-center text-[11px] leading-[18px] font-bold text-[#3d2a00];
+    @apply min-w-[20px] rounded-full bg-unsaved px-[6px] text-center text-[11px] leading-[18px] font-bold text-unsaved-ink;
     font-variant-numeric: tabular-nums;
   }
   .team-save {

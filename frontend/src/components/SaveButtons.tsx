@@ -19,7 +19,7 @@ export function SaveButtons({
     <span className="save-buttons" role="group" aria-label="Unsaved changes">
       {count > 0 && (
         <button
-          className="action-button"
+          className="action-button danger-action"
           title="Drop every unsaved change (Undo brings them back)"
           onClick={discard}
         >
@@ -27,7 +27,7 @@ export function SaveButtons({
         </button>
       )}
       <button
-        className={'action-button ' + (count > 0 ? 'save-pending' : '')}
+        className={'action-button ' + (count > 0 ? 'primary-action' : '')}
         aria-label={saveLabel(count)}
         disabled={count === 0}
         title={

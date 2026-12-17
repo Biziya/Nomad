@@ -66,7 +66,7 @@ export function SelectionBar({
         )}
       </div>
       {guest ? (
-        <span className="rounded-full bg-slate-100 px-3 py-1 text-muted">
+        <span className="rounded-full bg-hover px-3 py-1 text-muted">
           Guest · View only
         </span>
       ) : (

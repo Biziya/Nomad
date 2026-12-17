@@ -87,7 +87,7 @@ export function TeamDirectory({
                   {members.map((w) => (
                     <button
                       key={w.id}
-                      className="w-full cursor-grab justify-start py-[8px] pr-[12px] pl-[26px] text-left wrap-anywhere hover:bg-[#eff8f5]"
+                      className="w-full cursor-grab justify-start py-[8px] pr-[12px] pl-[26px] text-left wrap-anywhere hover:bg-primary-soft"
                       {...drag.source(w)}
                       onClick={() => edit({ kind: 'worker', worker: w })}
                     >

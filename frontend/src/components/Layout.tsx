@@ -57,7 +57,7 @@ export function Sidebar({
         )}
       </nav>
       <BackendStatus />
-      <small className="border-0 text-left text-[11px] text-[#84909b] min-[691px]:border-t min-[691px]:border-solid min-[691px]:border-line min-[691px]:pt-4">
+      <small className="border-0 text-left text-[11px] text-subtle min-[691px]:border-t min-[691px]:border-solid min-[691px]:border-line min-[691px]:pt-4">
         v0.0.0.1
       </small>
     </aside>
@@ -130,7 +130,7 @@ export function Header({
         <RefreshButton refresh={refresh} />
         <button
           aria-label="Help"
-          className="size-[38px] rounded-full text-[#536170] hover:bg-[#edf1f4] max-[691px]:size-[32px]"
+          className="size-[38px] rounded-full text-muted hover:bg-hover max-[691px]:size-[32px]"
           onClick={() => showHelp(true)}
         >
           <CircleHelp className="size-[23px]" />
@@ -154,7 +154,7 @@ function RefreshButton({ refresh }: { refresh: () => void }) {
       title="Refresh data"
       aria-label="Refresh data"
       disabled={spinning}
-      className="size-[38px] rounded-full text-[#536170] hover:bg-[#dcf3eb] hover:text-primary disabled:opacity-100 max-[691px]:size-[32px]"
+      className="size-[38px] rounded-full text-muted hover:bg-primary-tint hover:text-primary disabled:opacity-100 max-[691px]:size-[32px]"
       onClick={() => {
         setSpinning(true)
         refresh()

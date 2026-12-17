@@ -59,7 +59,7 @@ export function UserCard({
     <>
       <button
         aria-label="User information"
-        className="profile size-[39px] rounded-full border border-solid border-[#b7e8d7] bg-[#d7f2e9] font-[680] text-[#00684f] hover:shadow-[0_0_0_4px_#effaf5] max-[691px]:size-[32px]"
+        className="profile size-[39px] rounded-full border border-solid border-primary-line bg-primary-tint font-[680] text-primary-hover hover:shadow-[0_0_0_4px_var(--color-primary-soft)] max-[691px]:size-[32px]"
         popoverTarget="account"
       >
         {initials(me?.name)}

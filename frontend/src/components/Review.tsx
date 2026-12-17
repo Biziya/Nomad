@@ -25,7 +25,7 @@ export function Review({
   return (
     <div className="review-action">
       <dl
-        className="m-0 rounded-[10px] border border-solid border-line bg-[#f8fafb] text-[13px]"
+        className="m-0 rounded-[10px] border border-solid border-line bg-panel text-[13px]"
         aria-live="polite"
       >
         {changes.map(({ label, before, after }, i) => (
