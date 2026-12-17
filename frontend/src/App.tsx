@@ -325,6 +325,7 @@ function Workspace({
         saveButtons,
         selected.length === 1 ? selected[0] : '',
         (name) => setSelectedDepartments([name]),
+        { lookup, month },
       )}
       {help && (
         <HelpDialog guest={guest} manager={manager} showHelp={showHelp} />

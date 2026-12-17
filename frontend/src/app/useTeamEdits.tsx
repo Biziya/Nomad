@@ -6,6 +6,7 @@ import type { EditTarget } from '../team/RosterEditor'
 import type { Transfer } from '../team/TransferPrompts'
 import { useWorkerDrag } from '../team/useWorkerDrag'
 import type { Roster } from '../team/team'
+import type { Entry } from '../data'
 import type { usePending } from './usePending'
 import { renameOf } from './rosterChanges'
 
@@ -93,6 +94,8 @@ export function useTeamEdits({
       saveButtons: ReactNode,
       current: string,
       showDepartment: (name: string) => void,
+      /** Code colours for the Excel import's preview, and the month on screen. */
+      screen: { lookup: Record<string, Entry>; month: number },
     ) =>
       manager && (
         <TeamDialogs
@@ -111,7 +114,7 @@ export function useTeamEdits({
           setTarget={setTarget}
           updateRoster={updateRoster}
           showDepartment={showDepartment}
-          excel={excel}
+          excel={{ ...excel, ...screen }}
         />
       ),
   }

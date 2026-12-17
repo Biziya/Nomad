@@ -31,13 +31,27 @@ public static class ExcelEndpoints
             }
         }).DisableAntiforgery();
 
-        app.MapPost("/api/import/excel/schedule", async (int year, IFormFile? file, HttpContext context, CancellationToken cancel) =>
+        // The sheets of a workbook, so the user can pick the one for their month.
+        app.MapPost("/api/import/excel/sheets", (IFormFile? file) =>
+        {
+            if (Open(file, out var book) is { } refused) return refused;
+            using (book) return Results.Ok(new { sheets = ScheduleSheets.Sheets(book!) });
+        }).DisableAntiforgery();
+
+        // With month and sheet, only that sheet is read, as that month; without, every month sheet.
+        app.MapPost("/api/import/excel/schedule", async (int year, int? month, string? sheet, IFormFile? file,
+            HttpContext context, CancellationToken cancel) =>
         {
             if (year is < 2000 or > 2100) return Results.Problem(title: "Year must be between 2000 and 2100.", statusCode: 400);
+            if (month is not null and (< 1 or > 12)) return Results.Problem(title: "Month must be 1 to 12.", statusCode: 400);
+            if ((month is null) != string.IsNullOrEmpty(sheet))
+                return Results.Problem(title: "Choose both a month and a sheet, or neither.", statusCode: 400);
             if (Open(file, out var book) is { } refused) return refused;
             using (book)
             {
-                var read = ScheduleSheets.Read(book!, year);
+                var read = month is { } m
+                    ? ScheduleSheets.ReadSheet(book!, sheet!, year, m)
+                    : ScheduleSheets.Read(book!, year);
                 if (DatabaseErrors.Get<RosterRepository>(context) is not { } roster
                     || DatabaseErrors.Get<CodeRepository>(context) is not { } codeRepository)
                     return DatabaseErrors.Unavailable();
@@ -67,15 +81,18 @@ public static class ExcelEndpoints
             }
         }).DisableAntiforgery();
 
-        app.MapGet("/api/import/excel/template", async (string kind, int? year, HttpContext context, CancellationToken cancel) =>
+        app.MapGet("/api/import/excel/template", async (string kind, int? year, int? month, HttpContext context,
+            CancellationToken cancel) =>
         {
+            if (month is not null and (< 1 or > 12)) return Results.Problem(title: "Month must be 1 to 12.", statusCode: 400);
             if (DatabaseErrors.Get<RosterRepository>(context) is not { } roster) return DatabaseErrors.Unavailable();
             var current = await roster.GetAsync(cancel);
             var y = year ?? DateTime.Today.Year;
+            var file = month is { } m ? $"nomad-schedule-{y}-{m:00}.xlsx" : $"nomad-schedule-{y}.xlsx";
             return kind switch
             {
                 "roster" => Results.File(ExcelTemplates.Roster(current), Xlsx, "nomad-roster.xlsx"),
-                "schedule" => Results.File(ExcelTemplates.Schedule(current, y), Xlsx, $"nomad-schedule-{y}.xlsx"),
+                "schedule" => Results.File(ExcelTemplates.Schedule(current, y, month), Xlsx, file),
                 _ => Results.Problem(title: "Ask for kind=roster or kind=schedule.", statusCode: 400),
             };
         });

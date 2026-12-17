@@ -102,6 +102,49 @@ public class ExcelTests
             ScheduleSheets.Read(Book(("Sheet1", [["Register no.", "1"]])), 2026).Problems);
 
     [Fact]
+    public void Sheets_are_listed_in_order_with_the_month_each_name_looks_like()
+    {
+        using var book = Book(("Notes", [["x"]]), ("Jan", [["x"]]), ("2-р сар", [["x"]]));
+        Assert.Equal(
+            [new ScheduleSheets.SheetName("Notes", null), new("Jan", 1), new("2-р сар", 2)],
+            ScheduleSheets.Sheets(book));
+    }
+
+    [Fact]
+    public void One_sheet_is_read_as_the_chosen_month_and_others_are_ignored()
+    {
+        using var book = Book(
+            ("Jan", [["Register no.", "1"], ["DE1", "R"]]),
+            ("Plan", [["Register no.", "1", "2"], ["de1", "S", ""]]));
+        var read = ScheduleSheets.ReadSheet(book, "Plan", 2027, 3);
+        Assert.Empty(read.Problems);
+        Assert.Empty(read.Skipped);
+        // 1 March 2027 is day index 59.
+        Assert.Equal(
+            [new ScheduleCell("Plan", 2, "DE1", 59, "S"), new ScheduleCell("Plan", 2, "DE1", 60, "")],
+            read.Cells);
+    }
+
+    [Fact]
+    public void A_missing_sheet_is_named() =>
+        Assert.Equal(["The file has no sheet called Mar."],
+            ScheduleSheets.ReadSheet(Book(("Jan", [["Register no.", "1"]])), "Mar", 2027, 3).Problems);
+
+    [Fact]
+    public void A_one_month_template_has_only_that_month()
+    {
+        var roster = new Roster(
+            [new Department(1, "GEOLOGY", 10)],
+            [new Team(5, 1, "General")],
+            [new Employee(11, 5, "A.", "Altan", "DE0001", null)]);
+        using var book = new XLWorkbook(new MemoryStream(ExcelTemplates.Schedule(roster, 2028, 2)));
+        Assert.Equal(["Feb"], book.Worksheets.Select(s => s.Name));
+        var read = ScheduleSheets.ReadSheet(book, "Feb", 2028, 2);
+        Assert.Empty(read.Problems);
+        Assert.Equal(29, read.Cells.Count);
+    }
+
+    [Fact]
     public void Templates_read_back_without_problems()
     {
         var roster = new Roster(

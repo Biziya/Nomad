@@ -73,5 +73,5 @@ export function importSchedule(
     people.add(id)
     changed++
   }
-  return { next, changed, people: people.size }
+  return { next, changed, people: people.size, ids: [...people] }
 }
