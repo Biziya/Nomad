@@ -4,6 +4,7 @@ import { Eraser, Tags, Users, X } from 'lucide-react'
 /** The action bar above the grid. Keeps its height so the table never jumps. */
 export function SelectionBar({
   guest,
+  readOnly = false,
   controls,
   employees,
   count,
@@ -13,6 +14,7 @@ export function SelectionBar({
   deselect,
 }: {
   guest: boolean
+  readOnly?: boolean
   controls: ReactNode
   employees: number
   count: number
@@ -32,7 +34,9 @@ export function SelectionBar({
       </div>
       {guest ? (
         <span className="rounded-full bg-slate-100 px-3 py-1 text-muted">
-          Guest · View only
+          {readOnly
+            ? 'Read-only · Saving to the database comes in the next update'
+            : 'Guest · View only'}
         </span>
       ) : (
         selecting && (

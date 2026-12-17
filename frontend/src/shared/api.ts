@@ -1,0 +1,98 @@
+/** Typed calls to the Nomad API. Every call has a time limit. */
+
+export type ApiRoster = {
+  departments: { id: number; name: string; sortOrder: number }[]
+  teams: { id: number; departmentId: number; name: string }[]
+  employees: {
+    id: number
+    teamId: number
+    surname: string
+    givenName: string
+    registerNo: string
+    workPhone: string | null
+  }[]
+}
+export type ApiCode = {
+  code: string
+  nameMn: string
+  nameEn: string
+  color: string
+  sortOrder: number
+}
+export type ApiSchedule = { year: number; days: Record<string, string[]> }
+
+export type BrowserImport = {
+  year: number
+  departments: string[]
+  teams: { department: string; name: string }[]
+  employees: {
+    department: string
+    team: string
+    surname: string
+    givenName: string
+    registerNo: string
+    workPhone: string | null
+    days: string[]
+  }[]
+  codes: { code: string; nameMn: string; nameEn: string; color: string }[]
+}
+export type ImportResult = {
+  departments: number
+  teams: number
+  employees: number
+  codes: number
+  days: number
+}
+
+/** A failed call, with the API's own explanation when it sent one. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message)
+  }
+}
+
+async function request<T>(
+  path: string,
+  init: RequestInit = {},
+  seconds = 15,
+): Promise<T> {
+  let response: Response
+  try {
+    response = await fetch(path, {
+      ...init,
+      cache: 'no-store',
+      redirect: 'error',
+      signal: AbortSignal.timeout(seconds * 1000),
+    })
+  } catch {
+    throw new ApiError('The API did not answer. Is the backend running?', 0)
+  }
+  if (!response.ok) {
+    const problem = await response.json().catch(() => null)
+    throw new ApiError(
+      problem?.title ?? 'The API answered ' + response.status + '.',
+      response.status,
+    )
+  }
+  return (await response.json()) as T
+}
+
+export const api = {
+  roster: () => request<ApiRoster>('/api/roster'),
+  codes: () => request<ApiCode[]>('/api/codes'),
+  schedule: (year: number) =>
+    request<ApiSchedule>('/api/schedule?year=' + year),
+  importBrowser: (body: BrowserImport) =>
+    request<ImportResult>(
+      '/api/import/browser',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      },
+      60,
+    ),
+}

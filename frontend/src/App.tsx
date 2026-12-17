@@ -7,7 +7,7 @@ import { Sidebar, Header } from './components/Layout'
 import { SettingsPage, AddCodeDialog } from './settings/SettingsPage'
 import { HelpDialog } from './components/HelpDialog'
 import { HistoryControls } from './components/HistoryControls'
-import { RefreshDialog } from './components/RefreshDialog'
+import { StatusScreen } from './components/StatusScreen'
 import { ScheduleToolbar } from './schedule/ScheduleToolbar'
 import { ScheduleTable } from './schedule/ScheduleTable'
 import { SelectionBar } from './schedule/SelectionBar'
@@ -21,8 +21,11 @@ import { validateSchedule } from './schedule/rules'
 import type { EditTarget } from './team/RosterEditor'
 import type { Transfer } from './team/TransferPrompts'
 import { TeamDialogs } from './team/TeamDialogs'
-import { loadRoster, type Roster } from './team/team'
-import { codes, sampleRoster, type Entry } from './data'
+import type { Roster } from './team/team'
+import type { Entry } from './data'
+import { useDatabase } from './app/useDatabase'
+import type { DatabaseView } from './app/fromDatabase'
+import { MoveDataDialog, useMoveData } from './app/MoveDataDialog'
 import { usePreviewRole } from './app/usePreviewRole'
 import { useSettingsPage } from './app/useSettingsPage'
 import {
@@ -31,8 +34,13 @@ import {
   useUndoShortcuts,
 } from './app/shortcuts'
 
+// Phase 2: data comes from the database; saving it arrives in phase 3.
+const readOnly = true
+const noChanges: Record<string, string> = {}
+
 export default function App() {
   const [store] = useState(loadBrowserStore)
+  const { state, reload } = useDatabase(year)
   if (!store)
     return (
       <p role="alert">
@@ -40,12 +48,28 @@ export default function App() {
         No data was changed.
       </p>
     )
-  return <Workspace store={store} />
+  if (state.status !== 'ready')
+    return (
+      <StatusScreen
+        error={state.status === 'error' ? state.message : undefined}
+        retry={() => reload()}
+      />
+    )
+  return <Workspace store={store} view={state.view} reload={reload} />
 }
-function Workspace({ store }: { store: BrowserStore }) {
+function Workspace({
+  store,
+  view,
+  reload,
+}: {
+  store: BrowserStore
+  view: DatabaseView
+  reload: (quiet?: boolean) => Promise<boolean>
+}) {
   const { notify, items, dismiss } = useToast()
   const [role, setRole] = usePreviewRole(notify)
   const guest = role === 'Guest'
+  const locked = guest || readOnly
   const manager = role === 'Manager'
   const settings = useSettingsPage(guest, () => grid.reset())
   const [collapsed, toggle] = useState(false)
@@ -53,15 +77,12 @@ function Workspace({ store }: { store: BrowserStore }) {
   const [help, showHelp] = useState(false)
   const [managingTeam, setManagingTeam] = useState(false)
   const [directoryRevision, refreshDirectory] = useState(0)
-  const [confirmRefresh, setConfirmRefresh] = useState(false)
-  const { records, save, refresh } = useStored(store, notify)
-  const savedRoster = records['nomad.team']
+  const { records, save } = useStored(store, notify)
   const customCodes = records['nomad.codes']
-  const scheduleChanges = records['nomad.schedule.2026']
-  const roster = useMemo(
-    () => loadRoster(savedRoster, sampleRoster),
-    [savedRoster],
-  )
+  const scheduleChanges = noChanges
+  const roster = view.roster
+  const [moveLater, setMoveLater] = useState(false)
+  const moveData = useMoveData(view, records)
   const editHistory = useHistory(role)
   const [transfer, setPendingTransfer] = useState<Transfer | null>(null)
   const drag = useWorkerDrag(manager, (worker, unit) =>
@@ -95,14 +116,14 @@ function Workspace({ store }: { store: BrowserStore }) {
   useEffect(() => {
     if (!settings && month === today.getMonth()) jumpToToday()
   }, [month, settings])
-  const entries = useMemo(() => [...codes, ...customCodes], [customCodes])
+  const entries = view.entries
   const lookup = useMemo(
     () => Object.fromEntries(entries.map((c) => [c.code, c])),
     [entries],
   )
   const groups = useMemo(
-    () => groupWorkers(roster, selected, query),
-    [roster, selected, query],
+    () => groupWorkers(roster, selected, query, (id) => view.days.get(id)),
+    [roster, selected, query, view],
   )
   const days = useMemo(() => monthDays(month), [month])
   const rows = groups.flatMap((g) => g.employees)
@@ -112,7 +133,7 @@ function Workspace({ store }: { store: BrowserStore }) {
     days.length,
     scheduleChanges,
     (next, affected, message) => {
-      if (guest) return false
+      if (locked) return false
       try {
         const checked = validateSchedule(affected, scheduleChanges, next, year)
         const saved = editHistory.commit(
@@ -129,23 +150,17 @@ function Workspace({ store }: { store: BrowserStore }) {
       }
     },
   )
-  function refreshData(confirmed = false) {
-    // Read again on confirmation in case another tab saved while the prompt was open.
-    const result = refresh(!confirmed && editHistory.hasEntries)
-    setConfirmRefresh(result === 'confirm')
-    if (typeof result === 'string') return
+  async function refreshData() {
     editHistory.clear()
     grid.reset()
-    const names = loadRoster(result['nomad.team'], sampleRoster).departments
-    setSelectedDepartments(
-      (current) => current?.filter((name) => names.includes(name)) ?? null,
-    )
+    setSelectedDepartments(null)
+    if (await reload(true))
+      notify('success', 'Showing the latest database data.', 'Refreshed')
   }
 
   function applyHistory(forward: boolean) {
     if (
-      guest ||
-      confirmRefresh ||
+      locked ||
       target ||
       transfer ||
       drag.worker ||
@@ -169,7 +184,7 @@ function Workspace({ store }: { store: BrowserStore }) {
       grid.reset()
     } else if (managingTeam) setManagingTeam(false)
   }
-  useUndoShortcuts(guest, applyHistory)
+  useUndoShortcuts(locked, applyHistory)
   const controls = (
     <HistoryControls
       undo={editHistory.undo}
@@ -212,7 +227,10 @@ function Workspace({ store }: { store: BrowserStore }) {
         />
         {settings ? (
           <>
-            <SettingsPage entries={entries} add={setAddingCode} />
+            <SettingsPage
+              entries={entries}
+              add={locked ? undefined : setAddingCode}
+            />
             <div className="line min-h-[44px] text-[12px] text-muted">
               {entries.length} codes
               {controls}
@@ -225,7 +243,7 @@ function Workspace({ store }: { store: BrowserStore }) {
               change={setMonth}
               reset={grid.reset}
               jumpToToday={jumpToToday}
-              manager={manager}
+              manager={manager && !readOnly}
               showTeam={setManagingTeam}
               query={query}
               search={setSearchQuery}
@@ -234,7 +252,8 @@ function Workspace({ store }: { store: BrowserStore }) {
               filter={setSelectedDepartments}
             />
             <SelectionBar
-              guest={guest}
+              guest={locked}
+              readOnly={readOnly && !guest}
               controls={controls}
               employees={rows.length}
               count={grid.count}
@@ -248,8 +267,8 @@ function Workspace({ store }: { store: BrowserStore }) {
               month={month}
               groups={groups}
               days={days}
-              manager={manager}
-              guest={guest}
+              manager={manager && !readOnly}
+              guest={locked}
               drag={drag}
               grid={grid}
               edit={setEditTarget}
@@ -260,13 +279,15 @@ function Workspace({ store }: { store: BrowserStore }) {
           </>
         )}
       </main>
-      {confirmRefresh && (
-        <RefreshDialog
-          cancel={() => setConfirmRefresh(false)}
-          confirm={() => refreshData(true)}
+      {moveData && !guest && !moveLater && (
+        <MoveDataDialog
+          data={moveData}
+          notify={notify}
+          later={() => setMoveLater(true)}
+          moved={() => reload(true)}
         />
       )}
-      {manager && (
+      {manager && !readOnly && (
         <TeamDialogs
           roster={roster}
           drag={drag}
@@ -287,7 +308,7 @@ function Workspace({ store }: { store: BrowserStore }) {
       {help && (
         <HelpDialog guest={guest} manager={manager} showHelp={showHelp} />
       )}
-      {!guest && grid.editing && (
+      {!locked && grid.editing && (
         <CodePicker
           title={title}
           entries={entries}
@@ -297,7 +318,7 @@ function Workspace({ store }: { store: BrowserStore }) {
           close={() => grid.edit(false)}
         />
       )}
-      {!guest && addingCode && (
+      {!locked && addingCode && (
         <AddCodeDialog
           lookup={lookup}
           add={setAddingCode}

@@ -1,4 +1,5 @@
 using Nomad.Data;
+using Nomad.Data.Repositories;
 
 namespace Nomad.Api;
 
@@ -13,7 +14,13 @@ public static class DatabaseSetup
     {
         var connection = builder.Configuration.GetConnectionString("Nomad");
         if (!string.IsNullOrWhiteSpace(connection) && !connection.Contains("<password>"))
+        {
             builder.Services.AddSingleton(new Database(connection));
+            builder.Services.AddSingleton<RosterRepository>();
+            builder.Services.AddSingleton<CodeRepository>();
+            builder.Services.AddSingleton<ScheduleRepository>();
+            builder.Services.AddSingleton<BrowserImportRepository>();
+        }
     }
 
     /// <summary>Creates or updates the tables before the API takes requests.</summary>

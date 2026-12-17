@@ -19,16 +19,18 @@ export function SettingsPage({
   add,
 }: {
   entries: Entry[]
-  add: (v: boolean) => void
+  add?: (v: boolean) => void
 }) {
   return (
     <>
       <div className="toolbar line">
         <h2 className="text-[18px] tracking-[-0.5px]">Schedule codes</h2>
-        <button className="primary" onClick={() => add(true)}>
-          <Plus />
-          Add code
-        </button>
+        {add && (
+          <button className="primary" onClick={() => add(true)}>
+            <Plus />
+            Add code
+          </button>
+        )}
       </div>
       <div className="frame">
         <table className="settings min-w-[640px] text-[13px] [&_tr:hover]:bg-canvas">
