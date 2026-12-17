@@ -289,7 +289,7 @@ function Workspace({
               edit={() => grid.edit(true)}
               clear={() => grid.assign('')}
               deselect={grid.reset}
-              rotate={manager ? rotation.open : undefined}
+              fills={manager ? rotation : undefined}
             />
             <ScheduleTable
               frame={frame}

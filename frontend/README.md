@@ -48,6 +48,11 @@ turns them into unsaved changes (one undo step), checked by the same rules as ce
 or with the Roster and Cycle start columns of a roster file; a tag after the name shows it.
 Like every team edit it is an unsaved change until Save.
 
+**Fill from rosters** (managers, above the grid) fills everyone with a roster, or the people
+selected, from a start day to the end of the year: each person follows their own 14/14 or 5/4
+rotation counted from their own cycle start. It fills only empty days or overwrites, shows
+the month preview, and Apply makes one undo step of unsaved changes.
+
 ## Folder tree
 
 ```
@@ -99,7 +104,7 @@ frontend/
 | `useCodeEdits.ts`     | Adding and deleting codes as unsaved changes; a code in use on screen can't be deleted.                                                                                   |
 | `useTeamEdits.tsx`    | The manager's team dialogs; each team edit becomes an unsaved change with undo.                                                                                           |
 | `SaveDialog.tsx`      | The Save review window, plus `useSaveFlow`: Save (optionally followed by a next step), Discard (undoable) and Refresh (keeps unsaved edits).                              |
-| `useRotation.tsx`     | Opens Fill rotation from the grid's selection (its people and first day).                                                                                                 |
+| `useRotation.tsx`     | Opens Fill rotation or Fill from rosters from the grid's selection (its people and first day).                                                                            |
 | `useYearSwitch.tsx`   | Opens a month in any year; leaving a year with unsaved changes asks: save first, discard or stay.                                                                         |
 | `useEditControls.tsx` | Undo/redo and Save/Discard buttons and their shortcuts (Ctrl+Z, Ctrl+Y, Ctrl+S).                                                                                          |
 | `MoveDataDialog.tsx`  | Shown once while the database is empty: lists what this browser holds and moves it into the database on "Move data". The browser copy is left as it was.                  |
@@ -125,23 +130,24 @@ frontend/
 
 ### src/schedule/
 
-| File                   | What it does                                                                                                           |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `ScheduleTable.tsx`    | The year grid: sticky name columns, month headers, one cell per day; marks unsaved cells and people.                   |
-| `ScheduleToolbar.tsx`  | Search, department filter, month and year controls (crossing year ends) and Today above the grid.                      |
-| `SelectionBar.tsx`     | The action bar: undo/redo, employee count, Fill rotation (managers) and selected-cell actions.                         |
-| `rotation.ts`          | Pure rotation logic: presets, the code on each cycle day, step checks and the cells a fill changes.                    |
-| `RotationDialog.tsx`   | Fill rotation: pattern steps, dates, cycle start, fill empty or overwrite, preview, Apply.                             |
-| `PeoplePicker.tsx`     | Tick people one by one or a whole team at once.                                                                        |
-| `CodePicker.tsx`       | The list of codes to put in selected cells.                                                                            |
-| `DepartmentFilter.tsx` | The department filter dropdown.                                                                                        |
-| `calendar.ts`          | Months, today, the year range, days per year (leap years) and month, stepping across year ends, and date-input values. |
-| `groups.ts`            | Groups workers by department and team for the grid; `sampleDays` gives the bundled days.                               |
-| `range.ts`             | Selection maths: which cells a range covers, moving and copying ranges.                                                |
-| `useRange.ts`          | Mouse and keyboard selection, drag to move, Ctrl-drag to copy.                                                         |
-| `rules.ts`             | Schedule rules, e.g. no UB on a weekend, travel days must pair up.                                                     |
-| `window.ts`            | Which rows and days are on screen, so only those are drawn.                                                            |
-| `useRowWindow.ts`      | Keeps that visible window up to date while scrolling.                                                                  |
+| File                   | What it does                                                                                                                                     |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ScheduleTable.tsx`    | The year grid: sticky name columns, month headers, one cell per day; marks unsaved cells and people.                                             |
+| `ScheduleToolbar.tsx`  | Search, department filter, month and year controls (crossing year ends) and Today above the grid.                                                |
+| `SelectionBar.tsx`     | The action bar: undo/redo, employee count, Fill rotation and Fill from rosters (managers) and selected-cell actions.                             |
+| `rotation.ts`          | Pure rotation logic: presets, the code on each cycle day, step checks, the cells a fill changes, and roster fills counted from each cycle start. |
+| `RotationDialog.tsx`   | Fill rotation: pattern steps, dates, cycle start, fill empty or overwrite, preview, Apply.                                                       |
+| `RosterFillDialog.tsx` | Fill from rosters: people with a roster, dates, fill empty or overwrite, preview, Apply.                                                         |
+| `PeoplePicker.tsx`     | Tick people one by one or a whole team at once.                                                                                                  |
+| `CodePicker.tsx`       | The list of codes to put in selected cells.                                                                                                      |
+| `DepartmentFilter.tsx` | The department filter dropdown.                                                                                                                  |
+| `calendar.ts`          | Months, today, the year range, days per year (leap years) and month, stepping across year ends, and date-input values.                           |
+| `groups.ts`            | Groups workers by department and team for the grid; `sampleDays` gives the bundled days.                                                         |
+| `range.ts`             | Selection maths: which cells a range covers, moving and copying ranges.                                                                          |
+| `useRange.ts`          | Mouse and keyboard selection, drag to move, Ctrl-drag to copy.                                                                                   |
+| `rules.ts`             | Schedule rules, e.g. no UB on a weekend, travel days must pair up.                                                                               |
+| `window.ts`            | Which rows and days are on screen, so only those are drawn.                                                                                      |
+| `useRowWindow.ts`      | Keeps that visible window up to date while scrolling.                                                                                            |
 
 ### src/settings/
 
@@ -190,23 +196,23 @@ frontend/
 
 ### tests/
 
-| File                     | What it tests                                                                                                                                 |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `rosterChanges.test.mjs` | Moves, renames (by position, and renamed twice), new department, team and person with cells, removals, restores, field-by-field review lines. |
-| `pending.test.mjs`       | Which cells count as changes, the save request, review lines, date labels, conflict message.                                                  |
-| `database.test.mjs`      | API answers become the screen's data; browser data becomes a correct import.                                                                  |
-| `schedule.test.mjs`      | Schedule rules and bulk assignments.                                                                                                          |
-| `boundaries.test.mjs`    | Travel pairs across months and the year end.                                                                                                  |
-| `range.test.mjs`         | Selection, move and copy maths.                                                                                                               |
-| `window.test.mjs`        | Visible rows/days and keyboard reach.                                                                                                         |
-| `history.test.mjs`       | Undo/redo order, limits, failed saves.                                                                                                        |
-| `storage.test.mjs`       | Browser storage: old formats, damaged data, full storage.                                                                                     |
-| `team.test.mjs`          | Roster edits, moves and duplicate checks.                                                                                                     |
-| `importExcel.test.mjs`   | Roster update plus new people and teams; schedule overwrite, clear and no-op days, and who changed.                                           |
-| `toast.test.mjs`         | Notification queue rules.                                                                                                                     |
-| `calendar.test.mjs`      | Leap years, stepping across year ends, days of a month in any year, date-input values.                                                        |
-| `rotation.test.mjs`      | Cycle repeats, presets, step checks, filling ranges, starting partway, keeping or overwriting days, leap years.                               |
-| `file-size.test.mjs`     | Fails if any source file is over 350 lines.                                                                                                   |
+| File                     | What it tests                                                                                                                                  |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `rosterChanges.test.mjs` | Moves, renames (by position, and renamed twice), new department, team and person with cells, removals, restores, field-by-field review lines.  |
+| `pending.test.mjs`       | Which cells count as changes, the save request, review lines, date labels, conflict message.                                                   |
+| `database.test.mjs`      | API answers become the screen's data; browser data becomes a correct import.                                                                   |
+| `schedule.test.mjs`      | Schedule rules and bulk assignments.                                                                                                           |
+| `boundaries.test.mjs`    | Travel pairs across months and the year end.                                                                                                   |
+| `range.test.mjs`         | Selection, move and copy maths.                                                                                                                |
+| `window.test.mjs`        | Visible rows/days and keyboard reach.                                                                                                          |
+| `history.test.mjs`       | Undo/redo order, limits, failed saves.                                                                                                         |
+| `storage.test.mjs`       | Browser storage: old formats, damaged data, full storage.                                                                                      |
+| `team.test.mjs`          | Roster edits, moves and duplicate checks.                                                                                                      |
+| `importExcel.test.mjs`   | Roster update plus new people and teams; schedule overwrite, clear and no-op days, and who changed.                                            |
+| `toast.test.mjs`         | Notification queue rules.                                                                                                                      |
+| `calendar.test.mjs`      | Leap years, stepping across year ends, days of a month in any year, date-input values.                                                         |
+| `rotation.test.mjs`      | Cycle repeats, presets, step checks, filling ranges, starting partway, keeping or overwriting days, leap years, roster fills across year ends. |
+| `file-size.test.mjs`     | Fails if any source file is over 350 lines.                                                                                                    |
 
 ## Run and check
 

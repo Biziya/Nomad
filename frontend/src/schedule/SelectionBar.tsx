@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Eraser, Repeat, Tags, Users, X } from 'lucide-react'
+import { CalendarSync, Eraser, Repeat, Tags, Users, X } from 'lucide-react'
 
 /** The action bar above the grid. Keeps its height so the table never jumps. */
 export function SelectionBar({
@@ -11,7 +11,7 @@ export function SelectionBar({
   edit,
   clear,
   deselect,
-  rotate,
+  fills,
 }: {
   guest: boolean
   controls: ReactNode
@@ -21,8 +21,8 @@ export function SelectionBar({
   edit: () => void
   clear: () => void
   deselect: () => void
-  /** Opens Fill rotation; managers only. */
-  rotate?: () => void
+  /** Fill rotation and Fill from rosters; managers only. */
+  fills?: { open: () => void; openRosters: () => void }
 }) {
   return (
     <div className="line mb-2 min-h-10 flex-wrap gap-y-2 text-[13px]">
@@ -32,14 +32,23 @@ export function SelectionBar({
           <Users className="size-4" />
           {employees} {employees === 1 ? 'employee' : 'employees'}
         </span>
-        {rotate && (
-          <button
-            className="action-button"
-            title="Repeat a pattern such as 14 days S, 14 days R"
-            onClick={rotate}
-          >
-            <Repeat /> Fill rotation
-          </button>
+        {fills && (
+          <>
+            <button
+              className="action-button"
+              title="Repeat a pattern such as 14 days S, 14 days R"
+              onClick={fills.open}
+            >
+              <Repeat /> Fill rotation
+            </button>
+            <button
+              className="action-button"
+              title="Fill each person from their own roster (14/14 or 5/4)"
+              onClick={fills.openRosters}
+            >
+              <CalendarSync /> Fill from rosters
+            </button>
+          </>
         )}
       </div>
       {guest ? (

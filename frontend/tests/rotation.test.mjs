@@ -5,6 +5,8 @@ import {
   codeAt,
   cycleLength,
   presets,
+  daysSince,
+  rosterCells,
   rotationCells,
 } from '../src/schedule/rotation.ts'
 
@@ -107,4 +109,45 @@ test('a leap year fills its last day', () => {
     overwrite: false,
   })
   assert.deepEqual([next['1-364'], next['1-365']], ['S', 'S'])
+})
+
+test('days since a cycle start cross year ends', () => {
+  assert.equal(daysSince('2027-01-16', 2027, 15), 0)
+  assert.equal(daysSince('2027-01-16', 2027, 0), -15)
+  assert.equal(daysSince('2026-12-30', 2027, 0), 2)
+})
+
+test('each person follows their own roster from their own cycle start', () => {
+  const fourteen = [
+    { code: 'S', days: 14 },
+    { code: 'R', days: 14 },
+  ]
+  const fiveFour = [
+    { code: 'S', days: 35 },
+    { code: 'R', days: 28 },
+  ]
+  const { next, changed } = rosterCells({
+    people: [
+      { person: person('1'), steps: fourteen, cycleStart: '2027-01-16' },
+      { person: person('2'), steps: fiveFour, cycleStart: '2026-12-01' },
+    ],
+    cells: {},
+    year: 2027,
+    start: 0,
+    end: 364,
+    overwrite: false,
+  })
+  assert.equal(changed, 730)
+  // The cycle before ran S 19 Dec – 1 Jan, then R 2–15 Jan.
+  assert.equal(next['1-0'], 'S')
+  assert.equal(next['1-1'], 'R')
+  assert.equal(next['1-14'], 'R')
+  assert.equal(next['1-15'], 'S') // 16 Jan, first site day
+  assert.equal(next['1-28'], 'S')
+  assert.equal(next['1-29'], 'R') // 30 Jan, after 14 site days
+  // Started 1 Dec 2026: 31 site days are behind, 4 left in January.
+  assert.deepEqual(
+    [next['2-3'], next['2-4'], next['2-31'], next['2-32']],
+    ['S', 'R', 'R', 'S'],
+  )
 })

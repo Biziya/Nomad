@@ -110,3 +110,47 @@ export function rotationCells({
   }
   return { next, changed }
 }
+
+/** Days from a "2027-01-16" date to day index `day` of `year` (negative if before). */
+export function daysSince(cycleStart: string, year: number, day: number) {
+  const [y, m, d] = cycleStart.split('-').map(Number)
+  return (Date.UTC(year, 0, 1 + day) - Date.UTC(y, m - 1, d)) / 86400000
+}
+
+/**
+ * Fill from rosters: like rotationCells, but each person repeats their own
+ * steps counted from their own cycle start, so the cycle lines up with the
+ * real first site day even when the fill starts mid-cycle or before it.
+ */
+export function rosterCells({
+  people,
+  cells,
+  year,
+  start,
+  end,
+  overwrite,
+}: {
+  people: { person: Employee; steps: Step[]; cycleStart: string }[]
+  cells: Changes
+  year: number
+  start: number
+  end: number
+  overwrite: boolean
+}) {
+  let next = cells
+  let changed = 0
+  for (const { person, steps, cycleStart } of people) {
+    const result = rotationCells({
+      people: [person],
+      cells: next,
+      steps,
+      start,
+      end,
+      from: daysSince(cycleStart, year, start),
+      overwrite,
+    })
+    next = result.next
+    changed += result.changed
+  }
+  return { next, changed }
+}
