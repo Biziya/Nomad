@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Dropdown } from './Dropdown'
 
 type Me = { name: string; account: string; domain: string; verifiedAt: string }
 
@@ -80,19 +81,18 @@ export function UserCard({
             <label htmlFor="access-level">Access level</label>
           </dt>
           <dd className="access-level">
-            <select
+            <Dropdown
               id="access-level"
-              title="Change access level"
               value={role}
-              onChange={(e) => {
-                e.currentTarget.closest<HTMLElement>('[popover]')?.hidePopover()
-                setRole(e.target.value)
+              options={ROLES.map((r) => ({ value: r }))}
+              onChange={(r) => {
+                document
+                  .getElementById('access-level')
+                  ?.closest<HTMLElement>('[popover]')
+                  ?.hidePopover()
+                setRole(r)
               }}
-            >
-              {ROLES.map((r) => (
-                <option key={r}>{r}</option>
-              ))}
-            </select>
+            />
           </dd>
           <dt>Last verified</dt>
           <dd>{verified}</dd>

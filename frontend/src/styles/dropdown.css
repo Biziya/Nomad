@@ -1,0 +1,52 @@
+/* The one dropdown (components/Dropdown.tsx): same look everywhere. */
+@layer components {
+  .dropdown {
+    @apply relative w-full min-w-0;
+  }
+  .dropdown-button {
+    @apply h-[38px] w-full justify-between gap-2 rounded-[8px] border border-solid border-line-strong bg-white px-3 text-left text-[13px] text-ink;
+    box-shadow: 0 1px 2px #14253407;
+  }
+  .dropdown-button > span {
+    @apply min-w-0 truncate;
+  }
+  .dropdown-button:enabled:hover {
+    @apply border-subtle;
+  }
+  .dropdown-button:focus-visible,
+  .dropdown[data-open] .dropdown-button {
+    @apply border-primary;
+    outline: 2px solid var(--color-primary-tint);
+  }
+  .dropdown-button svg {
+    @apply size-4 text-muted transition-transform;
+  }
+  .dropdown[data-open] .dropdown-button svg {
+    @apply rotate-180;
+  }
+  .dropdown-placeholder {
+    @apply text-subtle;
+  }
+  .dropdown-list {
+    @apply absolute top-[calc(100%+4px)] left-0 z-30 m-0 max-h-[260px] min-w-full list-none overflow-auto rounded-[10px] border border-solid border-line bg-white p-1 text-[13px];
+    box-shadow: 0 10px 30px #14233426;
+  }
+  .dropdown[data-up] .dropdown-list {
+    @apply top-auto bottom-[calc(100%+4px)];
+  }
+  .dropdown-list li {
+    @apply flex cursor-pointer items-center gap-2 rounded-[7px] py-[7px] pr-3 pl-2 whitespace-nowrap text-ink;
+  }
+  .dropdown-list li[data-active] {
+    @apply bg-hover;
+  }
+  .dropdown-list li[aria-selected='true'] {
+    @apply font-semibold text-primary;
+  }
+  .dropdown-list li svg {
+    @apply invisible size-4 text-primary;
+  }
+  .dropdown-list li[aria-selected='true'] svg {
+    @apply visible;
+  }
+}

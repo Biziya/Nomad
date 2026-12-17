@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Dropdown } from '../components/Dropdown'
 import { rosterKinds, type Worker } from './team'
 
 /** Roster (14/14, 5/4 or none) and cycle start, in the Edit worker form. */
@@ -8,18 +9,18 @@ export function RosterFields({ worker }: { worker: Worker }) {
     <div className="roster-fields">
       <label>
         <span>Roster</span>
-        <select
+        <Dropdown
           name="Roster"
           value={kind}
-          onChange={(e) => setKind(e.target.value)}
-        >
-          <option value="">None</option>
-          {Object.entries(rosterKinds).map(([name, k]) => (
-            <option key={name} value={name}>
-              {name} ({k.site}/{k.rest} days)
-            </option>
-          ))}
-        </select>
+          options={[
+            { value: '', label: 'None', text: 'None' },
+            ...Object.entries(rosterKinds).map(([name, k]) => ({
+              value: name,
+              label: name + ' (' + k.site + '/' + k.rest + ' days)',
+            })),
+          ]}
+          onChange={setKind}
+        />
       </label>
       {kind && (
         <label>
