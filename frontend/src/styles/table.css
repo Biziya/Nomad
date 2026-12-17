@@ -161,6 +161,10 @@
     outline: 2px solid var(--color-primary);
     outline-offset: -2px;
   }
+  /* A person added or edited but not saved yet: an amber bar on the left. */
+  .schedule th.name[data-unsaved] {
+    box-shadow: inset 3px 0 0 #f59e0b;
+  }
   /* Edited but not saved yet: an amber bar along the bottom of the cell. */
   .schedule td button[data-unsaved] {
     box-shadow: inset 0 -3px 0 #f59e0b;

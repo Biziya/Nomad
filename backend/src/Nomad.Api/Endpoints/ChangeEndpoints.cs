@@ -7,7 +7,7 @@ namespace Nomad.Api.Endpoints;
 
 public static class ChangeEndpoints
 {
-    /// <summary>Save: schedule cells and new codes, all in one transaction.</summary>
+    /// <summary>Save: schedule cells, new codes and team changes, all in one transaction.</summary>
     public static void MapChangeEndpoints(this WebApplication app)
     {
         app.MapPost("/api/changes", async (ChangeSet changes, HttpContext context, CancellationToken cancel) =>
@@ -24,7 +24,7 @@ public static class ChangeEndpoints
             catch (ConflictException e)
             {
                 return Results.Problem(title: e.Message, statusCode: StatusCodes.Status409Conflict,
-                    extensions: new Dictionary<string, object?> { ["conflicts"] = e.Conflicts });
+                    extensions: new Dictionary<string, object?> { ["conflicts"] = e.Conflicts, ["people"] = e.People });
             }
             catch (ChangeRefusedException e)
             {

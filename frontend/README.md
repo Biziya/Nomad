@@ -15,13 +15,14 @@ start ─► useDatabase ─► api.ts ─► GET /api/roster, /api/codes, /api/
    API down?  └─► StatusScreen: "Can't reach the database" + Retry
    database empty but this browser has data? ─► MoveDataDialog ─► POST /api/import/browser
 
-edit cells / add code ─► usePending (memory only, undo/redo) ─► Save (N) ─► SaveDialog review
+edit cells / add code / team edit ─► usePending (memory only, undo/redo) ─► Save (N) ─► SaveDialog review
    ─► POST /api/changes ─► saved: reload │ conflict: nothing written, edits stay on screen
 ```
 
-Schedule cells and new codes save to the database (phase 3a). Edits stay unsaved, with an
-amber bar on each changed cell, until Save. Closing the tab with unsaved changes asks first.
-Team edits (add, edit or move people, rename teams) are hidden until phase 3b.
+Schedule cells, new codes and team edits (add, edit or move people; add or rename
+departments and teams) save to the database together. Edits stay unsaved, with an amber
+bar on each changed cell and person, until Save. Closing the tab with unsaved changes asks
+first. Deleting teams comes in phase 4; Excel import moves to the backend in phase 5.
 
 ## Folder tree
 
@@ -69,6 +70,8 @@ frontend/
 | `fromDatabase.ts` | Turns API answers into what the screen uses (`toView`), and turns this browser's saved data into one import (`toBrowserImport`). |
 | `pending.ts` | Pure Save logic: which cells really changed, the request body, the review lines ("A. Altan · 3 Mar: S → R") and the conflict message. |
 | `usePending.ts` | Unsaved cells and codes in memory; warns before the tab closes while anything is unsaved. |
+| `rosterChanges.ts` | Pure team-diff logic: compares the unsaved team with the database's and finds new departments, teams and people, edits, moves and renames, plus their review lines. |
+| `useTeamEdits.tsx` | The manager's team dialogs; each team edit becomes an unsaved change with undo. |
 | `SaveDialog.tsx` | The Save review window, plus `useSaveFlow`: Save, Discard (undoable) and Refresh (keeps unsaved edits). |
 | `MoveDataDialog.tsx` | Shown once while the database is empty: lists what this browser holds and moves it into the database on "Move data". The browser copy is left as it was. |
 | `usePreviewRole.ts` | The Guest / Manager / Developer preview switch, kept for this browser session only. |
@@ -93,7 +96,7 @@ frontend/
 
 | File | What it does |
 | --- | --- |
-| `ScheduleTable.tsx` | The year grid: sticky name columns, month headers, one cell per day; marks unsaved cells. |
+| `ScheduleTable.tsx` | The year grid: sticky name columns, month headers, one cell per day; marks unsaved cells and people. |
 | `ScheduleToolbar.tsx` | Search, department filter, previous/next month and refresh above the grid. |
 | `SelectionBar.tsx` | The action bar: selected-cell actions, and "N unsaved" with Discard and Save. |
 | `CodePicker.tsx` | The list of codes to put in selected cells. |
@@ -129,8 +132,8 @@ frontend/
 | File | What it does |
 | --- | --- |
 | `team.ts` | Team logic: workers, departments, teams, renames, moves, Excel parsing, duplicate checks. |
-| `TeamDirectory.tsx` | Departments, teams and workers with rename, delete and drag targets. |
-| `ManageTeam.tsx` | The Manage team window: add people and import Excel. |
+| `TeamDirectory.tsx` | Departments, teams and workers with rename and drag targets (delete buttons hidden until phase 4). |
+| `ManageTeam.tsx` | The Manage team window: add departments, teams and people (the Excel tab is hidden until phase 5). |
 | `RosterEditor.tsx` | The add/edit worker form and where they go. |
 | `TeamDialogs.tsx` | Opens the right team dialog: transfers, Manage team, roster edits. |
 | `TransferPrompts.tsx` | "Move this worker to ...?" confirmation. |
@@ -150,6 +153,7 @@ frontend/
 
 | File | What it tests |
 | --- | --- |
+| `rosterChanges.test.mjs` | Moves, renames (by position, and renamed twice), new department, team and person with cells, field-by-field review lines. |
 | `pending.test.mjs` | Which cells count as changes, the save request, review lines, date labels, conflict message. |
 | `database.test.mjs` | API answers become the screen's data; browser data becomes a correct import. |
 | `schedule.test.mjs` | Schedule rules and bulk assignments. |
@@ -174,6 +178,7 @@ npm run check
 ```
 
 `npm run dev` needs the backend running on port 5240 (see [../backend/README.md](../backend/README.md)).
+To use another API (for example a test one on a spare port), set `NOMAD_API` first: `$env:NOMAD_API = "http://localhost:5299"`.
 `npm run check` runs the tests, TypeScript, then a production build. Run it before every PR.
 
 ## Rules for changes

@@ -36,13 +36,44 @@ export type BrowserImport = {
   }[]
   codes: { code: string; nameMn: string; nameEn: string; color: string }[]
 }
-/** One Save: changed cells (day 0 = 1 January) and new codes. */
+export type PersonValues = {
+  department: string
+  team: string
+  surname: string
+  givenName: string
+  registerNo: string
+  workPhone: string | null
+}
+/** The team part of a Save; names are as they will be after it. */
+export type RosterChangeSet = {
+  departments: string[]
+  teams: { department: string; name: string }[]
+  renames: {
+    kind: 'department' | 'team'
+    department: string
+    from: string
+    to: string
+  }[]
+  newEmployees: { key: string; values: PersonValues }[]
+  employeeEdits: { id: number; before: PersonValues; after: PersonValues }[]
+}
+/**
+ * One Save: changed cells (day 0 = 1 January), new codes and team changes.
+ * A cell for a person added in the same save has employeeId 0 and newKey.
+ */
 export type ChangeSet = {
   year: number
-  cells: { employeeId: number; day: number; before: string; after: string }[]
+  cells: {
+    employeeId: number
+    newKey?: string
+    day: number
+    before: string
+    after: string
+  }[]
   codes: { code: string; nameMn: string; nameEn: string; color: string }[]
+  roster: RosterChangeSet
 }
-export type SaveResult = { cells: number; codes: number }
+export type SaveResult = { cells: number; codes: number; people: number }
 export type Conflict = {
   employeeId: number
   day: number
@@ -64,6 +95,7 @@ export class ApiError extends Error {
     message: string,
     readonly status: number,
     readonly conflicts: Conflict[] = [],
+    readonly people: number[] = [],
   ) {
     super(message)
   }
@@ -91,6 +123,7 @@ async function request<T>(
       problem?.title ?? 'The API answered ' + response.status + '.',
       response.status,
       problem?.conflicts ?? [],
+      problem?.people ?? [],
     )
   }
   return (await response.json()) as T
