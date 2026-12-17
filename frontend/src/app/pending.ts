@@ -157,3 +157,14 @@ export function codeUses(
   }
   return uses
 }
+
+/** The Save button's text: "All saved" with nothing to save, else "Save (N)". */
+export const saveLabel = (count: number) =>
+  count > 0 ? 'Save (' + count + ')' : 'All saved'
+
+/** The review window's opening line. */
+export const saveQuestion = (count: number) =>
+  'You are about to save ' +
+  count +
+  (count === 1 ? ' change' : ' changes') +
+  ' to the database. Everything is saved together, or nothing is.'

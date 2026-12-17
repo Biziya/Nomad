@@ -7,6 +7,7 @@ import { Sidebar, Header } from './components/Layout'
 import { SettingsPage, AddCodeDialog } from './settings/SettingsPage'
 import { HelpDialog } from './components/HelpDialog'
 import { HistoryControls } from './components/HistoryControls'
+import { SaveButtons } from './components/SaveButtons'
 import { StatusScreen } from './components/StatusScreen'
 import { ScheduleToolbar } from './schedule/ScheduleToolbar'
 import { ScheduleTable } from './schedule/ScheduleTable'
@@ -29,6 +30,7 @@ import { useSettingsPage } from './app/useSettingsPage'
 import {
   scrollToToday,
   trimLeadingSpace,
+  useSaveShortcut,
   useUndoShortcuts,
 } from './app/shortcuts'
 
@@ -181,6 +183,27 @@ function Workspace({
     } else if (team.managing) team.setManaging(false)
   }
   useUndoShortcuts(guest, applyHistory)
+  function openSave() {
+    if (unsaved.count) saveFlow.open()
+    else notify('success', 'Nothing is waiting to be saved.', 'All saved')
+  }
+  useSaveShortcut(
+    guest ||
+      team.busy ||
+      grid.editing ||
+      addingCode ||
+      saveFlow.saving ||
+      help ||
+      (!!moveData && !moveLater),
+    openSave,
+  )
+  const saveButtons = (
+    <SaveButtons
+      count={unsaved.count}
+      save={saveFlow.open}
+      discard={saveFlow.discard}
+    />
+  )
   const controls = (
     <HistoryControls
       undo={editHistory.undo}
@@ -213,6 +236,7 @@ function Workspace({
       <main className="flex min-h-0 flex-col px-[26px] pb-3 max-[981px]:px-[14px] max-[691px]:flex-1">
         <Header
           refresh={saveFlow.refresh}
+          save={!guest && saveButtons}
           role={role}
           settings={settings}
           showHelp={showHelp}
@@ -251,9 +275,6 @@ function Workspace({
             <SelectionBar
               guest={guest}
               controls={controls}
-              unsaved={unsaved.count}
-              save={saveFlow.open}
-              discard={saveFlow.discard}
               employees={rows.length}
               count={grid.count}
               selecting={!!grid.range}
@@ -290,6 +311,7 @@ function Workspace({
       {saveFlow.dialog}
       {team.dialogs(
         controls,
+        saveButtons,
         selected.length === 1 ? selected[0] : '',
         (name) => setSelectedDepartments([name]),
       )}

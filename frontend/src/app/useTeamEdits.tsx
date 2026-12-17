@@ -88,6 +88,7 @@ export function useTeamEdits({
     busy: !!(target || transfer || drag.worker),
     dialogs: (
       controls: ReactNode,
+      saveButtons: ReactNode,
       current: string,
       showDepartment: (name: string) => void,
     ) =>
@@ -97,6 +98,7 @@ export function useTeamEdits({
           drag={drag}
           notify={notify}
           controls={controls}
+          saveButtons={saveButtons}
           current={current}
           revision={revision}
           managing={managing}

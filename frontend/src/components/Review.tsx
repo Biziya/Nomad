@@ -54,7 +54,7 @@ export function Review({
       {children}
       <div className="review-buttons mt-[22px] flex flex-wrap justify-end gap-[9px]">
         <button
-          autoFocus={cancel === 'Back'}
+          autoFocus={cancel !== undefined}
           className="control"
           onClick={onCancel}
         >

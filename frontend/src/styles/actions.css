@@ -50,12 +50,24 @@
   .team-button:hover {
     @apply border-primary bg-[#effbf7];
   }
-  .unsaved {
-    @apply flex items-center gap-2 border-0 border-l border-solid border-line pl-3;
+  .save-buttons {
+    @apply flex items-center gap-2;
   }
-  .unsaved-count {
-    @apply rounded-full bg-amber-100 px-2.5 py-0.5 font-semibold whitespace-nowrap text-amber-800;
+  .save-buttons .action-button {
+    @apply h-[34px];
+  }
+  .save-buttons .action-button:disabled {
+    @apply cursor-default border-line bg-white text-muted opacity-100;
+  }
+  .save-pending {
+    @apply border-amber-500 bg-amber-500 text-white;
     font-variant-numeric: tabular-nums;
+  }
+  .save-pending:hover {
+    @apply border-amber-600 bg-amber-600;
+  }
+  .team-save {
+    @apply mt-[18px] flex flex-wrap items-center justify-end gap-3 border-0 border-t border-solid border-line pt-[14px] text-[13px] text-muted;
   }
   .history-controls {
     @apply h-8 overflow-hidden;
