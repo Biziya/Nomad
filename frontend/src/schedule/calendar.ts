@@ -53,3 +53,22 @@ export function indexOf(year: number, value: string) {
   if (y !== year || !m || !d) return null
   return (Date.UTC(y, m - 1, d) - Date.UTC(year, 0, 1)) / 86400000
 }
+
+/**
+ * The 12 months of the picker's year: which one is on screen, which holds
+ * today, and which fall outside the years the app can open.
+ */
+export function monthGrid(
+  year: number,
+  shown: { year: number; month: number },
+  now = today,
+) {
+  return months.map((name, month) => ({
+    month,
+    short: name.slice(0, 3),
+    name,
+    shown: year === shown.year && month === shown.month,
+    today: year === now.getFullYear() && month === now.getMonth(),
+    disabled: year < firstYear || year > lastYear,
+  }))
+}
