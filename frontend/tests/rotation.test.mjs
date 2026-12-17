@@ -8,6 +8,7 @@ import {
   daysSince,
   rosterCells,
   rotationCells,
+  tripShift,
 } from '../src/schedule/rotation.ts'
 
 const twoTwo = [
@@ -150,4 +151,30 @@ test('each person follows their own roster from their own cycle start', () => {
     [next['2-3'], next['2-4'], next['2-31'], next['2-32']],
     ['S', 'R', 'R', 'S'],
   )
+})
+
+test('going to site early or late is measured from the nearest planned start', () => {
+  // 14/14 from 16 Jan 2027 (day 15): next planned starts 13 Feb (day 43).
+  assert.deepEqual(tripShift(28, '2027-01-16', 2027, 15), {
+    by: 0,
+    planned: 15,
+  })
+  assert.deepEqual(tripShift(28, '2027-01-16', 2027, 41), {
+    by: -2,
+    planned: 43,
+  })
+  assert.deepEqual(tripShift(28, '2027-01-16', 2027, 46), {
+    by: 3,
+    planned: 43,
+  })
+  // 5/4 from 1 Dec 2026; the next start is 2 Feb 2027 (day 32); 30 Jan is early.
+  assert.deepEqual(tripShift(63, '2026-12-01', 2027, 29), {
+    by: -3,
+    planned: 32,
+  })
+  // Before the cycle start counts backwards: 19 Dec 2026 (day -13) was a start.
+  assert.deepEqual(tripShift(28, '2027-01-16', 2027, 0), {
+    by: 13,
+    planned: -13,
+  })
 })
