@@ -12,7 +12,12 @@ export function Modal({
   children: ReactNode
 }) {
   const ref = useRef<HTMLDialogElement>(null)
-  useLayoutEffect(() => ref.current?.showModal(), [])
+  // showModal() focuses the first button (Close); a button marked
+  // data-autofocus, such as a review's Cancel, takes focus instead.
+  useLayoutEffect(() => {
+    ref.current?.showModal()
+    ref.current?.querySelector<HTMLElement>('[data-autofocus]')?.focus()
+  }, [])
   return (
     <dialog
       aria-label={title}
