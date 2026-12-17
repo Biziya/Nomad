@@ -16,5 +16,6 @@ app.MapHealthEndpoints();
 app.MapAccountEndpoints();
 app.MapScheduleEndpoints();
 app.MapImportEndpoints();
+app.MapChangeEndpoints();
 
 app.Run();

@@ -250,13 +250,17 @@ const DayCells = memo(
       const code = changes[key] ?? employee.days[d.index]
       const item = lookup[code]
       const label = employee.name + ' · ' + months[month] + ' ' + d.day
+      const unsaved = !guest && code !== (employee.days[d.index] ?? '')
       return (
         <td key={key} className={d.css}>
           <button
             className={code.length > 3 ? 'long' : ''}
             style={codeStyle(item?.color)}
             title={item?.en || (guest ? 'No shift' : 'Assign code')}
-            aria-label={label + ' ' + (code || 'Empty')}
+            aria-label={
+              label + ' ' + (code || 'Empty') + (unsaved ? ', unsaved' : '')
+            }
+            data-unsaved={unsaved || undefined}
             disabled={guest}
             {...(guest
               ? {}

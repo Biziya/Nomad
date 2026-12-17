@@ -14,10 +14,14 @@ start ─► useDatabase ─► api.ts ─► GET /api/roster, /api/codes, /api/
               │
    API down?  └─► StatusScreen: "Can't reach the database" + Retry
    database empty but this browser has data? ─► MoveDataDialog ─► POST /api/import/browser
+
+edit cells / add code ─► usePending (memory only, undo/redo) ─► Save (N) ─► SaveDialog review
+   ─► POST /api/changes ─► saved: reload │ conflict: nothing written, edits stay on screen
 ```
 
-Phase 2: the screen reads from the database and is read-only. Saving changes to the
-database comes in phase 3; until then the edit tools are hidden or locked.
+Schedule cells and new codes save to the database (phase 3a). Edits stay unsaved, with an
+amber bar on each changed cell, until Save. Closing the tab with unsaved changes asks first.
+Team edits (add, edit or move people, rename teams) are hidden until phase 3b.
 
 ## Folder tree
 
@@ -63,6 +67,9 @@ frontend/
 | --- | --- |
 | `useDatabase.ts` | Loads roster, codes and this year's schedule from the API. States: loading, error, ready. `reload()` fetches again. |
 | `fromDatabase.ts` | Turns API answers into what the screen uses (`toView`), and turns this browser's saved data into one import (`toBrowserImport`). |
+| `pending.ts` | Pure Save logic: which cells really changed, the request body, the review lines ("A. Altan · 3 Mar: S → R") and the conflict message. |
+| `usePending.ts` | Unsaved cells and codes in memory; warns before the tab closes while anything is unsaved. |
+| `SaveDialog.tsx` | The Save review window, plus `useSaveFlow`: Save, Discard (undoable) and Refresh (keeps unsaved edits). |
 | `MoveDataDialog.tsx` | Shown once while the database is empty: lists what this browser holds and moves it into the database on "Move data". The browser copy is left as it was. |
 | `usePreviewRole.ts` | The Guest / Manager / Developer preview switch, kept for this browser session only. |
 | `useSettingsPage.ts` | Follows the `#settings` address; sends guests back to `#schedule`. |
@@ -86,9 +93,9 @@ frontend/
 
 | File | What it does |
 | --- | --- |
-| `ScheduleTable.tsx` | The year grid: sticky name columns, month headers, one cell per day. |
+| `ScheduleTable.tsx` | The year grid: sticky name columns, month headers, one cell per day; marks unsaved cells. |
 | `ScheduleToolbar.tsx` | Search, department filter, previous/next month and refresh above the grid. |
-| `SelectionBar.tsx` | The action bar for selected cells; shows "Read-only" in phase 2. |
+| `SelectionBar.tsx` | The action bar: selected-cell actions, and "N unsaved" with Discard and Save. |
 | `CodePicker.tsx` | The list of codes to put in selected cells. |
 | `DepartmentFilter.tsx` | The department filter dropdown. |
 | `calendar.ts` | Months, today, the current year and days per month. |
@@ -103,13 +110,13 @@ frontend/
 
 | File | What it does |
 | --- | --- |
-| `SettingsPage.tsx` | Shift code list with colours and both descriptions; adding codes (hidden while read-only). |
+| `SettingsPage.tsx` | Shift code list with colours and both descriptions; adding codes (saved with the next Save; hidden for guests). |
 
 ### src/shared/
 
 | File | What it does |
 | --- | --- |
-| `api.ts` | Every call to the backend, each with a time limit; a failed call becomes `ApiError` with the API's message. |
+| `api.ts` | Every call to the backend, each with a time limit; a failed call becomes `ApiError` with the API's message (and the conflicts for a refused Save). |
 | `storage.ts` | Reads and writes browser storage safely (old formats, damaged data, full storage). |
 | `useStored.ts` | A React value kept in browser storage. |
 | `history.ts` | The undo/redo stacks (last 100 steps). |
@@ -143,6 +150,7 @@ frontend/
 
 | File | What it tests |
 | --- | --- |
+| `pending.test.mjs` | Which cells count as changes, the save request, review lines, date labels, conflict message. |
 | `database.test.mjs` | API answers become the screen's data; browser data becomes a correct import. |
 | `schedule.test.mjs` | Schedule rules and bulk assignments. |
 | `boundaries.test.mjs` | Travel pairs across months and the year end. |

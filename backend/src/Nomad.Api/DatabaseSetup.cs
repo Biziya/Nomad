@@ -20,6 +20,7 @@ public static class DatabaseSetup
             builder.Services.AddSingleton<CodeRepository>();
             builder.Services.AddSingleton<ScheduleRepository>();
             builder.Services.AddSingleton<BrowserImportRepository>();
+            builder.Services.AddSingleton<ChangesRepository>();
         }
     }
 

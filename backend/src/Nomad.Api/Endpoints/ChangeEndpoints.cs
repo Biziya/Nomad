@@ -1,0 +1,40 @@
+using Nomad.Api.Changes;
+using Nomad.Data;
+using Nomad.Data.Repositories;
+using Npgsql;
+
+namespace Nomad.Api.Endpoints;
+
+public static class ChangeEndpoints
+{
+    /// <summary>Save: schedule cells and new codes, all in one transaction.</summary>
+    public static void MapChangeEndpoints(this WebApplication app)
+    {
+        app.MapPost("/api/changes", async (ChangeSet changes, HttpContext context, CancellationToken cancel) =>
+        {
+            if (ChangeCheck.Problem(changes) is { } problem)
+                return Results.Problem(title: problem, statusCode: StatusCodes.Status400BadRequest);
+            if (DatabaseErrors.Get<ChangesRepository>(context) is not { } repository)
+                return DatabaseErrors.Unavailable();
+            try
+            {
+                var by = $"{Environment.UserDomainName}\\{Environment.UserName}";
+                return Results.Ok(await repository.SaveAsync(changes, by, cancel));
+            }
+            catch (ConflictException e)
+            {
+                return Results.Problem(title: e.Message, statusCode: StatusCodes.Status409Conflict,
+                    extensions: new Dictionary<string, object?> { ["conflicts"] = e.Conflicts });
+            }
+            catch (ChangeRefusedException e)
+            {
+                return Results.Problem(title: e.Message, statusCode: StatusCodes.Status400BadRequest);
+            }
+            catch (PostgresException e) when (e.SqlState.StartsWith("23"))
+            {
+                return Results.Problem(title: "The database refused the save: " + e.MessageText,
+                    statusCode: StatusCodes.Status400BadRequest);
+            }
+        }).WithRequestTimeout(TimeSpan.FromMinutes(1));
+    }
+}

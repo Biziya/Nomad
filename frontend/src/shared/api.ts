@@ -36,6 +36,20 @@ export type BrowserImport = {
   }[]
   codes: { code: string; nameMn: string; nameEn: string; color: string }[]
 }
+/** One Save: changed cells (day 0 = 1 January) and new codes. */
+export type ChangeSet = {
+  year: number
+  cells: { employeeId: number; day: number; before: string; after: string }[]
+  codes: { code: string; nameMn: string; nameEn: string; color: string }[]
+}
+export type SaveResult = { cells: number; codes: number }
+export type Conflict = {
+  employeeId: number
+  day: number
+  expected: string
+  actual: string
+}
+
 export type ImportResult = {
   departments: number
   teams: number
@@ -49,6 +63,7 @@ export class ApiError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    readonly conflicts: Conflict[] = [],
   ) {
     super(message)
   }
@@ -75,6 +90,7 @@ async function request<T>(
     throw new ApiError(
       problem?.title ?? 'The API answered ' + response.status + '.',
       response.status,
+      problem?.conflicts ?? [],
     )
   }
   return (await response.json()) as T
@@ -88,6 +104,16 @@ export const api = {
   importBrowser: (body: BrowserImport) =>
     request<ImportResult>(
       '/api/import/browser',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      },
+      60,
+    ),
+  saveChanges: (body: ChangeSet) =>
+    request<SaveResult>(
+      '/api/changes',
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
