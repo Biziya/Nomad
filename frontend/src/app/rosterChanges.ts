@@ -162,6 +162,14 @@ export function rosterChanges(
   }
 }
 
+/** Rows to mark as unsaved in the grid: new people (by key) and edited ones. */
+export function touchedPeople(set: RosterChangeSet) {
+  return new Set([
+    ...set.newEmployees.map((e) => e.key),
+    ...set.employeeEdits.map((e) => String(e.id)),
+  ])
+}
+
 export function rosterCount(set: RosterChangeSet) {
   return (
     set.departments.length +

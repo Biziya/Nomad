@@ -1,6 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { daysIn, monthDays, stepMonth } from '../src/schedule/calendar.ts'
+import {
+  dateOf,
+  daysIn,
+  indexOf,
+  monthDays,
+  stepMonth,
+} from '../src/schedule/calendar.ts'
 
 test('a leap year has 366 days', () => {
   assert.equal(daysIn(2026), 365)
@@ -25,4 +31,13 @@ test('month days follow the year shown', () => {
   assert.equal(dec.at(-1).index, 365)
   // 1 Jan 2027 is a Friday.
   assert.equal(monthDays(2027, 0)[0].label, 'Fr')
+})
+
+test('date inputs map to day indexes of the year', () => {
+  assert.equal(dateOf(2027, 0), '2027-01-01')
+  assert.equal(dateOf(2028, 365), '2028-12-31')
+  assert.equal(indexOf(2027, '2027-01-04'), 3)
+  assert.equal(indexOf(2028, '2028-12-31'), 365)
+  assert.equal(indexOf(2027, '2026-12-31'), null)
+  assert.equal(indexOf(2027, ''), null)
 })

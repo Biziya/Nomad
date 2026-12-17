@@ -1,0 +1,108 @@
+/* Month preview grid and the Fill rotation dialog */
+@layer components {
+  .month-preview {
+    @apply mt-[14px] text-[12px];
+  }
+  .preview-frame {
+    @apply mt-2 max-h-[260px] overflow-auto rounded-[10px] border border-solid border-line;
+  }
+  .preview-frame table {
+    @apply border-collapse;
+  }
+  .preview-frame th,
+  .preview-frame td {
+    @apply h-[26px] min-w-[26px] border-0 border-r border-b border-solid border-line p-0 text-center text-[11px] whitespace-nowrap;
+  }
+  .preview-frame thead th {
+    @apply sticky top-0 z-[1] bg-[#f8fafb] font-semibold leading-tight text-muted;
+  }
+  .preview-frame th.weekend {
+    @apply text-red-600;
+  }
+  .preview-frame .name {
+    @apply sticky left-0 z-[2] max-w-[150px] overflow-hidden bg-white px-2 text-left text-ellipsis;
+  }
+  .preview-frame thead .name {
+    @apply z-[3] bg-[#f8fafb];
+  }
+  .preview-frame td[data-changed] {
+    box-shadow: inset 0 0 0 2px #f59e0b;
+    @apply font-semibold;
+  }
+  .preview-empty {
+    @apply mt-[14px] text-[13px] text-muted;
+  }
+
+  /* Fill rotation */
+  dialog:has(.rotation) {
+    width: min(900px, 96vw);
+  }
+  .rotation {
+    @apply grid grid-cols-[minmax(0,1.2fr)_minmax(220px,1fr)] gap-[22px] text-[13px] max-[721px]:grid-cols-1;
+  }
+  .rotation select,
+  .rotation input[type='number'],
+  .rotation input[type='date'] {
+    @apply static w-auto rounded-[8px] bg-white p-[6px] opacity-100;
+    border: 1px solid #d9e0e6;
+  }
+  .presets {
+    @apply mb-3 flex flex-wrap gap-2;
+  }
+  .presets .control {
+    @apply h-8 px-3 text-[12px] font-semibold;
+  }
+  .steps {
+    @apply m-0 mb-2 grid list-none gap-2 p-0;
+  }
+  .steps li {
+    @apply flex items-center gap-2;
+  }
+  .steps select {
+    @apply min-w-[90px];
+  }
+  .steps input {
+    @apply w-[70px];
+  }
+  .rotation .dates {
+    @apply mt-4 flex flex-wrap gap-3;
+  }
+  .rotation .dates label,
+  .rotation .modes {
+    @apply grid gap-1;
+  }
+  .rotation .dates label span {
+    @apply text-[12px] text-muted;
+  }
+  .rotation .dates input[type='number'] {
+    @apply w-[80px];
+  }
+  .rotation .modes {
+    @apply mt-4;
+  }
+  /* Plain radios here, not the colour swatches used elsewhere. */
+  .rotation .modes input[type='radio'] {
+    @apply m-0 size-4 accent-[var(--color-primary)];
+    appearance: auto;
+    outline: none;
+  }
+  .rotation .modes label,
+  .people-picker label {
+    @apply flex items-center gap-2;
+  }
+  .people-picker {
+    @apply m-0 min-w-0 border-0 p-0;
+  }
+  .people-picker legend {
+    @apply mb-2 p-0 font-semibold;
+  }
+  .people-list {
+    @apply max-h-[300px] overflow-auto rounded-[10px] border border-solid border-line p-2;
+  }
+  .team-pick {
+    @apply mt-1 py-1 font-semibold;
+  }
+  .person-pick {
+    @apply py-[3px] pl-5;
+  }
+}

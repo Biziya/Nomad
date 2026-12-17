@@ -27,6 +27,9 @@ import { useCodeEdits } from './app/useCodeEdits'
 import { useSettingsPage } from './app/useSettingsPage'
 import { useYearSwitch } from './app/useYearSwitch'
 import { useEditControls } from './app/useEditControls'
+import { useRotation } from './app/useRotation'
+import { touchedPeople } from './app/rosterChanges'
+import type { Changes, Employee } from './schedule/range'
 import { scrollToToday, trimLeadingSpace } from './app/shortcuts'
 
 export default function App() {
@@ -131,39 +134,47 @@ function Workspace({
       ),
     [roster, selected, query, view, year],
   )
-  const touched = useMemo(
-    () =>
-      new Set([
-        ...unsaved.team.newEmployees.map((e) => e.key),
-        ...unsaved.team.employeeEdits.map((e) => String(e.id)),
-      ]),
-    [unsaved.team],
-  )
+  const touched = useMemo(() => touchedPeople(unsaved.team), [unsaved.team])
   const days = useMemo(() => monthDays(year, month), [year, month])
   const rows = groups.flatMap((g) => g.employees)
+  // Every schedule edit (cells, a fill or a rotation) passes the rules here.
+  function saveCells(next: Changes, affected: Employee[], message?: string) {
+    if (guest || switching) return false
+    try {
+      const checked = validateSchedule(affected, scheduleChanges, next, year)
+      const saved = editHistory.commit(
+        'schedule edit',
+        unsaved.pending,
+        { ...unsaved.pending, cells: checked },
+        unsaved.set,
+      )
+      if (saved && message)
+        notify('success', message + ' Save to keep them.', 'Not saved yet')
+      return saved
+    } catch (e) {
+      notify('warning', (e as Error).message)
+      return false
+    }
+  }
   const grid = useRange(
     rows,
     days[0].index,
     days.length,
     scheduleChanges,
-    (next, affected, message) => {
-      if (guest || switching) return false
-      try {
-        const checked = validateSchedule(affected, scheduleChanges, next, year)
-        const saved = editHistory.commit(
-          'schedule edit',
-          unsaved.pending,
-          { ...unsaved.pending, cells: checked },
-          unsaved.set,
-        )
-        if (saved && message) notify('success', message)
-        return saved
-      } catch (e) {
-        notify('warning', (e as Error).message)
-        return false
-      }
-    },
+    saveCells,
   )
+  const rotation = useRotation({
+    roster,
+    daysOf: (id) => view.days.get(id),
+    year,
+    cells: scheduleChanges,
+    entries,
+    lookup,
+    rows,
+    monthStart: days[0].index,
+    range: grid.range,
+    apply: saveCells,
+  })
   const saveFlow = useSaveFlow({
     unsaved,
     roster,
@@ -194,6 +205,7 @@ function Workspace({
       addingCode ||
       help ||
       !!years.dialog ||
+      !!rotation.dialog ||
       (!!moveData && !moveLater),
     history: editHistory,
     notify,
@@ -277,6 +289,7 @@ function Workspace({
               edit={() => grid.edit(true)}
               clear={() => grid.assign('')}
               deselect={grid.reset}
+              rotate={manager ? rotation.open : undefined}
             />
             <ScheduleTable
               frame={frame}
@@ -305,6 +318,7 @@ function Workspace({
         />
       )}
       {years.dialog}
+      {rotation.dialog}
       {saveFlow.dialog}
       {team.dialogs(
         controls,
