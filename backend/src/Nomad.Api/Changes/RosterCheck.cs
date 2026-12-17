@@ -40,6 +40,19 @@ public static class RosterCheck
         if (edits.GroupBy(e => e.Id).FirstOrDefault(g => g.Count() > 1) is { } edited)
             return $"Employee {edited.Key} is edited twice.";
 
+        var removed = (roster.RemovedEmployees ?? []).Select(r => r.Id).ToList();
+        var restored = (roster.RestoredEmployees ?? []).Select(r => r.Id).ToList();
+        var touched = edits.Select(e => e.Id).Concat(removed).Concat(restored).ToList();
+        if (touched.GroupBy(id => id).FirstOrDefault(g => g.Count() > 1) is { } twiceTouched)
+            return $"Employee {twiceTouched.Key} is changed in two ways at once.";
+        if ((roster.RestoredEmployees ?? []).Any(r => string.IsNullOrWhiteSpace(r.Department) || string.IsNullOrWhiteSpace(r.Team)))
+            return "A restored person needs a team.";
+        if ((roster.RemovedTeams ?? []).Any(t => string.IsNullOrWhiteSpace(t.Department) || string.IsNullOrWhiteSpace(t.Name))
+            || (roster.RemovedDepartments ?? []).Any(string.IsNullOrWhiteSpace))
+            return "A team or department to delete has no name.";
+        if (cells.FirstOrDefault(c => removed.Contains(c.EmployeeId)) is { } gone)
+            return $"Employee {gone.EmployeeId} is removed, so their cells can't change in the same save.";
+
         var keys = (roster.NewEmployees ?? []).Select(p => p.Key).ToList();
         if (keys.Any(string.IsNullOrWhiteSpace) || keys.Distinct().Count() != keys.Count)
             return "Each new person needs a different key.";

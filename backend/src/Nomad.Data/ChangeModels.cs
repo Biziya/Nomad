@@ -5,7 +5,8 @@ namespace Nomad.Data;
 /// written together in one transaction. Day is 0-based within Year (0 = 1 January).
 /// </summary>
 public sealed record ChangeSet(
-    int Year, IReadOnlyList<CellChange> Cells, IReadOnlyList<ImportCode> Codes, RosterChanges? Roster = null);
+    int Year, IReadOnlyList<CellChange> Cells, IReadOnlyList<ImportCode> Codes, RosterChanges? Roster = null,
+    IReadOnlyList<string>? RemovedCodes = null);
 
 /// <summary>
 /// Before is what the screen showed when loaded; "" means an empty cell.
@@ -16,7 +17,7 @@ public sealed record CellChange(int EmployeeId, int Day, string Before, string A
 /// <summary>A cell someone else changed since the screen loaded it.</summary>
 public sealed record Conflict(int EmployeeId, int Day, string Expected, string Actual);
 
-public sealed record SaveResult(int Cells, int Codes, int People = 0);
+public sealed record SaveResult(int Cells, int Codes, int People = 0, int Removed = 0);
 
 /// <summary>Someone else saved some of the same cells or people first; nothing was written.</summary>
 public sealed class ConflictException(IReadOnlyList<Conflict> conflicts, IReadOnlyList<int>? people = null)

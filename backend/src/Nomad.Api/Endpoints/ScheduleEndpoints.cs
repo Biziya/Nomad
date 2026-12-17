@@ -12,6 +12,11 @@ public static class ScheduleEndpoints
                 ? Results.Ok(await roster.GetAsync(cancel))
                 : DatabaseErrors.Unavailable());
 
+        app.MapGet("/api/roster/removed", async (HttpContext context, CancellationToken cancel) =>
+            DatabaseErrors.Get<RosterRepository>(context) is { } roster
+                ? Results.Ok(await roster.GetRemovedAsync(cancel))
+                : DatabaseErrors.Unavailable());
+
         app.MapGet("/api/codes", async (HttpContext context, CancellationToken cancel) =>
             DatabaseErrors.Get<CodeRepository>(context) is { } codes
                 ? Results.Ok(await codes.ListAsync(cancel))

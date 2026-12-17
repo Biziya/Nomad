@@ -9,6 +9,7 @@ import {
   renameDepartment,
   renameTeam,
   removeEmpty,
+  removeWorker,
   type Unit,
   type Roster,
   type Worker,
@@ -41,7 +42,7 @@ export function RosterDialog({
 }: {
   target: EditTarget
   roster: Roster
-  apply: (next: Roster) => void
+  apply: (next: Roster, message?: string) => void
   close: () => void
 }) {
   return (
@@ -177,10 +178,11 @@ function RosterEditor({
 }: {
   target: EditTarget
   roster: Roster
-  apply: (r: Roster) => void
+  apply: (r: Roster, message?: string) => void
   close: () => void
 }) {
   const [issue, setError] = useState('')
+  const [removing, setRemoving] = useState(false)
   const [pending, confirm] = useState<{
     roster: Roster
     changes: Change[]
@@ -192,7 +194,7 @@ function RosterEditor({
           { label: 'Department', after: target.name },
           ...(target.team ? [{ label: 'Team', after: target.team }] : []),
         ]}
-        note="You can undo this until you reload the page."
+        note="It stays until you save. Saving keeps the record, so nothing that used it breaks."
         action={target.team ? 'Delete team' : 'Delete department'}
         danger
         onCancel={close}
@@ -208,6 +210,23 @@ function RosterEditor({
       </Review>
     )
   const worker = target.kind === 'worker' ? target.worker : null
+  if (worker && removing)
+    return (
+      <Review
+        changes={[
+          { label: 'Person', after: displayName(worker) },
+          { label: 'Team', after: worker.department + ' / ' + worker.team },
+        ]}
+        note="Their past schedule stays. After saving, Manage team → Removed people can bring them back."
+        action="Remove person"
+        cancel="Back"
+        danger
+        onCancel={() => setRemoving(false)}
+        onAccept={() =>
+          apply(removeWorker(roster, worker.id), 'Person removed.')
+        }
+      />
+    )
   const original =
     target.kind === 'team'
       ? target.unit.name
@@ -287,6 +306,15 @@ function RosterEditor({
         )}
         {issue && <p role="alert">{issue}</p>}
         <div className="line">
+          {worker && (
+            <button
+              type="button"
+              className="control mr-auto"
+              onClick={() => setRemoving(true)}
+            >
+              <Trash2 /> Remove person
+            </button>
+          )}
           <button type="button" className="control" onClick={close}>
             Cancel
           </button>

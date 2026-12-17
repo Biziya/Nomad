@@ -28,10 +28,10 @@ export function Review({
         className="m-0 rounded-[10px] border border-solid border-line bg-[#f8fafb] text-[13px]"
         aria-live="polite"
       >
-        {changes.map(({ label, before, after }) => (
+        {changes.map(({ label, before, after }, i) => (
           <div
             className="grid grid-cols-[minmax(70px,25%)_1fr] items-baseline gap-[10px] px-[14px] py-[12px] leading-normal"
-            key={label}
+            key={i + label + after}
           >
             <dt>{label}</dt>
             <dd className="flex min-w-0 flex-wrap items-center gap-[6px] text-left">

@@ -3,9 +3,6 @@ import type { useWorkerDrag } from './useWorkerDrag'
 import type { EditTarget } from './RosterEditor'
 import { displayName, type Roster } from './team'
 
-// Deleting teams and departments from the database arrives in phase 4.
-const deleting = false
-
 /** Departments, teams and workers with rename, delete and drag targets. */
 export function TeamDirectory({
   roster,
@@ -20,8 +17,8 @@ export function TeamDirectory({
   return (
     <div className="directory max-h-[62vh] overflow-auto border-0 border-l border-solid border-line pr-[10px] pl-[22px] max-[721px]:max-h-none max-[721px]:border-0 max-[721px]:p-0">
       <p>
-        Open a team, then drag a worker to another team.
-        {deleting && ' Only empty teams and departments can be deleted.'}
+        Open a team, then drag a worker to another team. Only empty teams and
+        departments can be deleted.
       </p>
       {!names.length && <p>No departments yet.</p>}
       {names.map((name) => {
@@ -40,7 +37,6 @@ export function TeamDirectory({
                 <Pencil />
               </button>
               <button
-                hidden={!deleting}
                 disabled={units.length > 0}
                 title={
                   units.length ? 'Remove teams first' : 'Delete department'
@@ -78,7 +74,6 @@ export function TeamDirectory({
                       <Pencil />
                     </button>
                     <button
-                      hidden={!deleting}
                       disabled={!!count}
                       title={count ? 'Move workers first' : 'Delete team'}
                       aria-label={'Delete team ' + unit.name + ' in ' + name}

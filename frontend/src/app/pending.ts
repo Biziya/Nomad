@@ -5,12 +5,13 @@ import type { Roster } from '../team/team'
 import type { RenameRecord } from './rosterChanges'
 
 /**
- * Unsaved edits: cells keyed "workerId-dayIndex", codes added since the last
- * save, and the edited team (null = unchanged) with the renames made to it.
+ * Unsaved edits: cells keyed "workerId-dayIndex", codes added or deleted since
+ * the last save, and the edited team (null = unchanged) with its renames.
  */
 export type Pending = {
   cells: Record<string, string>
   codes: Entry[]
+  removedCodes: string[]
   roster: Roster | null
   renames: RenameRecord[]
 }
@@ -18,6 +19,7 @@ export type Pending = {
 export const nothingPending: Pending = {
   cells: {},
   codes: [],
+  removedCodes: [],
   roster: null,
   renames: [],
 }
@@ -39,7 +41,12 @@ export function changedCells(cells: Record<string, string>, base: Base) {
 }
 
 export function pendingCount(pending: Pending, base: Base, team: number) {
-  return changedCells(pending.cells, base).length + pending.codes.length + team
+  return (
+    changedCells(pending.cells, base).length +
+    pending.codes.length +
+    pending.removedCodes.length +
+    team
+  )
 }
 
 /** The body of POST /api/changes. */
@@ -49,17 +56,22 @@ export function toChangeSet(
   year: number,
   roster: RosterChangeSet,
 ): ChangeSet {
+  // A removed person's unsaved cells go with them.
+  const gone = new Set(roster.removedEmployees.map((r) => String(r.id)))
   return {
     year,
     roster,
-    cells: changedCells(pending.cells, base).map((c) => ({
-      ...(isSaved(c.id)
-        ? { employeeId: Number(c.id) }
-        : { employeeId: 0, newKey: c.id }),
-      day: c.day,
-      before: c.before,
-      after: c.after,
-    })),
+    removedCodes: pending.removedCodes,
+    cells: changedCells(pending.cells, base)
+      .filter((c) => !gone.has(c.id))
+      .map((c) => ({
+        ...(isSaved(c.id)
+          ? { employeeId: Number(c.id) }
+          : { employeeId: 0, newKey: c.id }),
+        day: c.day,
+        before: c.before,
+        after: c.after,
+      })),
     codes: pending.codes.map((c) => ({
       code: c.code,
       nameMn: c.mn,
@@ -88,10 +100,13 @@ export function reviewLines(
   name: (id: string) => string,
   team: Change[] = [],
 ): Change[] {
-  const codes = set.codes.map((c) => ({
-    label: 'New code ' + c.code,
-    after: c.nameEn + ' · ' + c.nameMn + ' · ' + c.color,
-  }))
+  const codes = [
+    ...set.codes.map((c) => ({
+      label: 'New code ' + c.code,
+      after: c.nameEn + ' · ' + c.nameMn + ' · ' + c.color,
+    })),
+    ...set.removedCodes.map((code) => ({ label: 'Delete code', after: code })),
+  ]
   const cells = [...set.cells]
     .sort(
       (a, b) =>
@@ -123,4 +138,22 @@ export function conflictSummary(
   const shown = items.slice(0, 3).join(', ')
   const more = items.length - 3
   return more > 0 ? shown + ' and ' + more + ' more' : shown
+}
+
+/** How many days on screen show this code, unsaved edits included. */
+export function codeUses(
+  code: string,
+  days: Map<string, readonly string[]>,
+  cells: Record<string, string>,
+) {
+  let uses = 0
+  for (const [id, row] of days)
+    row.forEach((value, day) => {
+      if ((cells[id + '-' + day] ?? value) === code) uses++
+    })
+  for (const [key, value] of Object.entries(cells)) {
+    const id = key.slice(0, key.lastIndexOf('-'))
+    if (value === code && !days.has(id)) uses++
+  }
+  return uses
 }

@@ -56,6 +56,22 @@ export type RosterChangeSet = {
   }[]
   newEmployees: { key: string; values: PersonValues }[]
   employeeEdits: { id: number; before: PersonValues; after: PersonValues }[]
+  removedEmployees: { id: number; before: PersonValues }[]
+  restoredEmployees: { id: number; department: string; team: string }[]
+  removedTeams: { department: string; name: string }[]
+  removedDepartments: string[]
+}
+/** A removed person; teamActive is false when their team was removed too. */
+export type RemovedPerson = {
+  id: number
+  surname: string
+  givenName: string
+  registerNo: string
+  workPhone: string | null
+  department: string
+  team: string
+  teamActive: boolean
+  removedAt: string
 }
 /**
  * One Save: changed cells (day 0 = 1 January), new codes and team changes.
@@ -72,8 +88,14 @@ export type ChangeSet = {
   }[]
   codes: { code: string; nameMn: string; nameEn: string; color: string }[]
   roster: RosterChangeSet
+  removedCodes: string[]
 }
-export type SaveResult = { cells: number; codes: number; people: number }
+export type SaveResult = {
+  cells: number
+  codes: number
+  people: number
+  removed: number
+}
 export type Conflict = {
   employeeId: number
   day: number
@@ -131,6 +153,7 @@ async function request<T>(
 
 export const api = {
   roster: () => request<ApiRoster>('/api/roster'),
+  removed: () => request<RemovedPerson[]>('/api/roster/removed'),
   codes: () => request<ApiCode[]>('/api/codes'),
   schedule: (year: number) =>
     request<ApiSchedule>('/api/schedule?year=' + year),

@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   changedCells,
+  codeUses,
   conflictSummary,
   dayLabel,
   pendingCount,
@@ -23,6 +24,10 @@ const noTeam = {
   renames: [],
   newEmployees: [],
   employeeEdits: [],
+  removedEmployees: [],
+  restoredEmployees: [],
+  removedTeams: [],
+  removedDepartments: [],
 }
 
 const pending = {
@@ -32,6 +37,7 @@ const pending = {
     '12-1': 'S', // empty -> S
     '11-2': '', // already empty: not a change
   },
+  removedCodes: [],
   codes: [{ code: 'YY', mn: 'Шинэ', en: 'New', color: '#abcdef' }],
 }
 
@@ -41,13 +47,21 @@ test('only cells that differ from the database count as changes', () => {
     { id: '12', day: 1, before: '', after: 'S' },
   ])
   assert.equal(pendingCount(pending, base, 0), 3)
-  assert.equal(pendingCount({ cells: { '11-0': 'UB' }, codes: [] }, base, 0), 0)
+  assert.equal(
+    pendingCount(
+      { cells: { '11-0': 'UB' }, codes: [], removedCodes: [] },
+      base,
+      0,
+    ),
+    0,
+  )
 })
 
 test('the save request carries before, after and new codes', () => {
   assert.deepEqual(toChangeSet(pending, base, 2026, noTeam), {
     year: 2026,
     roster: noTeam,
+    removedCodes: [],
     cells: [
       { employeeId: 11, day: 0, before: 'UB', after: 'R' },
       { employeeId: 12, day: 1, before: '', after: 'S' },
@@ -72,7 +86,7 @@ test('review lists new codes first, then cells by name and date', () => {
 
 test('clearing a cell reads as a change to Empty', () => {
   const set = toChangeSet(
-    { cells: { '11-61': '' }, codes: [] },
+    { cells: { '11-61': '' }, codes: [], removedCodes: [] },
     base,
     2026,
     noTeam,
@@ -98,4 +112,11 @@ test('conflict summary names three cells and counts the rest', () => {
     conflictSummary(2026, conflicts.slice(0, 1), [], name),
     'A. Altan · 1 Jan',
   )
+})
+
+test('code uses count saved days with unsaved edits on top', () => {
+  const cells = { '11-0': 'R', '11-5': 'S', 'new-1-3': 'S' }
+  assert.equal(codeUses('S', days, cells), 3) // 3 Mar, day 5 and the new person's cell
+  assert.equal(codeUses('UB', days, cells), 0) // 1 Jan was changed to R
+  assert.equal(codeUses('R', days, cells), 1)
 })

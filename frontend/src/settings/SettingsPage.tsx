@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react'
+import { Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import type { Entry } from '../data'
 import { Badge } from '../components/Badge'
@@ -17,9 +17,12 @@ const palette = [
 export function SettingsPage({
   entries,
   add,
+  remove,
 }: {
   entries: Entry[]
   add?: (v: boolean) => void
+  /** Deletes an unused code (saved with the next Save); hidden for guests. */
+  remove?: (code: string) => void
 }) {
   return (
     <>
@@ -39,6 +42,7 @@ export function SettingsPage({
               <th>Code</th>
               <th>Утга</th>
               <th>Description</th>
+              {remove && <th aria-label="Delete" />}
             </tr>
           </thead>
           <tbody>
@@ -51,6 +55,18 @@ export function SettingsPage({
                   {item.mn}
                 </td>
                 <td>{item.en}</td>
+                {remove && (
+                  <td className="w-10">
+                    <button
+                      className="icon-button"
+                      aria-label={'Delete code ' + item.code}
+                      title="Delete (only if no day uses it)"
+                      onClick={() => remove(item.code)}
+                    >
+                      <Trash2 />
+                    </button>
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>

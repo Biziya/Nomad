@@ -110,7 +110,7 @@ export function SaveDialog({
 }) {
   const [busy, setBusy] = useState(false)
   const lines = useMemo(
-    () => reviewLines(changes, name, rosterLines(changes.roster)),
+    () => reviewLines(changes, name, rosterLines(changes.roster, name)),
     [changes, name],
   )
   const total = lines.length

@@ -87,11 +87,37 @@ export function rosterChanges(
     renames: [],
     newEmployees: [],
     employeeEdits: [],
+    removedEmployees: [],
+    restoredEmployees: [],
+    removedTeams: [],
+    removedDepartments: [],
   }
   if (!next) return empty
   const from = origins(base, renames)
   const saved = new Map(base.workers.map((w) => [w.id, w]))
+  const kept = new Set(next.workers.map((w) => w.id))
+  const units = new Set(next.teams.map((t) => unitKey(t.department, t.name)))
   return {
+    // A saved id the database didn't list is a removed person coming back.
+    restoredEmployees: next.workers
+      .filter((w) => isSaved(w.id) && !saved.has(w.id))
+      .map((w) => ({
+        id: Number(w.id),
+        department: w.department,
+        team: w.team,
+      })),
+    removedEmployees: base.workers
+      .filter((w) => !kept.has(w.id))
+      .map((w) => ({ id: Number(w.id), before: values(w) })),
+    removedTeams: [...from.teams.keys()]
+      .filter((key) => !units.has(key))
+      .map((key) => {
+        const [department, name] = key.split('\u0000')
+        return { department, name }
+      }),
+    removedDepartments: [...from.departments.keys()].filter(
+      (d) => !next.departments.includes(d),
+    ),
     departments: next.departments.filter((d) => !from.departments.has(d)),
     teams: next.teams
       .filter((t) => !from.teams.has(unitKey(t.department, t.name)))
@@ -142,7 +168,11 @@ export function rosterCount(set: RosterChangeSet) {
     set.teams.length +
     set.renames.length +
     set.newEmployees.length +
-    set.employeeEdits.length
+    set.employeeEdits.length +
+    set.removedEmployees.length +
+    set.restoredEmployees.length +
+    set.removedTeams.length +
+    set.removedDepartments.length
   )
 }
 
@@ -163,7 +193,10 @@ function unitBefore(set: RosterChangeSet, p: PersonValues) {
 }
 
 /** Review lines for the team part, in the order they are saved. */
-export function rosterLines(set: RosterChangeSet): Change[] {
+export function rosterLines(
+  set: RosterChangeSet,
+  name: (id: string) => string = (id) => 'Employee ' + id,
+): Change[] {
   const fields: [string, (p: PersonValues) => string][] = [
     ['surname', (p) => p.surname],
     ['given name', (p) => p.givenName],
@@ -207,5 +240,21 @@ export function rosterLines(set: RosterChangeSet): Change[] {
           after: get(e.after) || 'Empty',
         })),
     ]),
+    ...set.restoredEmployees.map((r) => ({
+      label: 'Restore ' + name(String(r.id)),
+      after: r.department + ' / ' + r.team,
+    })),
+    ...set.removedEmployees.map(({ before: p }) => ({
+      label: 'Remove person ' + nameText(p),
+      after: unitText(p) + ' · ' + p.registerNo,
+    })),
+    ...set.removedTeams.map((t) => ({
+      label: 'Delete team',
+      after: t.department + ' / ' + t.name,
+    })),
+    ...set.removedDepartments.map((d) => ({
+      label: 'Delete department',
+      after: d,
+    })),
   ]
 }
