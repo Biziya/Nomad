@@ -10,7 +10,9 @@ public class MigratorTests
     [Fact]
     public void Scripts_ship_in_name_order()
     {
-        Assert.Equal(["001_create_tables.sql", "002_seed_shift_codes.sql", "003_archive_teams.sql"], Migrator.Scripts());
+        Assert.Equal(
+            ["001_create_tables.sql", "002_seed_shift_codes.sql", "003_archive_teams.sql", "004_employee_rosters.sql"],
+            Migrator.Scripts());
     }
 
     [DatabaseFact]

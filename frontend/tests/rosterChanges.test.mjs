@@ -40,6 +40,8 @@ const altanValues = {
   givenName: 'Altan',
   registerNo: 'DE1',
   workPhone: '99112233',
+  roster: null,
+  cycleStart: null,
 }
 
 test('no unsaved team means no team changes', () => {
@@ -132,6 +134,8 @@ test('a new department, team and person, with cells for the new person', () => {
         givenName: 'Dorj',
         registerNo: 'DE9',
         workPhone: null,
+        roster: null,
+        cycleStart: null,
       },
     },
   ])
@@ -231,4 +235,23 @@ test('a renamed team that is then removed is removed under its new name', () => 
     rename,
   ])
   assert.deepEqual(set.removedTeams, [{ department: 'GEOLOGY', name: 'Rig' }])
+})
+
+test('a new roster is an edit with its own review lines', () => {
+  const next = {
+    ...base,
+    workers: [{ ...altan, roster: '5/4', cycleStart: '2027-01-16' }],
+  }
+  const set = rosterChanges(base, next, [])
+  assert.deepEqual(set.employeeEdits, [
+    {
+      id: 11,
+      before: altanValues,
+      after: { ...altanValues, roster: '5/4', cycleStart: '2027-01-16' },
+    },
+  ])
+  assert.deepEqual(rosterLines(set), [
+    { label: 'A.Altan · roster', before: 'Empty', after: '5/4' },
+    { label: 'A.Altan · cycle start', before: 'Empty', after: '2027-01-16' },
+  ])
 })

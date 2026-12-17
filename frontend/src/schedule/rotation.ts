@@ -22,6 +22,13 @@ export const presets: { name: string; steps: Step[] }[] = [
     ],
   },
   {
+    name: '5/4 weeks',
+    steps: [
+      { code: 'S', days: 35 },
+      { code: 'R', days: 28 },
+    ],
+  },
+  {
     name: '28/28',
     steps: [
       { code: 'S', days: 28 },

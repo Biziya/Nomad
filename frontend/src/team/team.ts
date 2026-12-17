@@ -9,6 +9,9 @@ export type Worker = {
   givenName: string
   register: string
   phone: string
+  /** "14/14", "5/4" or "" (none); cycleStart "2027-01-16" goes with it. */
+  roster?: string
+  cycleStart?: string
 }
 export type Unit = { department: string; name: string }
 export type Roster = { departments: string[]; teams: Unit[]; workers: Worker[] }
@@ -276,5 +279,33 @@ export function removeEmpty(
   return {
     ...roster,
     departments: roster.departments.filter((d) => d !== department),
+  }
+}
+
+/** The rosters a person can follow: days on site, then days at rest. */
+export const rosterKinds: Record<string, { site: number; rest: number }> = {
+  '14/14': { site: 14, rest: 14 },
+  '5/4': { site: 35, rest: 28 },
+}
+
+/**
+ * Adds the roster fields to an updateWorker() result. No roster clears the
+ * cycle start; a roster needs one.
+ */
+export function withRoster(
+  { updated, next }: { updated: Worker; next: Roster },
+  roster: string,
+  cycleStart: string,
+) {
+  if (roster && !rosterKinds[roster]) throw Error('Choose 14/14 or 5/4.')
+  if (roster && !cycleStart)
+    throw Error('Choose the cycle start: the first site day of the rotation.')
+  const worker = { ...updated, roster, cycleStart: roster ? cycleStart : '' }
+  return {
+    updated: worker,
+    next: {
+      ...next,
+      workers: next.workers.map((w) => (w.id === worker.id ? worker : w)),
+    },
   }
 }

@@ -21,13 +21,17 @@ export function importRoster(roster: Roster, rows: RosterRow[]) {
       (t) => t.department === department && upper(t.name) === upper(row.team),
     )
     if (!team) teams.push((team = { department, name: row.team }))
-    const values = {
+    const values: Omit<Worker, 'id'> = {
       department,
       team: team.name,
       surname: row.surname,
       givenName: row.givenName,
       register: row.registerNo,
       phone: row.workPhone,
+      // A row without a roster leaves the person's roster as it is.
+      ...(row.roster
+        ? { roster: row.roster, cycleStart: row.cycleStart ?? '' }
+        : {}),
     }
     const at = workers.findIndex((w) => upper(w.register) === row.registerNo)
     if (at < 0) {
@@ -35,7 +39,7 @@ export function importRoster(roster: Roster, rows: RosterRow[]) {
       added++
     } else if (
       (Object.keys(values) as (keyof typeof values)[]).some(
-        (k) => workers[at][k] !== values[k],
+        (k) => (workers[at][k] ?? '') !== (values[k] ?? ''),
       )
     ) {
       workers[at] = { ...workers[at], ...values }

@@ -14,6 +14,9 @@ export type RosterRow = {
   givenName: string
   registerNo: string
   workPhone: string
+  /** null when the file leaves them out: the person keeps theirs. */
+  roster: string | null
+  cycleStart: string | null
 }
 /** A schedule day the backend read; code "" clears the day. */
 export type ScheduleCell = { registerNo: string; day: number; code: string }
@@ -28,6 +31,8 @@ export type ApiRoster = {
     givenName: string
     registerNo: string
     workPhone: string | null
+    roster: string | null
+    cycleStart: string | null
   }[]
 }
 export type ApiCode = {
@@ -61,6 +66,8 @@ export type PersonValues = {
   givenName: string
   registerNo: string
   workPhone: string | null
+  roster?: string | null
+  cycleStart?: string | null
 }
 /** The team part of a Save; names are as they will be after it. */
 export type RosterChangeSet = {

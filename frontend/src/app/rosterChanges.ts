@@ -73,6 +73,8 @@ export const values = (w: Worker): PersonValues => ({
   givenName: w.givenName,
   registerNo: w.register,
   workPhone: w.phone || null,
+  roster: w.roster || null,
+  cycleStart: w.cycleStart || null,
 })
 
 /** The team part of a Save: what differs between the database's roster and the screen's. */
@@ -154,7 +156,9 @@ export function rosterChanges(
         !moved &&
         (['surname', 'givenName', 'register', 'phone'] as const).every(
           (k) => w[k] === was[k],
-        )
+        ) &&
+        (w.roster || '') === (was.roster || '') &&
+        (w.cycleStart || '') === (was.cycleStart || '')
       return same
         ? []
         : [{ id: Number(w.id), before: values(was), after: values(w) }]
@@ -210,6 +214,8 @@ export function rosterLines(
     ['given name', (p) => p.givenName],
     ['register no.', (p) => p.registerNo],
     ['phone', (p) => p.workPhone ?? ''],
+    ['roster', (p) => p.roster ?? ''],
+    ['cycle start', (p) => p.cycleStart ?? ''],
   ]
   return [
     ...set.departments.map((d) => ({ label: 'New department', after: d })),

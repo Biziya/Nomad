@@ -191,6 +191,14 @@ export function ScheduleTable({
                   ) : (
                     employee.name
                   )}
+                  {employee.worker.roster && (
+                    <small
+                      className="roster-tag"
+                      title={'Roster ' + employee.worker.roster}
+                    >
+                      {employee.worker.roster}
+                    </small>
+                  )}
                 </th>
                 <td className="reg">{employee.register}</td>
                 <td className="phone" title={employee.phone}>

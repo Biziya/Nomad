@@ -40,6 +40,8 @@ export function toView(
           givenName: e.givenName,
           register: e.registerNo,
           phone: e.workPhone ?? '',
+          roster: e.roster ?? '',
+          cycleStart: e.cycleStart ?? '',
         }
       }),
     },

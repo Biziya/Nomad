@@ -23,6 +23,8 @@ const apiRoster = {
       givenName: 'Altan',
       registerNo: 'DE1',
       workPhone: null,
+      roster: '5/4',
+      cycleStart: '2027-01-16',
     },
   ],
 }
@@ -55,6 +57,8 @@ test('database answers become the roster, codes and days the screen uses', () =>
       givenName: 'Altan',
       register: 'DE1',
       phone: '',
+      roster: '5/4',
+      cycleStart: '2027-01-16',
     },
   ])
   assert.deepEqual(view.entries, [

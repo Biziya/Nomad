@@ -38,10 +38,15 @@ with the whole team listed. Unsaved changes belong to their year, so leaving a y
 any asks first: **Save first**, **Discard and open 2027**, or **Stay in 2026**.
 
 **Fill rotation** (managers, above the grid) repeats a pattern of codes for chosen people
-from a start day to an end day: ready-made 14/14, 14/14 with travel, 28/28 and 21/7, or your
+from a start day to an end day: ready-made 14/14, 14/14 with travel, 5/4 weeks, 28/28 and 21/7, or your
 own steps (code × days). It can start partway through the cycle, and either fills only empty
 days or overwrites. A month preview outlines each changed day (hover: old → new); **Apply**
 turns them into unsaved changes (one undo step), checked by the same rules as cell edits.
+
+**Rosters.** Each person can follow a roster: **14/14** (14 days site, 14 rest) or **5/4**
+(35 site, 28 rest), counted from a **cycle start** (the first site day). Set it in Edit worker
+or with the Roster and Cycle start columns of a roster file; a tag after the name shows it.
+Like every team edit it is an unsaved change until Save.
 
 ## Folder tree
 
@@ -160,13 +165,14 @@ frontend/
 
 | File                  | What it does                                                                                                                                                                                                                     |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `team.ts`             | Team logic: workers, departments, teams, renames, moves, form parsing, duplicate checks.                                                                                                                                         |
+| `team.ts`             | Team logic: workers, departments, teams, renames, moves, form parsing, duplicate checks, roster kinds and `withRoster`.                                                                                                          |
 | `TeamDirectory.tsx`   | Departments, teams and workers with rename, delete (empty ones only) and drag targets.                                                                                                                                           |
 | `ManageTeam.tsx`      | The Manage team window: add departments, teams and people, the Import Excel tab and the Removed people tab.                                                                                                                      |
 | `ExcelImport.tsx`     | Import Excel: roster (template, upload, problem list or summary, Add to unsaved changes) or the schedule tab below.                                                                                                              |
 | `ScheduleImport.tsx`  | Schedule import, one month at a time (starting on the month on screen): month → file → sheet (the one named like the month is picked; a sheet named like another month gets a warning) → month preview → Add to unsaved changes. |
 | `RemovedPeople.tsx`   | People removed in earlier saves, with a team picker and Restore.                                                                                                                                                                 |
 | `RosterEditor.tsx`    | The add/edit worker form and where they go, Remove person, and the delete-team review.                                                                                                                                           |
+| `RosterFields.tsx`    | Roster (14/14, 5/4 or none) and cycle start in the Edit worker form, and their review lines.                                                                                                                                     |
 | `TeamDialogs.tsx`     | Opens the right team dialog: transfers, Manage team (with Save at its foot), roster edits.                                                                                                                                       |
 | `TransferPrompts.tsx` | "Move this worker to ...?" confirmation.                                                                                                                                                                                         |
 | `useWorkerDrag.ts`    | Dragging a worker to another team.                                                                                                                                                                                               |
@@ -176,7 +182,7 @@ frontend/
 | File          | What it styles                                                                  |
 | ------------- | ------------------------------------------------------------------------------- |
 | `layout.css`  | Layout, navigation, account card, toolbar controls.                             |
-| `table.css`   | The schedule grid and sticky columns.                                           |
+| `table.css`   | The schedule grid, sticky columns and the roster tag after a name.              |
 | `actions.css` | The action bar above the grid.                                                  |
 | `dialogs.css` | Settings, dialogs, forms, filters, the move-data summary.                       |
 | `team.css`    | Team directory, transfers, confirmations.                                       |

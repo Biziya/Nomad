@@ -4,8 +4,20 @@ public sealed record Department(int Id, string Name, int SortOrder);
 
 public sealed record Team(int Id, int DepartmentId, string Name);
 
+/// <summary>
+/// Roster is "14/14", "5/4" or null; CycleStart ("2027-01-16") is the first
+/// site day the rotation counts from, set exactly when Roster is.
+/// </summary>
 public sealed record Employee(
-    int Id, int TeamId, string Surname, string GivenName, string RegisterNo, string? WorkPhone);
+    int Id, int TeamId, string Surname, string GivenName, string RegisterNo, string? WorkPhone,
+    string? Roster = null, string? CycleStart = null);
+
+/// <summary>The rosters a person can follow, and their site and rest days.</summary>
+public static class Rosters
+{
+    public static readonly IReadOnlyDictionary<string, (int SiteDays, int RestDays)> Kinds =
+        new Dictionary<string, (int, int)> { ["14/14"] = (14, 14), ["5/4"] = (35, 28) };
+}
 
 /// <summary>A removed person; TeamActive is false when their team was removed too.</summary>
 public sealed record RemovedEmployee(

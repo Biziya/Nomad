@@ -35,4 +35,16 @@ public class RosterCheckTests
     [Fact]
     public void Edit_that_changes_nothing_is_named() =>
         Assert.Equal("Z. Zaya: nothing changes.", Problem(new RosterChanges(EmployeeEdits: [new(5, Zaya, Zaya)])));
+
+    [Theory]
+    [InlineData("14/14", "2027-01-16", null)]
+    [InlineData("5/4", "2027-01-16", null)]
+    [InlineData(null, null, null)]
+    [InlineData("7/7", "2027-01-16", "Z. Zaya: roster 7/7 isn't 14/14 or 5/4.")]
+    [InlineData("14/14", null, "Z. Zaya: a roster needs a cycle start date.")]
+    [InlineData(null, "2027-01-16", "Z. Zaya: a cycle start needs a roster.")]
+    [InlineData("5/4", "16.01.2027", "Z. Zaya: cycle start 16.01.2027 isn't a date like 2027-01-16.")]
+    public void Roster_needs_a_known_kind_and_a_start_date(string? roster, string? start, string? problem) =>
+        Assert.Equal(problem, Problem(new RosterChanges(
+            NewEmployees: [new("k1", Zaya with { Roster = roster, CycleStart = start })])));
 }

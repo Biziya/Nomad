@@ -48,6 +48,23 @@ test('a roster file updates known people and adds new ones', () => {
   assert.ok(!/^\d+$/.test(result.next.workers[1].id)) // new people get a new id
 })
 
+test('a roster column updates the roster; a row without one keeps it', () => {
+  const onRoster = {
+    ...roster,
+    workers: [{ ...altan, roster: '14/14', cycleStart: '2027-01-02' }],
+  }
+  const kept = importRoster(onRoster, [row({})])
+  assert.deepEqual([kept.updated, kept.next.workers[0].roster], [0, '14/14'])
+  const changed = importRoster(onRoster, [
+    row({ roster: '5/4', cycleStart: '2027-01-16' }),
+  ])
+  assert.equal(changed.updated, 1)
+  assert.deepEqual(
+    [changed.next.workers[0].roster, changed.next.workers[0].cycleStart],
+    ['5/4', '2027-01-16'],
+  )
+})
+
 test('an identical roster row changes nothing', () => {
   const result = importRoster(roster, [row({})])
   assert.deepEqual([result.added, result.updated, result.unchanged], [0, 0, 1])

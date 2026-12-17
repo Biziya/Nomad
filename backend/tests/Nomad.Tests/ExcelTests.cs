@@ -50,6 +50,30 @@ public class ExcelTests
     }
 
     [Fact]
+    public void Roster_columns_are_read_and_checked()
+    {
+        using var book = Book(("Sheet1", [
+            ["Department", "Surname", "Given name", "Register no.", "Roster", "Cycle start"],
+            ["GEOLOGY", "A.", "Altan", "DE1", "14-14", "2027-01-16"],
+            ["GEOLOGY", "B.", "Bold", "DE2", "", ""],
+            ["GEOLOGY", "C.", "Chuluun", "DE3", "5/4", ""],
+            ["GEOLOGY", "D.", "Dorj", "DE4", "7/7", "2027-01-16"],
+            ["GEOLOGY", "E.", "Erdene", "DE5", "5/4", "16/01/27"],
+            ["GEOLOGY", "F.", "Fred", "DE6", "5/4", ""],
+        ]));
+        // A real Excel date works too, whatever its display format.
+        book.Worksheet(1).Cell(7, 6).Value = new DateTime(2027, 3, 1);
+        var (rows, problems) = RosterSheet.Read(book);
+        Assert.Equal([
+            "Row 4: a roster needs a cycle start date.",
+            "Row 5: roster 7/7 isn't 14/14 or 5/4.",
+            "Row 6: cycle start 16/01/27 isn't a date like 2027-01-16.",
+        ], problems);
+        Assert.Equal([("DE1", "14/14", "2027-01-16"), ("DE2", null, null), ("DE6", "5/4", "2027-03-01")],
+            rows.Select(r => (r.RegisterNo, r.Roster, r.CycleStart)));
+    }
+
+    [Fact]
     public void Roster_problems_name_the_row()
     {
         using var book = Book(("Sheet1", [

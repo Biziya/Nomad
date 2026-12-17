@@ -28,9 +28,13 @@ public sealed record RosterChanges(
 /// </summary>
 public sealed record Rename(string Kind, string Department, string From, string To);
 
-/// <summary>Everything about a person that a manager can edit.</summary>
+/// <summary>
+/// Everything about a person that a manager can edit. Roster and CycleStart
+/// ("yyyy-MM-dd") are both set or both empty.
+/// </summary>
 public sealed record PersonValues(
-    string Department, string Team, string Surname, string GivenName, string RegisterNo, string? WorkPhone);
+    string Department, string Team, string Surname, string GivenName, string RegisterNo, string? WorkPhone,
+    string? Roster = null, string? CycleStart = null);
 
 /// <summary>Key is the screen's temporary id; cells for this person use it as NewKey.</summary>
 public sealed record NewEmployee(string Key, PersonValues Values);

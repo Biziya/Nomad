@@ -6,6 +6,7 @@ import {
   displayName,
   headers,
   updateWorker,
+  withRoster,
   renameDepartment,
   renameTeam,
   removeEmpty,
@@ -14,6 +15,7 @@ import {
   type Roster,
   type Worker,
 } from './team'
+import { RosterFields, rosterFieldChanges } from './RosterFields'
 
 export type EditTarget =
   | { kind: 'department'; name: string }
@@ -244,10 +246,10 @@ function RosterEditor({
           const get = (key: string) => String(data.get(key) ?? '').trim()
           try {
             if (worker) {
-              const { updated, next } = updateWorker(
-                roster,
-                worker,
-                headers.map(get),
+              const { updated, next } = withRoster(
+                updateWorker(roster, worker, headers.map(get)),
+                get('Roster'),
+                get('Cycle start'),
               )
               const fields = [
                 'department',
@@ -257,13 +259,14 @@ function RosterEditor({
                 'phone',
                 'team',
               ] as const
-              const changes = fields
-                .map((key, i) => ({
+              const changes = [
+                ...fields.map((key, i) => ({
                   label: headers[i],
                   before: worker[key],
                   after: updated[key],
-                }))
-                .filter((c) => c.before !== c.after)
+                })),
+                ...rosterFieldChanges(worker, updated),
+              ].filter((c) => c.before !== c.after)
               if (!changes.length) throw Error('Nothing changed.')
               confirm({ roster: next, changes })
             } else if (target.kind === 'department' || target.kind === 'team') {
@@ -297,6 +300,7 @@ function RosterEditor({
               worker={worker}
             />
             <WorkerFields worker={worker} />
+            <RosterFields worker={worker} />
           </>
         ) : (
           <label>

@@ -8,6 +8,7 @@ import {
   moveWorker,
   mergeRoster,
   removeEmpty,
+  withRoster,
 } from '../src/team/team.ts'
 const roster = parseTeam(
   [
@@ -90,4 +91,24 @@ test('import trims fields, formats initials first and preserves phone zeros', ()
   assert.equal(displayName(w), 'S.Example')
   assert.equal(w.phone, '001')
   assert.equal(w.department, 'Dept')
+})
+
+test('a roster needs a cycle start, and no roster clears it', () => {
+  const worker = roster.workers[0]
+  const edit = { updated: worker, next: roster }
+  const set = withRoster(edit, '5/4', '2027-01-16')
+  assert.deepEqual(
+    [set.updated.roster, set.updated.cycleStart],
+    ['5/4', '2027-01-16'],
+  )
+  assert.equal(set.next.workers[0].roster, '5/4')
+  assert.equal(roster.workers[0].roster, undefined) // the old roster is untouched
+  const none = withRoster(
+    { updated: set.updated, next: set.next },
+    '',
+    '2027-01-16',
+  )
+  assert.deepEqual([none.updated.roster, none.updated.cycleStart], ['', ''])
+  assert.throws(() => withRoster(edit, '14/14', ''), /cycle start/)
+  assert.throws(() => withRoster(edit, '7/7', '2027-01-16'), /14\/14 or 5\/4/)
 })

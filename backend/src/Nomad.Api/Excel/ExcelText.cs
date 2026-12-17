@@ -15,6 +15,30 @@ public static partial class ExcelText
     /// <summary>The cell as the person sees it, so "0099" stays "0099".</summary>
     public static string Text(IXLCell cell) => cell.GetFormattedString().Trim();
 
+    /// <summary>
+    /// "2027-01-16" from an Excel date cell or text like 2027-01-16,
+    /// 2027.01.16 or 2027/01/16; "" for an empty cell; null if unreadable.
+    /// </summary>
+    public static string? Date(IXLCell cell)
+    {
+        if (cell.DataType == XLDataType.DateTime) return cell.GetDateTime().ToString("yyyy-MM-dd");
+        var text = Text(cell);
+        if (text == "") return "";
+        return DateOnly.TryParseExact(text, ["yyyy-MM-dd", "yyyy.MM.dd", "yyyy/MM/dd"],
+            System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var day)
+            ? day.ToString("yyyy-MM-dd")
+            : null;
+    }
+
+    /// <summary>"14/14", "14-14" or "1414" become "14/14"; "5/4" likewise; "" stays ""; others null.</summary>
+    public static string? Roster(string text) => Normalize(text.Replace("/", "")) switch
+    {
+        "" => "",
+        "1414" => "14/14",
+        "54" => "5/4",
+        _ => null,
+    };
+
     private static readonly string[] Months =
         ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 
