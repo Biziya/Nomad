@@ -51,7 +51,12 @@ export function useEditControls({
   useUndoShortcuts(guest, travel)
   useSaveShortcut(paused, () => {
     if (unsaved.count) saveFlow.open()
-    else notify('success', 'Nothing is waiting to be saved.', 'All saved')
+    else
+      notify(
+        'success',
+        'Everything is already in the database.',
+        'Nothing to save',
+      )
   })
 
   return {

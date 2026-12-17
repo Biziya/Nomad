@@ -59,12 +59,16 @@
   .save-buttons .action-button:disabled {
     @apply cursor-default border-line bg-white text-muted opacity-100;
   }
+  /* Saving is the main action: green, with the unsaved count in amber. */
   .save-pending {
-    @apply border-amber-500 bg-amber-500 text-white;
-    font-variant-numeric: tabular-nums;
+    @apply border-primary bg-primary text-white;
   }
   .save-pending:hover {
-    @apply border-amber-600 bg-amber-600;
+    @apply border-[#005e49] bg-[#005e49];
+  }
+  .save-count {
+    @apply min-w-[20px] rounded-full bg-amber-400 px-[6px] text-center text-[11px] leading-[18px] font-bold text-[#3d2a00];
+    font-variant-numeric: tabular-nums;
   }
   .team-save {
     @apply mt-[18px] flex flex-wrap items-center justify-end gap-3 border-0 border-t border-solid border-line pt-[14px] text-[13px] text-muted;

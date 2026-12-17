@@ -1,9 +1,10 @@
-import { CheckCheck, Save, Undo2 } from 'lucide-react'
+import { Save, Undo2 } from 'lucide-react'
 import { saveLabel } from '../app/pending'
 
 /**
  * Save and Discard. Save is always shown so managers know where it is:
- * "All saved" when nothing waits, otherwise "Save (N)", which opens the review.
+ * "Save to database" is greyed out with nothing to save; with changes it is
+ * green with an amber count, and opens the review.
  */
 export function SaveButtons({
   count,
@@ -27,6 +28,7 @@ export function SaveButtons({
       )}
       <button
         className={'action-button ' + (count > 0 ? 'save-pending' : '')}
+        aria-label={saveLabel(count)}
         disabled={count === 0}
         title={
           count > 0
@@ -35,7 +37,8 @@ export function SaveButtons({
         }
         onClick={save}
       >
-        {count > 0 ? <Save /> : <CheckCheck />} {saveLabel(count)}
+        <Save /> Save to database
+        {count > 0 && <span className="save-count">{count}</span>}
       </button>
     </span>
   )

@@ -15,7 +15,7 @@ start ─► useDatabase ─► api.ts ─► GET /api/roster, /api/codes, /api/
    API down?  └─► StatusScreen: "Can't reach the database" + Retry
    database empty but this browser has data? ─► MoveDataDialog ─► POST /api/import/browser
 
-edit cells / add code / team edit ─► usePending (memory only, undo/redo) ─► Save (N) ─► SaveDialog review
+edit cells / add code / team edit ─► usePending (memory only, undo/redo) ─► Save to database ─► SaveDialog review
    ─► POST /api/changes ─► saved: reload │ conflict: nothing written, edits stay on screen
 ```
 
@@ -27,10 +27,11 @@ are read by the backend and become unsaved changes too, in one undo step. For a 
 choose the month first, then the file; the sheet named like that month is picked for you (you
 can pick another), and a month preview shows each changed day before **Add to unsaved changes**.
 
-Nothing is ever saved on its own. The header's **Save (N)** button (also at the bottom of
-Manage team, and on Ctrl+S) opens the review: "You are about to save N changes to the
+Nothing is ever saved on its own. The header's **Save to database** button (also at the bottom of
+People & teams, and on Ctrl+S) opens the review: "You are about to save N changes to the
 database". Only **Yes, save to database** writes; **Cancel** keeps everything unsaved. With
-nothing to save the button reads **All saved** and is disabled.
+nothing to save it still reads **Save to database** but is greyed out; with changes it is green
+with an amber count.
 
 **Years.** The app opens on today's year. The year control (‹ 2026 ›) and the month arrows
 (past December or before January) open another year; a year with nothing saved opens empty,
@@ -120,19 +121,19 @@ frontend/
 
 ### src/components/
 
-| File                  | What it does                                                                                                           |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `Layout.tsx`          | Sidebar (pages, Online/Offline, user card) and the page header with Save, Refresh and Help.                            |
-| `SaveButtons.tsx`     | Discard and the always-visible Save button ("All saved" or "Save (N)"), used in the header and in Manage team.         |
-| `UserCard.tsx`        | The account card: name, account, domain, access level, last verified (from `/api/me`), with the Developer role switch. |
-| `StatusScreen.tsx`    | Full-page "Loading" or "Can't reach the database" with a Retry button.                                                 |
-| `Modal.tsx`           | The dialog frame every dialog uses: focus, Escape to close.                                                            |
-| `Review.tsx`          | Lists changes for the user to check before confirming them.                                                            |
-| `MonthPreview.tsx`    | Read-only month grid of what a fill or import would change: changed days outlined, old → new on hover.                 |
-| `Toast.tsx`           | Notifications: green done, yellow check this, red failed (stays until closed).                                         |
-| `HelpDialog.tsx`      | The Help & shortcuts window: how to find or change a shift, keyboard and mouse shortcuts.                              |
-| `HistoryControls.tsx` | Undo and redo buttons.                                                                                                 |
-| `Badge.tsx`           | A coloured shift code chip.                                                                                            |
+| File                  | What it does                                                                                                                                     |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Layout.tsx`          | Sidebar (pages, Online/Offline, user card) and the page header with Save, Refresh and Help.                                                      |
+| `SaveButtons.tsx`     | Discard and the always-visible **Save to database** button (greyed out, or green with an amber count), used in the header and in People & teams. |
+| `UserCard.tsx`        | The account card: name, account, domain, access level, last verified (from `/api/me`), with the Developer role switch.                           |
+| `StatusScreen.tsx`    | Full-page "Loading" or "Can't reach the database" with a Retry button.                                                                           |
+| `Modal.tsx`           | The dialog frame every dialog uses: focus, Escape to close.                                                                                      |
+| `Review.tsx`          | Lists changes for the user to check before confirming them.                                                                                      |
+| `MonthPreview.tsx`    | Read-only month grid of what a fill or import would change: changed days outlined, old → new on hover.                                           |
+| `Toast.tsx`           | Notifications: green done, yellow check this, red failed (stays until closed).                                                                   |
+| `HelpDialog.tsx`      | The Help & shortcuts window: how to find or change a shift, keyboard and mouse shortcuts.                                                        |
+| `HistoryControls.tsx` | Undo and redo buttons.                                                                                                                           |
+| `Badge.tsx`           | A coloured shift code chip.                                                                                                                      |
 
 ### src/schedule/
 
@@ -180,13 +181,13 @@ frontend/
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `team.ts`             | Team logic: workers, departments, teams, renames, moves, form parsing, duplicate checks, roster kinds and `withRoster`.                                                                                                          |
 | `TeamDirectory.tsx`   | Departments, teams and workers with rename, delete (empty ones only) and drag targets.                                                                                                                                           |
-| `ManageTeam.tsx`      | The Manage team window: add departments, teams and people, the Import Excel tab and the Removed people tab.                                                                                                                      |
+| `ManageTeam.tsx`      | The People & teams window: add departments, teams and people, the Import Excel tab and the Removed people tab.                                                                                                                   |
 | `ExcelImport.tsx`     | Import Excel: roster (template, upload, problem list or summary, Add to unsaved changes) or the schedule tab below.                                                                                                              |
 | `ScheduleImport.tsx`  | Schedule import, one month at a time (starting on the month on screen): month → file → sheet (the one named like the month is picked; a sheet named like another month gets a warning) → month preview → Add to unsaved changes. |
 | `RemovedPeople.tsx`   | People removed in earlier saves, with a team picker and Restore.                                                                                                                                                                 |
 | `RosterEditor.tsx`    | The add/edit worker form and where they go, Remove person, and the delete-team review.                                                                                                                                           |
 | `RosterFields.tsx`    | Roster (14/14, 5/4 or none) and cycle start in the Edit worker form, and their review lines.                                                                                                                                     |
-| `TeamDialogs.tsx`     | Opens the right team dialog: transfers, Manage team (with Save at its foot), roster edits.                                                                                                                                       |
+| `TeamDialogs.tsx`     | Opens the right team dialog: transfers, People & teams (with Save at its foot), roster edits.                                                                                                                                    |
 | `TransferPrompts.tsx` | "Move this worker to ...?" confirmation.                                                                                                                                                                                         |
 | `useWorkerDrag.ts`    | Dragging a worker to another team.                                                                                                                                                                                               |
 

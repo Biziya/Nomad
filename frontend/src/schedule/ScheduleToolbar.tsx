@@ -109,7 +109,7 @@ export function ScheduleToolbar({
         {manager && (
           <button className="team-button" onClick={() => showTeam(true)}>
             <Users />
-            Manage team
+            People &amp; teams
           </button>
         )}
         <label className="control">

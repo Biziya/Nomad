@@ -219,7 +219,7 @@ function RosterEditor({
           { label: 'Person', after: displayName(worker) },
           { label: 'Team', after: worker.department + ' / ' + worker.team },
         ]}
-        note="Their past schedule stays. After saving, Manage team → Removed people can bring them back."
+        note="Their past schedule stays. After saving, People & teams → Removed people can bring them back."
         action="Remove person"
         cancel="Back"
         danger

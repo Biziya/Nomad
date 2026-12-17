@@ -61,8 +61,8 @@ export function HelpDialog({
               <summary>Manage people and teams</summary>
               <p>
                 {!manager && 'Switch to Manager under your initials. '}Open{' '}
-                <strong>Manage team</strong> to add workers, import Excel files
-                or create teams. Each new department needs a team.
+                <strong>People &amp; teams</strong> to add workers, import Excel
+                files or create teams. Each new department needs a team.
               </p>
               <p>
                 Click a name to edit it. Drag a worker to another team, then
