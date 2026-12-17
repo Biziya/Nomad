@@ -150,19 +150,21 @@ frontend/
 
 ### src/components/
 
-| File                  | What it does                                                                                                                                     |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Layout.tsx`          | Sidebar (pages, Online/Offline, user card) and the page header with Save, Refresh and Help.                                                      |
-| `SaveButtons.tsx`     | Discard and the always-visible **Save to database** button (greyed out, or green with an amber count), used in the header and in People & teams. |
-| `UserCard.tsx`        | The account card: name, account, domain, access level, last verified (from `/api/me`), with the Developer role switch.                           |
-| `StatusScreen.tsx`    | Full-page "Loading" or "Can't reach the database" with a Retry button.                                                                           |
-| `Modal.tsx`           | The dialog frame every dialog uses: focus, Escape to close.                                                                                      |
-| `Review.tsx`          | Lists changes for the user to check before confirming them.                                                                                      |
-| `MonthPreview.tsx`    | Read-only month grid of what a fill or import would change: changed days outlined, old → new on hover.                                           |
-| `Toast.tsx`           | Notifications: green done, yellow check this, red failed (stays until closed).                                                                   |
-| `HelpDialog.tsx`      | The Help & shortcuts window: how to find or change a shift, keyboard and mouse shortcuts.                                                        |
-| `HistoryControls.tsx` | Undo and redo buttons.                                                                                                                           |
-| `Badge.tsx`           | A coloured shift code chip.                                                                                                                      |
+| File                  | What it does                                                                                                                                                                 |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Layout.tsx`          | Sidebar (pages, Online/Offline, user card) and the page header with Save, Refresh and Help.                                                                                  |
+| `SaveButtons.tsx`     | Discard and the always-visible **Save to database** button (greyed out, or green with an amber count), used in the header and in People & teams.                             |
+| `UserCard.tsx`        | The account card: name, account, domain, access level, last verified (from `/api/me`), with the Developer role switch.                                                       |
+| `StatusScreen.tsx`    | Full-page "Loading" or "Can't reach the database" with a Retry button.                                                                                                       |
+| `Modal.tsx`           | The dialog frame every dialog uses: focus, Escape to close.                                                                                                                  |
+| `Review.tsx`          | Lists changes for the user to check before confirming them.                                                                                                                  |
+| `Dropdown.tsx`        | The one dropdown used instead of the browser's select: chosen value with an arrow, a list with a check on the chosen item, keyboard like a select, a hidden input for forms. |
+| `dropdownKeys.ts`     | Pure keyboard rules for the dropdown: arrows, Home/End, Enter/Space, Esc/Tab, a letter jumps to the next match.                                                              |
+| `MonthPreview.tsx`    | Read-only month grid of what a fill or import would change: changed days outlined, old → new on hover.                                                                       |
+| `Toast.tsx`           | Notifications: green done, yellow check this, red failed (stays until closed).                                                                                               |
+| `HelpDialog.tsx`      | The Help & shortcuts window: how to find or change a shift, keyboard and mouse shortcuts.                                                                                    |
+| `HistoryControls.tsx` | Undo and redo buttons.                                                                                                                                                       |
+| `Badge.tsx`           | A coloured shift code chip.                                                                                                                                                  |
 
 ### src/schedule/
 
@@ -222,15 +224,16 @@ frontend/
 
 ### src/styles/
 
-| File          | What it styles                                                                  |
-| ------------- | ------------------------------------------------------------------------------- |
-| `layout.css`  | Layout, navigation, account card, toolbar controls.                             |
-| `table.css`   | The schedule grid, sticky columns and the roster tag after a name.              |
-| `buttons.css` | The four button styles: primary, secondary, danger, icon.                       |
-| `actions.css` | The action bar above the grid.                                                  |
-| `dialogs.css` | Settings, dialogs, forms, filters, the move-data summary.                       |
-| `team.css`    | Team directory, transfers, confirmations.                                       |
-| `preview.css` | The month preview grid, the schedule import steps and the Fill rotation dialog. |
+| File           | What it styles                                                                  |
+| -------------- | ------------------------------------------------------------------------------- |
+| `layout.css`   | Layout, navigation, account card, toolbar controls.                             |
+| `table.css`    | The schedule grid, sticky columns and the roster tag after a name.              |
+| `buttons.css`  | The four button styles: primary, secondary, danger, icon.                       |
+| `dropdown.css` | The dropdown's look, including the compact one for the access level.            |
+| `actions.css`  | The action bar above the grid.                                                  |
+| `dialogs.css`  | Settings, dialogs, forms, filters, the move-data summary.                       |
+| `team.css`     | Team directory, transfers, confirmations.                                       |
+| `preview.css`  | The month preview grid, the schedule import steps and the Fill rotation dialog. |
 
 ### tests/
 
@@ -248,6 +251,7 @@ frontend/
 | `team.test.mjs`          | Roster edits, moves and duplicate checks.                                                                                                                            |
 | `importExcel.test.mjs`   | Roster update plus new people and teams; schedule overwrite, clear and no-op days, and who changed.                                                                  |
 | `toast.test.mjs`         | Notification queue rules.                                                                                                                                            |
+| `dropdown.test.mjs`      | Dropdown keys: opening, moving, stopping at the ends, choosing, closing, letters wrapping.                                                                           |
 | `calendar.test.mjs`      | Leap years, stepping across year ends, days of a month in any year, date-input values.                                                                               |
 | `rotation.test.mjs`      | Cycle repeats, presets, step checks, filling ranges, starting partway, keeping or overwriting days, leap years, roster fills across year ends, early and late trips. |
 | `file-size.test.mjs`     | Fails if any source file is over 350 lines.                                                                                                                          |

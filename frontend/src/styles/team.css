@@ -78,9 +78,6 @@
   form[hidden] {
     @apply hidden;
   }
-  form select {
-    @apply min-w-0;
-  }
   dialog:has(.organization) {
     width: min(910px, 96vw);
   }
@@ -203,9 +200,5 @@
   }
   .removed-people small {
     @apply text-muted;
-  }
-  .removed-people select {
-    @apply static w-auto rounded-[8px] bg-white p-[7px] opacity-100;
-    border: 1px solid var(--color-line-strong);
   }
 }

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Plus, Repeat, X } from 'lucide-react'
 import { Modal } from '../components/Modal'
+import { Dropdown } from '../components/Dropdown'
 import { MonthPreview } from '../components/MonthPreview'
 import type { Entry } from '../data'
 import { displayName, type Roster } from '../team/team'
@@ -108,16 +109,14 @@ export function RotationDialog({
           <ol className="steps" aria-label="Pattern">
             {steps.map((s, i) => (
               <li key={i}>
-                <select
-                  aria-label={'Step ' + (i + 1) + ' code'}
+                <Dropdown
+                  className="w-[110px]"
+                  label={'Step ' + (i + 1) + ' code'}
                   value={s.code}
-                  onChange={(e) => edit(i, { code: e.target.value })}
-                >
-                  <option value="">Code…</option>
-                  {codes.map((c) => (
-                    <option key={c}>{c}</option>
-                  ))}
-                </select>
+                  placeholder="Code…"
+                  options={codes.map((c) => ({ value: c }))}
+                  onChange={(code) => edit(i, { code })}
+                />
                 <input
                   type="number"
                   min={1}

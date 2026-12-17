@@ -86,22 +86,17 @@
   #account dd {
     color: var(--color-ink);
   }
-  .access-level select {
-    @apply static inline-block cursor-pointer appearance-none rounded-[6px] text-right opacity-100;
-    field-sizing: content;
-    padding: 2px 6px;
+  /* Access level: a compact, text-like dropdown inside the account card. */
+  .access-level .dropdown {
+    @apply inline-block w-auto;
     margin-right: -6px;
-    background: transparent;
-    border: 0;
-    color: inherit;
-    font: inherit;
   }
-  .access-level select:hover {
-    background: var(--color-hover);
+  .access-level .dropdown-button {
+    @apply h-auto w-auto gap-1 rounded-[6px] border-0 bg-transparent px-[6px] py-[2px] text-[14px];
+    box-shadow: none;
   }
-  .access-level select:focus-visible {
-    outline: 2px solid var(--color-primary);
-    outline-offset: 1px;
+  .access-level .dropdown-list {
+    @apply right-0 left-auto text-left;
   }
 
   .schedule td button[aria-pressed='true'] {

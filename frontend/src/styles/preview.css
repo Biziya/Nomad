@@ -50,10 +50,6 @@
   .import-steps small {
     @apply text-muted;
   }
-  .import-steps select {
-    @apply static w-auto rounded-[8px] bg-white p-[7px] opacity-100;
-    border: 1px solid var(--color-line-strong);
-  }
   .import-steps .control {
     @apply h-[36px] px-3 font-semibold;
   }
@@ -65,7 +61,6 @@
   .rotation {
     @apply grid grid-cols-[minmax(0,1.2fr)_minmax(220px,1fr)] gap-[22px] text-[13px] max-[721px]:grid-cols-1;
   }
-  .rotation select,
   .rotation input[type='number'],
   .rotation input[type='date'] {
     @apply static w-auto rounded-[8px] bg-white p-[6px] opacity-100;
@@ -82,9 +77,6 @@
   }
   .steps li {
     @apply flex items-center gap-2;
-  }
-  .steps select {
-    @apply min-w-[90px];
   }
   .steps input {
     @apply w-[70px];

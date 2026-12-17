@@ -3,6 +3,7 @@ import { Download } from 'lucide-react'
 import { api, ApiError } from '../shared/api'
 import { importSchedule } from '../app/importExcel'
 import { MonthPreview } from '../components/MonthPreview'
+import { Dropdown } from '../components/Dropdown'
 import { daysIn, months } from '../schedule/calendar'
 import type { Entry } from '../data'
 import { displayName, type Roster } from './team'
@@ -106,22 +107,21 @@ export function ScheduleImport({
       <div className="import-steps">
         <label>
           <span>1. Month to fill</span>
-          <select
-            value={month}
+          <Dropdown
+            className="w-[170px]"
+            value={String(month)}
             disabled={busy}
-            onChange={(e) => {
-              const m = +e.target.value
-              setMonth(m)
-              setSheet(matching(sheets, m))
+            options={months.map((m, i) => ({
+              value: String(i),
+              label: m + ' ' + year,
+              text: m,
+            }))}
+            onChange={(v) => {
+              setMonth(+v)
+              setSheet(matching(sheets, +v))
               setReady(null)
             }}
-          >
-            {months.map((m, i) => (
-              <option key={m} value={i}>
-                {m} {year}
-              </option>
-            ))}
-          </select>
+          />
         </label>
         <a
           className="file-label inline-flex"
@@ -148,21 +148,21 @@ export function ScheduleImport({
         {sheets.length > 0 && (
           <label>
             <span>3. Sheet with {label}</span>
-            <select
+            <Dropdown
+              className="w-[230px]"
               value={sheet}
               disabled={busy}
-              onChange={(e) => {
-                setSheet(e.target.value)
+              options={sheets.map((s) => ({
+                value: s.name,
+                label:
+                  s.name +
+                  (s.month ? ' (looks like ' + months[s.month - 1] + ')' : ''),
+              }))}
+              onChange={(name) => {
+                setSheet(name)
                 setReady(null)
               }}
-            >
-              {sheets.map((s) => (
-                <option key={s.name} value={s.name}>
-                  {s.name}
-                  {s.month ? ' (looks like ' + months[s.month - 1] + ')' : ''}
-                </option>
-              ))}
-            </select>
+            />
           </label>
         )}
         {sheets.length > 0 && (

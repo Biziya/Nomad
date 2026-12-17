@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { RotateCcw } from 'lucide-react'
 import { api, type RemovedPerson } from '../shared/api'
+import { Dropdown } from '../components/Dropdown'
 import type { Roster, Unit } from './team'
 
 const unitKey = (u: Unit) => u.department + ' / ' + u.name
@@ -45,16 +46,14 @@ export function RemovedPeople({
                 {p.teamActive ? '' : ' (team removed)'}
               </small>
             </span>
-            <select
-              aria-label={'Team for ' + p.surname + ' ' + p.givenName}
+            <Dropdown
+              className="w-[230px]"
+              label={'Team for ' + p.surname + ' ' + p.givenName}
               value={value}
-              onChange={(e) => choose({ ...chosen, [p.id]: e.target.value })}
-            >
-              <option value="">Choose a team</option>
-              {[...teams.keys()].map((key) => (
-                <option key={key}>{key}</option>
-              ))}
-            </select>
+              placeholder="Choose a team"
+              options={[...teams.keys()].map((key) => ({ value: key }))}
+              onChange={(key) => choose({ ...chosen, [p.id]: key })}
+            />
             <button
               type="button"
               className="control"

@@ -1,5 +1,6 @@
 import { Trash2, UserRoundPen, PencilLine } from 'lucide-react'
 import { Modal } from '../components/Modal'
+import { Dropdown } from '../components/Dropdown'
 import { Review, type Change } from '../components/Review'
 import { useState } from 'react'
 import {
@@ -122,21 +123,20 @@ export function Placement({
     <>
       <label>
         <span>Department</span>
-        <select
+        <Dropdown
           name={dept ? 'Department' : undefined}
           value={dept}
-          required={!!dept}
-          onChange={(e) => {
-            const d = e.target.value
+          options={[
+            ...roster.departments.map((d) => ({ value: d })),
+            ...(mode !== 'Edit'
+              ? [{ value: '', label: '+ New department', text: '+' }]
+              : []),
+          ]}
+          onChange={(d) => {
             setDept(d)
             setTeam(roster.teams.find((t) => t.department === d)?.name || '')
           }}
-        >
-          {roster.departments.map((d) => (
-            <option key={d}>{d}</option>
-          ))}
-          {mode !== 'Edit' && <option value="">+ New department</option>}
-        </select>
+        />
       </label>
       {!dept && (
         <label>
@@ -148,17 +148,15 @@ export function Placement({
       {mode !== 'Team' && options.length > 0 && (
         <label>
           <span>Team</span>
-          <select
+          <Dropdown
             name={team ? 'Team' : undefined}
             value={team}
-            required={!!team}
-            onChange={(e) => setTeam(e.target.value)}
-          >
-            {options.map((t) => (
-              <option key={t.name}>{t.name}</option>
-            ))}
-            <option value="">+ New team</option>
-          </select>
+            options={[
+              ...options.map((t) => ({ value: t.name })),
+              { value: '', label: '+ New team', text: '+' },
+            ]}
+            onChange={setTeam}
+          />
         </label>
       )}
       {(!team || mode === 'Team') && (
