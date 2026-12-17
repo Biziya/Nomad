@@ -69,5 +69,6 @@ test('a schedule file overwrites, clears, and skips days that already match', ()
   ])
   assert.deepEqual(result.next, { '11-1': '', '11-2': 'R', '11-3': 'S' })
   assert.deepEqual([result.changed, result.people], [2, 1])
+  assert.deepEqual(result.ids, ['11']) // who the preview shows
   assert.deepEqual(pending, { '11-2': 'R' }) // the old cells are not touched
 })

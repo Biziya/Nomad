@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { Download } from 'lucide-react'
 import { api, ApiError } from '../shared/api'
-import { importRoster, importSchedule } from '../app/importExcel'
+import { importRoster } from '../app/importExcel'
+import type { Entry } from '../data'
+import { ScheduleImport } from './ScheduleImport'
 import type { Roster } from './team'
 
 type Kind = 'roster' | 'schedule'
@@ -19,6 +21,8 @@ export function ExcelImport({
   base,
   cells,
   year,
+  lookup,
+  month,
   onRoster,
   onCells,
 }: {
@@ -26,6 +30,9 @@ export function ExcelImport({
   base: (workerId: string) => readonly string[] | undefined
   cells: Record<string, string>
   year: number
+  lookup: Record<string, Entry>
+  /** The month on screen; the schedule import starts on it. */
+  month: number
   onRoster: (next: Roster, message: string) => boolean
   onCells: (next: Record<string, string>, message: string) => boolean
 }) {
@@ -39,32 +46,17 @@ export function ExcelImport({
     setProblems([])
     setReady(null)
     try {
-      if (kind === 'roster') {
-        const { rows } = await api.readRoster(file)
-        const result = importRoster(roster, rows)
-        setReady({
-          summary: [
-            plural(result.added, 'new person', 'new people'),
-            result.updated + ' updated',
-            result.unchanged + ' unchanged',
-          ].join(' · '),
-          apply: () =>
-            onRoster(result.next, 'Roster from ' + file.name + ' added.'),
-        })
-      } else {
-        const { cells: read, skipped } = await api.readSchedule(file, year)
-        const result = importSchedule(roster.workers, base, cells, read)
-        setReady({
-          summary:
-            plural(result.changed, 'day') +
-            ' change for ' +
-            plural(result.people, 'person', 'people') +
-            (skipped.length ? ' · skipped sheets: ' + skipped.join(', ') : ''),
-          apply: () =>
-            result.changed > 0 &&
-            onCells(result.next, 'Schedule from ' + file.name + ' added.'),
-        })
-      }
+      const { rows } = await api.readRoster(file)
+      const result = importRoster(roster, rows)
+      setReady({
+        summary: [
+          plural(result.added, 'new person', 'new people'),
+          result.updated + ' updated',
+          result.unchanged + ' unchanged',
+        ].join(' · '),
+        apply: () =>
+          onRoster(result.next, 'Roster from ' + file.name + ' added.'),
+      })
     } catch (error) {
       const list = error instanceof ApiError ? error.problems : []
       setProblems([(error as Error).message, ...list])
@@ -94,58 +86,64 @@ export function ExcelImport({
           </button>
         ))}
       </div>
-      {kind === 'roster' ? (
-        <p>
-          First sheet, with the columns Department · Surname · Given name ·
-          Register no. · Work phone · Team. A known register number updates that
-          person; a new one adds a person. A blank team means General.
-        </p>
+      {kind === 'schedule' ? (
+        <ScheduleImport
+          roster={roster}
+          base={base}
+          cells={cells}
+          year={year}
+          lookup={lookup}
+          shown={month}
+          onCells={onCells}
+        />
       ) : (
-        <p>
-          One sheet per month (Jan, January, 1 or 1-р сар) with a Register no.
-          column and day columns 1–31. The file wins: an empty day clears that
-          day for everyone listed.
-        </p>
-      )}
-      <a
-        className="file-label mb-[12px] inline-flex"
-        href={api.templateUrl(kind, year)}
-        download
-      >
-        <Download /> Download template
-      </a>
-      <input
-        type="file"
-        aria-label="Excel file"
-        accept=".xlsx"
-        disabled={busy}
-        onChange={(e) => {
-          const file = e.target.files?.[0]
-          e.target.value = ''
-          if (file) void read(file)
-        }}
-      />
-      {busy && <p>Reading the workbook…</p>}
-      {problems.length > 0 && (
-        <div role="alert" className="mt-[12px]">
-          <strong>{problems[0]}</strong>
-          <ul className="max-h-[190px] overflow-auto">
-            {problems.slice(1).map((p) => (
-              <li key={p}>{p}</li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {ready && (
-        <div className="mt-[12px]">
-          <p>{ready.summary}</p>
-          <button
-            className="primary"
-            onClick={() => ready.apply() && setReady(null)}
+        <>
+          <p>
+            First sheet, with the columns Department · Surname · Given name ·
+            Register no. · Work phone · Team. A known register number updates
+            that person; a new one adds a person. A blank team means General.
+          </p>
+          <a
+            className="file-label mb-[12px] inline-flex"
+            href={api.templateUrl('roster', year)}
+            download
           >
-            Add to unsaved changes
-          </button>
-        </div>
+            <Download /> Download template
+          </a>
+          <input
+            type="file"
+            aria-label="Excel file"
+            accept=".xlsx"
+            disabled={busy}
+            onChange={(e) => {
+              const file = e.target.files?.[0]
+              e.target.value = ''
+              if (file) void read(file)
+            }}
+          />
+          {busy && <p>Reading the workbook…</p>}
+          {problems.length > 0 && (
+            <div role="alert" className="mt-[12px]">
+              <strong>{problems[0]}</strong>
+              <ul className="max-h-[190px] overflow-auto">
+                {problems.slice(1).map((p) => (
+                  <li key={p}>{p}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {ready && (
+            <div className="mt-[12px]">
+              <p>{ready.summary}</p>
+              <button
+                className="primary"
+                onClick={() => ready.apply() && setReady(null)}
+              >
+                Add to unsaved changes
+              </button>
+            </div>
+          )}
+        </>
       )}
     </div>
   )

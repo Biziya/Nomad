@@ -195,15 +195,41 @@ export const api = {
       { method: 'POST', body: upload(file) },
       60,
     ),
-  /** Reads a schedule workbook (one sheet per month); nothing is saved. */
-  readSchedule: (file: File, year: number) =>
-    request<{ cells: ScheduleCell[]; skipped: string[] }>(
-      '/api/import/excel/schedule?year=' + year,
+  /** The sheets of a workbook and the month (1–12) each name looks like. */
+  excelSheets: (file: File) =>
+    request<{ sheets: { name: string; month: number | null }[] }>(
+      '/api/import/excel/sheets',
       { method: 'POST', body: upload(file) },
       60,
     ),
-  templateUrl: (kind: 'roster' | 'schedule', year: number) =>
-    '/api/import/excel/template?kind=' + kind + '&year=' + year,
+  /**
+   * Reads one sheet of a schedule workbook as the chosen month (0–11), or,
+   * without a sheet, every month sheet. Nothing is saved.
+   */
+  readSchedule: (
+    file: File,
+    year: number,
+    pick?: { month: number; sheet: string },
+  ) =>
+    request<{ cells: ScheduleCell[]; skipped: string[] }>(
+      '/api/import/excel/schedule?year=' +
+        year +
+        (pick
+          ? '&month=' +
+            (pick.month + 1) +
+            '&sheet=' +
+            encodeURIComponent(pick.sheet)
+          : ''),
+      { method: 'POST', body: upload(file) },
+      60,
+    ),
+  /** A template; for a schedule with month (0–11), only that month's sheet. */
+  templateUrl: (kind: 'roster' | 'schedule', year: number, month?: number) =>
+    '/api/import/excel/template?kind=' +
+    kind +
+    '&year=' +
+    year +
+    (month === undefined ? '' : '&month=' + (month + 1)),
   saveChanges: (body: ChangeSet) =>
     request<SaveResult>(
       '/api/changes',

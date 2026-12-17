@@ -26,12 +26,16 @@ public static class ExcelTemplates
         return Save(book);
     }
 
-    /// <summary>Twelve month sheets listing the current people; fill in codes, leave a day empty to clear it.</summary>
-    public static byte[] Schedule(Roster current, int year)
+    /// <summary>
+    /// Month sheets listing the current people (all twelve, or only the one
+    /// asked for); fill in codes, leave a day empty to clear it.
+    /// </summary>
+    public static byte[] Schedule(Roster current, int year, int? only = null)
     {
         using var book = new XLWorkbook();
         for (var month = 1; month <= 12; month++)
         {
+            if (only is { } wanted && wanted != month) continue;
             var name = new DateTime(year, month, 1).ToString("MMM", System.Globalization.CultureInfo.InvariantCulture);
             var sheet = book.AddWorksheet(name);
             var length = DateTime.DaysInMonth(year, month);

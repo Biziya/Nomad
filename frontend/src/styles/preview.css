@@ -33,6 +33,30 @@
     @apply mt-[14px] text-[13px] text-muted;
   }
 
+  /* Import Excel, schedule: month → file → sheet → preview */
+  dialog:has(.import .month-preview) {
+    width: min(900px, 96vw);
+  }
+  .import-steps {
+    @apply my-[12px] flex flex-wrap items-end gap-[12px] text-[13px];
+  }
+  .import-steps label {
+    @apply grid gap-1;
+  }
+  .import-steps label > span {
+    @apply text-[12px] font-semibold text-muted;
+  }
+  .import-steps small {
+    @apply text-muted;
+  }
+  .import-steps select {
+    @apply static w-auto rounded-[8px] bg-white p-[7px] opacity-100;
+    border: 1px solid #d9e0e6;
+  }
+  .import-steps .control {
+    @apply h-[36px] px-3 font-semibold;
+  }
+
   /* Fill rotation */
   dialog:has(.rotation) {
     width: min(900px, 96vw);

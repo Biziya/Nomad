@@ -22,8 +22,10 @@ edit cells / add code / team edit ─► usePending (memory only, undo/redo) ─
 Schedule cells, codes (added or deleted) and team edits (add, edit, move, remove or
 restore people; add, rename or delete departments and teams) save to the database together.
 Edits stay unsaved, with an amber bar on each changed cell and person, until Save. Closing
-the tab with unsaved changes asks first. Excel files (roster, or a schedule with one sheet per
-month) are read by the backend and become unsaved changes too, in one undo step.
+the tab with unsaved changes asks first. Excel files (a roster, or one month of the schedule)
+are read by the backend and become unsaved changes too, in one undo step. For a schedule you
+choose the month first, then the file; the sheet named like that month is picked for you (you
+can pick another), and a month preview shows each changed day before **Add to unsaved changes**.
 
 Nothing is ever saved on its own. The header's **Save (N)** button (also at the bottom of
 Manage team, and on Ctrl+S) opens the review: "You are about to save N changes to the
@@ -156,28 +158,29 @@ frontend/
 
 ### src/team/
 
-| File                  | What it does                                                                                                                            |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `team.ts`             | Team logic: workers, departments, teams, renames, moves, form parsing, duplicate checks.                                                |
-| `TeamDirectory.tsx`   | Departments, teams and workers with rename, delete (empty ones only) and drag targets.                                                  |
-| `ManageTeam.tsx`      | The Manage team window: add departments, teams and people, the Import Excel tab and the Removed people tab.                             |
-| `ExcelImport.tsx`     | Import Excel: roster or schedule, template download, upload to the backend, its problem list or a summary, then Add to unsaved changes. |
-| `RemovedPeople.tsx`   | People removed in earlier saves, with a team picker and Restore.                                                                        |
-| `RosterEditor.tsx`    | The add/edit worker form and where they go, Remove person, and the delete-team review.                                                  |
-| `TeamDialogs.tsx`     | Opens the right team dialog: transfers, Manage team (with Save at its foot), roster edits.                                              |
-| `TransferPrompts.tsx` | "Move this worker to ...?" confirmation.                                                                                                |
-| `useWorkerDrag.ts`    | Dragging a worker to another team.                                                                                                      |
+| File                  | What it does                                                                                                                                                                                                                     |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `team.ts`             | Team logic: workers, departments, teams, renames, moves, form parsing, duplicate checks.                                                                                                                                         |
+| `TeamDirectory.tsx`   | Departments, teams and workers with rename, delete (empty ones only) and drag targets.                                                                                                                                           |
+| `ManageTeam.tsx`      | The Manage team window: add departments, teams and people, the Import Excel tab and the Removed people tab.                                                                                                                      |
+| `ExcelImport.tsx`     | Import Excel: roster (template, upload, problem list or summary, Add to unsaved changes) or the schedule tab below.                                                                                                              |
+| `ScheduleImport.tsx`  | Schedule import, one month at a time (starting on the month on screen): month → file → sheet (the one named like the month is picked; a sheet named like another month gets a warning) → month preview → Add to unsaved changes. |
+| `RemovedPeople.tsx`   | People removed in earlier saves, with a team picker and Restore.                                                                                                                                                                 |
+| `RosterEditor.tsx`    | The add/edit worker form and where they go, Remove person, and the delete-team review.                                                                                                                                           |
+| `TeamDialogs.tsx`     | Opens the right team dialog: transfers, Manage team (with Save at its foot), roster edits.                                                                                                                                       |
+| `TransferPrompts.tsx` | "Move this worker to ...?" confirmation.                                                                                                                                                                                         |
+| `useWorkerDrag.ts`    | Dragging a worker to another team.                                                                                                                                                                                               |
 
 ### src/styles/
 
-| File          | What it styles                                            |
-| ------------- | --------------------------------------------------------- |
-| `layout.css`  | Layout, navigation, account card, toolbar controls.       |
-| `table.css`   | The schedule grid and sticky columns.                     |
-| `actions.css` | The action bar above the grid.                            |
-| `dialogs.css` | Settings, dialogs, forms, filters, the move-data summary. |
-| `team.css`    | Team directory, transfers, confirmations.                 |
-| `preview.css` | The month preview grid and the Fill rotation dialog.      |
+| File          | What it styles                                                                  |
+| ------------- | ------------------------------------------------------------------------------- |
+| `layout.css`  | Layout, navigation, account card, toolbar controls.                             |
+| `table.css`   | The schedule grid and sticky columns.                                           |
+| `actions.css` | The action bar above the grid.                                                  |
+| `dialogs.css` | Settings, dialogs, forms, filters, the move-data summary.                       |
+| `team.css`    | Team directory, transfers, confirmations.                                       |
+| `preview.css` | The month preview grid, the schedule import steps and the Fill rotation dialog. |
 
 ### tests/
 
@@ -193,7 +196,7 @@ frontend/
 | `history.test.mjs`       | Undo/redo order, limits, failed saves.                                                                                                        |
 | `storage.test.mjs`       | Browser storage: old formats, damaged data, full storage.                                                                                     |
 | `team.test.mjs`          | Roster edits, moves and duplicate checks.                                                                                                     |
-| `importExcel.test.mjs`   | Roster update plus new people and teams; schedule overwrite, clear and no-op days.                                                            |
+| `importExcel.test.mjs`   | Roster update plus new people and teams; schedule overwrite, clear and no-op days, and who changed.                                           |
 | `toast.test.mjs`         | Notification queue rules.                                                                                                                     |
 | `calendar.test.mjs`      | Leap years, stepping across year ends, days of a month in any year, date-input values.                                                        |
 | `rotation.test.mjs`      | Cycle repeats, presets, step checks, filling ranges, starting partway, keeping or overwriting days, leap years.                               |

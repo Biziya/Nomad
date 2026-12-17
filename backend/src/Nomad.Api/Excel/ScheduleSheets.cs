@@ -39,6 +39,27 @@ public static class ScheduleSheets
         return result;
     }
 
+    /// <summary>One sheet of a workbook, and the month its name looks like (null if none).</summary>
+    public sealed record SheetName(string Name, int? Month);
+
+    /// <summary>Every sheet in file order, so the user can pick which one to import.</summary>
+    public static List<SheetName> Sheets(XLWorkbook book) =>
+        book.Worksheets.Select(s => new SheetName(s.Name, ExcelText.Month(s.Name))).ToList();
+
+    /// <summary>
+    /// Reads only the named sheet, as the month the user chose; its name
+    /// doesn't have to be a month. Other sheets are ignored.
+    /// </summary>
+    public static Result ReadSheet(XLWorkbook book, string name, int year, int month)
+    {
+        var result = new Result([], [], []);
+        if (!book.TryGetWorksheet(name, out var sheet))
+            Problem(result, $"The file has no sheet called {name}.");
+        else
+            ReadMonth(sheet, year, month, result);
+        return result;
+    }
+
     private static void ReadMonth(IXLWorksheet sheet, int year, int month, Result result)
     {
         var used = sheet.RangeUsed();
