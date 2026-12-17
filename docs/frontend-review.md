@@ -80,7 +80,7 @@ operations in the baseline table.
 
 ### Local verification in priority order
 
-1. Run `npm run check` in frontend and `dotnet build ../backend`.
+1. Run `npm run check` in frontend and `dotnet build ../backend/Nomad.slnx`.
    On a disposable origin only, verify a valid legacy roster loads and a damaged
    current roster shows the read error without changing any saved key.
 2. As Manager, edit a register and change departments into a new team. Cancel,
