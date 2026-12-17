@@ -6,18 +6,45 @@
 @import './styles/table.css';
 @import './styles/dialogs.css';
 @import './styles/team.css';
+@import './styles/buttons.css';
 @import './styles/actions.css';
 @import './styles/preview.css';
 
 @source not './shifts.json';
 
+/*
+ * Colour rules (frontend/README.md, "Colours and buttons"). Use these names,
+ * never a new hex value:
+ *   primary  green  the main action, selection, today
+ *   danger   red    removes or clears something
+ *   unsaved  amber  only to flag unsaved changes
+ *   ink, muted, subtle, line, hover, panel, canvas: neutral text and surfaces
+ * Department tints and shift-code colours are data and keep their own values.
+ */
 @theme {
   --spacing: 4px;
   --color-primary: #00785f;
-  --color-line: #dfe5ea;
+  --color-primary-hover: #005e49;
+  --color-primary-tint: #dcf3eb;
+  --color-primary-soft: #eff8f5;
+  --color-primary-line: #b5e4d6;
+  --color-danger: #b33137;
+  --color-danger-hover: #932329;
+  --color-danger-soft: #ffeded;
+  --color-danger-line: #f1c4c6;
+  --color-unsaved: #f59e0b;
+  --color-unsaved-ink: #3d2a00;
+  --color-ink: #192838;
   --color-muted: #5f6d7c;
+  --color-subtle: #7c8795;
+  --color-line: #dfe5ea;
+  --color-line-strong: #d9e0e6;
+  --color-hover: #edf1f4;
+  --color-panel: #f8fafb;
   --color-surface: #fff;
   --color-canvas: #f9fbfc;
+  --color-weekend: #ce4a51;
+  /* Notices (toasts) */
   --color-success: #00785f;
   --color-error: #b33137;
   --color-warning: #975400;
@@ -33,7 +60,7 @@
     font:
       14px 'Inter Variable',
       sans-serif;
-    color: #192838;
+    color: var(--color-ink);
     --dept: 32px;
     --team: 36px;
     --name: 117px;

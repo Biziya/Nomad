@@ -63,6 +63,32 @@ planned 20 Mar 2027"); their rotation restarts from that day: their days up to 3
 filled again and their cycle start becomes that day, in one undo step. Earlier days stay as
 they are.
 
+## Colours and buttons
+
+Every colour comes from the named colours in `src/index.css`; don't add a new hex value.
+
+| Colour | Name                                                                        | Means                                                           |
+| ------ | --------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| Green  | `primary` (`-hover`, `-tint`, `-soft`, `-line`)                             | The main action, the selection, today                           |
+| Red    | `danger` (`-hover`, `-soft`, `-line`)                                       | Removes or clears something                                     |
+| Amber  | `unsaved` (`-ink`)                                                          | Only to flag unsaved changes: the Save count, marks in the grid |
+| Greys  | `ink`, `muted`, `subtle`, `line`, `line-strong`, `hover`, `panel`, `canvas` | Text, borders and surfaces                                      |
+
+Notices keep their own colours: toasts and the Online / Offline dot use `success`, `warning`,
+`error` and `info`. Department tints, shift-code colours, the logo and the avatar are data or
+decoration, not rules.
+
+Buttons have four styles (`src/styles/buttons.css`):
+
+| Style                   | Classes                                               | Use for                                                      |
+| ----------------------- | ----------------------------------------------------- | ------------------------------------------------------------ |
+| Primary, solid green    | `.primary`, `.primary-action`                         | The one main action in a place: Save to database, Apply, Add |
+| Secondary, grey outline | `.action-button`, `.team-button`, `button.control`    | Everything else: Cancel, Back, People & teams                |
+| Danger, red             | `.danger-action` (outline), `.primary.danger` (solid) | Remove person, Clear, Discard, confirming a delete           |
+| Icon                    | `.icon-button`                                        | Small icon-only buttons; a bin icon turns red on hover       |
+
+Bar buttons are 32px high, form and dialog buttons 38px. All share one green focus ring.
+
 ## Folder tree
 
 ```
@@ -99,7 +125,7 @@ frontend/
 | `main.tsx`  | Starts React and renders `App`.                                                                                                                   |
 | `App.tsx`   | The whole screen: waits for the database, then wires the schedule, team and settings pages, role preview, undo/redo, toasts and dialogs together. |
 | `data.ts`   | The 28 standard shift codes, the department list and the bundled sample team. The database's `002_seed_shift_codes.sql` is copied from here.      |
-| `index.css` | Tailwind setup, colours and shared control styles; imports `styles/*.css`.                                                                        |
+| `index.css` | Tailwind setup, the named colours (the colour rules) and shared control styles; imports `styles/*.css`.                                           |
 
 ### src/app/
 
@@ -200,6 +226,7 @@ frontend/
 | ------------- | ------------------------------------------------------------------------------- |
 | `layout.css`  | Layout, navigation, account card, toolbar controls.                             |
 | `table.css`   | The schedule grid, sticky columns and the roster tag after a name.              |
+| `buttons.css` | The four button styles: primary, secondary, danger, icon.                       |
 | `actions.css` | The action bar above the grid.                                                  |
 | `dialogs.css` | Settings, dialogs, forms, filters, the move-data summary.                       |
 | `team.css`    | Team directory, transfers, confirmations.                                       |

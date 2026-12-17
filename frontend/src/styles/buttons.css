@@ -1,0 +1,85 @@
+/*
+ * Buttons: four styles, nothing else (frontend/README.md, "Colours and buttons").
+ *   primary    solid green   the one main action in a place (.primary, .primary-action)
+ *   secondary  grey outline  everything else (.action-button, .team-button, button.control)
+ *   danger     red           removes or clears (.danger-action outlined, .primary.danger solid)
+ *   icon       no border     small icon-only buttons (.icon-button)
+ * Bar buttons are 32px high; form and dialog buttons 38px (shared with .control in layout.css).
+ */
+@layer components {
+  .action-button,
+  .icon-button,
+  .team-button {
+    @apply h-8 gap-1.5 rounded-lg border border-solid px-3 text-[13px] font-semibold whitespace-nowrap transition-colors;
+  }
+  .action-button svg,
+  .icon-button svg,
+  .team-button svg {
+    @apply size-4;
+  }
+  .team-button {
+    @apply h-[38px] px-3.5;
+  }
+
+  /* Secondary: grey outline */
+  .action-button,
+  .team-button,
+  button.control {
+    @apply border-line-strong bg-white text-ink;
+  }
+  .action-button:enabled:hover,
+  .team-button:enabled:hover,
+  button.control:enabled:hover {
+    @apply bg-hover;
+  }
+
+  /* Primary: solid green */
+  .primary,
+  .primary-action {
+    @apply border-primary bg-primary font-semibold text-white;
+  }
+  .primary {
+    @apply border-0;
+  }
+  .primary:enabled:hover,
+  .primary-action:enabled:hover {
+    @apply border-primary-hover bg-primary-hover;
+  }
+
+  /* Danger: red */
+  button.danger-action {
+    @apply border-danger-line bg-white text-danger;
+  }
+  button.danger-action:enabled:hover {
+    @apply border-danger bg-danger text-white;
+  }
+  /* Delete buttons (a bin icon) turn red on hover. */
+  button:has(> .lucide-trash-2):enabled:hover {
+    @apply bg-danger-soft text-danger;
+  }
+  .primary.danger {
+    @apply bg-danger;
+  }
+  .primary.danger:enabled:hover {
+    @apply bg-danger-hover;
+  }
+
+  /* Icon: no border */
+  .icon-button {
+    @apply w-8 border-transparent bg-transparent p-0 text-muted;
+  }
+  .icon-button:enabled:hover {
+    @apply bg-hover text-ink;
+  }
+
+  /* Every button: the same focus ring */
+  .action-button:focus-visible,
+  .icon-button:focus-visible,
+  .team-button:focus-visible,
+  .primary:focus-visible,
+  button.control:focus-visible,
+  .history-controls button:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}

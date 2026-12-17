@@ -42,14 +42,14 @@ export function ScheduleToolbar({
       <div className="actions">
         <div className="control date bg-canvas">
           <button
-            className="text-primary enabled:hover:bg-emerald-50"
+            className="text-primary enabled:hover:bg-primary-soft"
             aria-label="Previous month"
             disabled={year === firstYear && !month}
             onClick={() => go(stepMonth(year, month, -1))}
           >
             <ChevronLeft />
           </button>
-          <label className="rounded py-1 hover:bg-emerald-50">
+          <label className="rounded py-1 hover:bg-primary-soft">
             {months[month]} {year}
             <select
               aria-label="Month"
@@ -64,7 +64,7 @@ export function ScheduleToolbar({
             </select>
           </label>
           <button
-            className="text-primary enabled:hover:bg-emerald-50"
+            className="text-primary enabled:hover:bg-primary-soft"
             aria-label="Next month"
             disabled={year === lastYear && month === 11}
             onClick={() => go(stepMonth(year, month, 1))}
@@ -74,7 +74,7 @@ export function ScheduleToolbar({
         </div>
         <div className="control date bg-canvas" role="group" aria-label="Year">
           <button
-            className="text-primary enabled:hover:bg-emerald-50"
+            className="text-primary enabled:hover:bg-primary-soft"
             aria-label="Previous year"
             disabled={year === firstYear}
             onClick={() => go({ year: year - 1, month })}
@@ -83,7 +83,7 @@ export function ScheduleToolbar({
           </button>
           <span className="px-1 font-semibold tabular-nums">{year}</span>
           <button
-            className="text-primary enabled:hover:bg-emerald-50"
+            className="text-primary enabled:hover:bg-primary-soft"
             aria-label="Next year"
             disabled={year === lastYear}
             onClick={() => go({ year: year + 1, month })}
@@ -92,7 +92,7 @@ export function ScheduleToolbar({
           </button>
         </div>
         <button
-          className="control border-[#b5e4d6] bg-[#effbf7] font-semibold text-primary before:size-[7px] before:rounded-full before:bg-primary hover:bg-[#eaf6f2]"
+          className="control border-primary-line bg-primary-soft font-semibold text-primary before:size-[7px] before:rounded-full before:bg-primary hover:bg-primary-soft"
           onClick={() => {
             if (year === thisYear && month === today.getMonth()) jumpToToday()
             else go({ year: thisYear, month: today.getMonth() })

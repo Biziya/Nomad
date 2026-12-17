@@ -62,11 +62,11 @@
   }
   .directory-row button:last-child,
   .directory-row button:last-child:hover {
-    @apply text-error;
+    @apply text-danger;
   }
   .directory-row button:enabled:hover {
     @apply rounded-[5px];
-    background: #eef4f7;
+    background: var(--color-hover);
   }
   .directory-row svg {
     @apply w-4 h-4;
@@ -74,9 +74,6 @@
 
   .directory small {
     @apply text-[12px] text-muted whitespace-nowrap;
-  }
-  .primary.danger {
-    @apply bg-error;
   }
   form[hidden] {
     @apply hidden;
@@ -105,7 +102,7 @@
   }
   .history-controls button:enabled:hover,
   .directory-row.unit:hover {
-    background: #eff8f5;
+    background: var(--color-primary-soft);
   }
   .history-controls svg {
     @apply w-4 h-4;
@@ -142,7 +139,7 @@
   .drop-list [data-destination],
   summary[data-destination] {
     @apply text-primary;
-    background: #edf9f4;
+    background: var(--color-primary-soft);
   }
   [data-destination='active'] {
     outline: 2px solid var(--color-primary);
@@ -150,7 +147,7 @@
   }
   .drop-list [data-destination='active'],
   summary[data-destination='active'] {
-    background: #c8f5e6;
+    background: var(--color-primary-tint);
   }
   @media (max-width: 720px) {
     .team-tools .tabs {
@@ -168,11 +165,11 @@
   .review-icon {
     @apply grid w-9 h-9 flex-none rounded-[11px] text-primary;
     place-items: center;
-    background: #def4ec;
+    background: var(--color-primary-tint);
   }
   .review-icon.remove {
-    @apply text-error;
-    background: #ffeded;
+    @apply text-danger;
+    background: var(--color-danger-soft);
   }
   .review-action dl div + div {
     border-top: 1px solid var(--color-line);
@@ -194,9 +191,6 @@
   .review-buttons button {
     padding-inline: 16px;
   }
-  .primary.danger:hover {
-    background: #932329;
-  }
   /* Removed people, with a team picker and Restore */
   .removed-people {
     @apply m-0 max-h-[62vh] list-none overflow-auto p-0;
@@ -212,6 +206,6 @@
   }
   .removed-people select {
     @apply static w-auto rounded-[8px] bg-white p-[7px] opacity-100;
-    border: 1px solid #d9e0e6;
+    border: 1px solid var(--color-line-strong);
   }
 }

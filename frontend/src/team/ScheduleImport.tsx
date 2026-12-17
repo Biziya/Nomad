@@ -177,7 +177,7 @@ export function ScheduleImport({
         )}
       </div>
       {mismatch && (
-        <p className="text-amber-800">
+        <p className="text-warning">
           Sheet {sheet} looks like {months[mismatch - 1]}, but it will be read
           as {label}. Pick another sheet if that's not what you want.
         </p>

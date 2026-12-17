@@ -19,18 +19,18 @@
     @apply gap-3 rounded-[8px] mb-[5px];
     justify-content: start;
     padding: 12px 14px;
-    color: #536170;
+    color: var(--color-muted);
     font-weight: 520;
   }
   nav a:hover,
   .brand:hover,
   .date button:enabled:hover {
-    background: #edf1f4;
+    background: var(--color-hover);
   }
   .active,
   .active:hover {
     @apply text-primary;
-    background: #dcf3eb;
+    background: var(--color-primary-tint);
     font-weight: 650;
   }
   @media (min-width: 691px) {
@@ -46,7 +46,7 @@
 
   .brand svg:last-child {
     @apply w-[19px] h-[19px] ml-auto;
-    color: #718192;
+    color: var(--color-muted);
   }
   .compact .brand {
     @apply p-0 justify-center;
@@ -63,13 +63,13 @@
     @apply fixed m-0 text-inherit p-6 rounded-[14px];
     inset: 66px 26px auto auto;
     width: min(330px, 92vw);
-    border: 1px solid #e8ecef;
+    border: 1px solid var(--color-line);
     box-shadow: 0 10px 32px #2033451a;
   }
   .user-head {
     @apply flex items-center gap-4 pb-5 text-[20px] font-semibold;
-    color: #1f2933;
-    border-bottom: 1px solid #edf0f2;
+    color: var(--color-ink);
+    border-bottom: 1px solid var(--color-line);
   }
   .user-avatar {
     @apply grid size-14 flex-none place-items-center rounded-full text-[20px] font-bold text-white;
@@ -81,10 +81,10 @@
     grid-auto-rows: 36px;
   }
   #account dt {
-    color: #6b7785;
+    color: var(--color-muted);
   }
   #account dd {
-    color: #1f2933;
+    color: var(--color-ink);
   }
   .access-level select {
     @apply static inline-block cursor-pointer appearance-none rounded-[6px] text-right opacity-100;
@@ -97,7 +97,7 @@
     font: inherit;
   }
   .access-level select:hover {
-    background: #edf1f4;
+    background: var(--color-hover);
   }
   .access-level select:focus-visible {
     outline: 2px solid var(--color-primary);
@@ -113,7 +113,7 @@
       inset 0 0 0 50px #00886c26;
   }
   .schedule td button[data-drop] {
-    outline: 2px dashed #1456bb;
+    outline: 2px dashed var(--color-info);
     outline-offset: -2px;
   }
   .actions {
@@ -122,7 +122,7 @@
 
   /* Page and toolbar */
   .frame {
-    @apply isolate flex-1 overflow-auto rounded-[10px] border border-solid border-[#d7dfe6];
+    @apply isolate flex-1 overflow-auto rounded-[10px] border border-solid border-line-strong;
   }
   .line,
   .filters,
@@ -140,15 +140,9 @@
   .primary,
   form input:not([type='radio']) {
     @apply rounded-[8px] h-[38px] text-[13px];
-    border: 1px solid #d9e0e6;
+    border: 1px solid var(--color-line-strong);
     padding: 0 12px;
     box-shadow: 0 1px 2px #14253407;
-  }
-  .primary {
-    @apply bg-primary text-white border-0 font-semibold;
-  }
-  .primary:hover {
-    background: #005e49;
   }
   .control:focus-within,
   .date label:focus-within {
@@ -156,7 +150,7 @@
   }
   .control svg {
     @apply w-4;
-    color: #617080;
+    color: var(--color-muted);
   }
   .control input {
     @apply min-w-0 w-[162px];
@@ -164,7 +158,7 @@
     outline: none;
   }
   .control input::placeholder {
-    color: #7c8795;
+    color: var(--color-subtle);
   }
   label {
     @apply relative;

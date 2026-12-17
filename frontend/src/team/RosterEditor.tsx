@@ -313,7 +313,7 @@ function RosterEditor({
           {worker && (
             <button
               type="button"
-              className="control mr-auto"
+              className="control danger-action mr-auto"
               onClick={() => setRemoving(true)}
             >
               <Trash2 /> Remove person

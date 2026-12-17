@@ -36,7 +36,7 @@ export function CodePicker({
       <div className="choices mb-[16px] max-h-[52vh] overflow-auto">
         {entries.map((item) => (
           <button
-            className="w-full justify-start rounded-[5px] p-[7px] text-left text-[13px] hover:bg-[#edf1f4] aria-pressed:bg-[#dff5ed]"
+            className="w-full justify-start rounded-[5px] p-[7px] text-left text-[13px] hover:bg-hover aria-pressed:bg-primary-tint"
             key={item.code}
             aria-pressed={item.code === current}
             onClick={() => assign(item.code)}
