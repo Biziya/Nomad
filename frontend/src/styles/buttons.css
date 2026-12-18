@@ -1,5 +1,6 @@
 /*
  * Buttons: four styles, nothing else (frontend/README.md, "Colours and buttons").
+ * One exception: "Save to database" is solid blue (.save-button in actions.css).
  *   primary    solid green   the one main action in a place (.primary, .primary-action)
  *   secondary  grey outline  everything else (.action-button, .team-button, button.control)
  *   danger     red           removes or clears (.danger-action outlined, .primary.danger solid)

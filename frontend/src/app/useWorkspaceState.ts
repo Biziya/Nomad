@@ -9,13 +9,14 @@ import type { Changes, Employee } from '../schedule/range'
 import type { DatabaseView } from './fromDatabase'
 import { usePreviewRole } from './usePreviewRole'
 import { usePending } from './usePending'
-import { useAutosave } from './useAutosave'
+import { useSave } from './useSave'
 import { useTeamEdits } from './useTeamEdits'
 import { useCodeEdits } from './useCodeEdits'
 import { useRoute } from './useRoute'
 import { useYearSwitch } from './useYearSwitch'
 import { useEditControls } from './useEditControls'
 import { touchedPeople } from './rosterChanges'
+import { useSaveShortcut } from './shortcuts'
 
 export type WorkspaceProps = {
   view: DatabaseView
@@ -27,8 +28,8 @@ export type WorkspaceProps = {
 }
 
 /**
- * Everything the pages share: the loaded data, role, page, edits with undo
- * (each saved on its own), the month and filters on screen, the cell
+ * Everything the pages share: the loaded data, role, page, unsaved edits with
+ * undo and the Save to database flow, the month and filters on screen, the cell
  * selection, and the year and team flows. The pages read it through useWorkspace().
  */
 export function useWorkspaceState({
@@ -45,7 +46,6 @@ export function useWorkspaceState({
   const manager = role === 'Manager'
   const route = useRoute({ guest, manager }, () => grid.reset())
   const [help, showHelp] = useState(false)
-  const [historyOpen, showHistory] = useState(false)
   const [addingCode, setAddingCode] = useState(false)
   const history = useHistory(role)
   const unsaved = usePending(view, history)
@@ -62,6 +62,7 @@ export function useWorkspaceState({
   const team = useTeamEdits({
     manager,
     unsaved,
+    notify,
     changed: resetView,
   })
   const codes = useCodeEdits({ view, unsaved, notify })
@@ -86,9 +87,9 @@ export function useWorkspaceState({
   const rows = groups.flatMap((g) => g.employees)
   const cells = unsaved.pending.cells
 
-  // Every schedule edit passes the rules here, then saves on its own.
+  // Every schedule edit passes the rules here, then waits for Save to database.
   function saveCells(next: Changes, affected: Employee[]) {
-    if (guest || switching) return false
+    if (guest || switching || saver.saving) return false
     try {
       const checked = validateSchedule(affected, cells, next, year)
       return unsaved.commit('schedule edit', {
@@ -101,15 +102,8 @@ export function useWorkspaceState({
     }
   }
   const grid = useRange(rows, days[0].index, days.length, cells, saveCells)
-  const autosave = useAutosave({
-    unsaved,
-    roster,
-    notify,
-    reload,
-    year,
-    history,
-    undo: () => edits.travel(false),
-  })
+  const saver = useSave({ unsaved, roster, notify, reload, year, history })
+  useSaveShortcut(guest || !unsaved.count, () => void saver.save())
   const years = useYearSwitch({
     year,
     setYear,
@@ -117,12 +111,12 @@ export function useWorkspaceState({
     setMonth,
     unsaved,
     history,
-    notify,
+    save: saver.save,
     reset: grid.reset,
   })
   const edits = useEditControls({
     guest,
-    busy: grid.editing || addingCode || help || historyOpen || autosave.saving,
+    busy: grid.editing || addingCode || help || !!years.asking || saver.saving,
     history,
     notify,
     team,
@@ -145,8 +139,6 @@ export function useWorkspaceState({
     route,
     help,
     showHelp,
-    historyOpen,
-    showHistory,
     addingCode,
     setAddingCode,
     unsaved,
@@ -165,7 +157,7 @@ export function useWorkspaceState({
     touched,
     grid,
     team,
-    autosave,
+    saver,
     years,
     controls: edits.controls,
   }

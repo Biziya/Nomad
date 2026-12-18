@@ -22,7 +22,6 @@ public static class DatabaseSetup
             builder.Services.AddSingleton<BrowserImportRepository>();
             builder.Services.AddSingleton<ChangesRepository>();
             builder.Services.AddSingleton<UserRepository>();
-            builder.Services.AddSingleton<HistoryRepository>();
         }
     }
 

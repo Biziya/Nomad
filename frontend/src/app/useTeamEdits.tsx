@@ -5,19 +5,22 @@ import type { Transfer } from '../team/TransferPrompts'
 import { useWorkerDrag } from '../team/useWorkerDrag'
 import type { Roster } from '../team/team'
 import type { usePending } from './usePending'
+import type { Notify } from '../shared/toasts'
 import { renameOf } from './rosterChanges'
 
 /**
  * Manager team edits: moves, edits, renames, additions and imports. Each one
- * saves right away, as one undo step.
+ * is one undo step and waits for Save to database.
  */
 export function useTeamEdits({
   manager,
   unsaved,
+  notify,
   changed,
 }: {
   manager: boolean
   unsaved: ReturnType<typeof usePending>
+  notify: Notify
   changed: () => void
 }) {
   const [revision, refreshDirectory] = useState(0)
@@ -28,8 +31,7 @@ export function useTeamEdits({
   )
   const roster = unsaved.roster
 
-  // message is kept for the callers; the Saved toast confirms the save itself.
-  function updateRoster(next: Roster, _message: string, label = 'team change') {
+  function updateRoster(next: Roster, message: string, label = 'team change') {
     const pending = unsaved.pending
     const rename = target ? renameOf(roster, next, target) : undefined
     const after = {
@@ -38,16 +40,25 @@ export function useTeamEdits({
       renames: rename ? [...pending.renames, rename] : pending.renames,
     }
     if (!unsaved.commit(label, after, true)) return false
+    // An import has no other sign on its page that it worked.
+    if (label === 'Excel import') added(message)
     changed()
     setTarget(null)
     return true
   }
 
   /** An Excel schedule import: one undoable step of unsaved cells. */
-  function importCells(cells: Record<string, string>) {
+  function importCells(cells: Record<string, string>, message: string) {
     const done = unsaved.commit('Excel import', { ...unsaved.pending, cells })
-    if (done) changed()
+    if (done) {
+      added(message)
+      changed()
+    }
     return done
+  }
+
+  function added(message: string) {
+    notify('success', message + ' Save to database to keep it.', 'Added')
   }
 
   return {

@@ -26,6 +26,21 @@ export function useUndoShortcuts(
   })
 }
 
+/** Ctrl/Cmd+S saves to the database, also from a form field. */
+export function useSaveShortcut(disabled: boolean, save: () => void) {
+  useEffect(() => {
+    function shortcut(e: KeyboardEvent) {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key.toLowerCase() !== 's')
+        return
+      // Stops the browser's own "Save page as" either way.
+      e.preventDefault()
+      if (!disabled) save()
+    }
+    window.addEventListener('keydown', shortcut)
+    return () => window.removeEventListener('keydown', shortcut)
+  })
+}
+
 /** Strips leading spaces from text fields while keeping the caret in place. */
 export function trimLeadingSpace(event: FormEvent) {
   const field = event.target

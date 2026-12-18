@@ -55,7 +55,7 @@ export function SchedulePage() {
         lookup={w.lookup}
         selected={w.selected}
         touched={w.touched}
-        conflicts={w.autosave.conflicts}
+        conflicts={w.saver.conflicts}
         exceptions={w.view.exceptions}
       />
       {!guest && grid.editing && (
@@ -76,7 +76,7 @@ export function SchedulePage() {
 /**
  * Restart cycle from this day: for one selected day of one person with a
  * roster, managers can start the roster again from that day (a new cycle
- * start). Earlier days keep their codes; it saves with undo like any edit.
+ * start). Earlier days keep their codes; it is an undoable edit like any other.
  */
 function useRestart() {
   const { grid, manager, rows, days, year, roster, team } = useWorkspace()

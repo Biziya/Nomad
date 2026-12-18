@@ -1,4 +1,4 @@
-/* Action bar above the grid: selection actions, undo and redo, Save and Discard */
+/* Action bar above the grid (selection actions, undo and redo) and the header Save button */
 @layer components {
   .selection-actions {
     @apply flex flex-wrap items-center gap-1.5 rounded-xl border border-solid border-primary-line bg-primary-soft p-1 pl-3;
@@ -7,16 +7,20 @@
     @apply mr-1 font-semibold whitespace-nowrap text-primary;
     font-variant-numeric: tabular-nums;
   }
-  .save-buttons {
-    @apply flex items-center gap-2;
-  }
-  .save-buttons .action-button {
+  .save-button {
     @apply h-[34px];
   }
-  .save-buttons .action-button:disabled {
+  .save-button:disabled {
     @apply cursor-default border-line bg-white text-muted opacity-100;
   }
-  /* The Save button is a primary-action; the unsaved count is amber. */
+  /* Saving is the one blue button, so it never blends in with the green actions. */
+  .save-button.has-changes {
+    @apply border-save bg-save text-white;
+  }
+  .save-button.has-changes:enabled:hover {
+    @apply border-save-hover bg-save-hover;
+  }
+  /* The unsaved count is amber. */
   .save-count {
     @apply min-w-[20px] rounded-full bg-unsaved px-[6px] text-center text-[11px] leading-[18px] font-bold text-unsaved-ink;
     font-variant-numeric: tabular-nums;

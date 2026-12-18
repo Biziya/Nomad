@@ -34,10 +34,3 @@ public sealed class ConflictException(IReadOnlyList<Conflict> conflicts, IReadOn
 
 /// <summary>The database can't take the change as sent; nothing was written.</summary>
 public sealed class ChangeRefusedException(string message) : InvalidOperationException(message);
-
-/// <summary>
-/// One History line. What is cell, person, team, department or code. A cell has
-/// Day ("yyyy-MM-dd") with Before and After; the others have a Summary.
-/// </summary>
-public sealed record HistoryEntry(DateTime At, string By, string What, int? EmployeeId, string Person,
-    string? Day, string Before, string After, string Summary);

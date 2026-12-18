@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { Toasts } from './components/Toast'
 import { Sidebar, Header, titles } from './components/Layout'
 import { HelpDialog } from './components/HelpDialog'
-import { HistoryDialog } from './components/HistoryDialog'
+import { LeaveYearDialog } from './components/LeaveYearDialog'
 import { StatusScreen } from './components/StatusScreen'
-import { SaveStatus } from './components/SaveStatus'
+import { SaveButton } from './components/SaveButton'
 import { thisYear } from './schedule/calendar'
 import { useDatabase } from './app/useDatabase'
 import { WorkspaceProvider } from './app/workspace'
@@ -70,23 +70,32 @@ function Workspace(props: WorkspaceProps) {
         />
         <main className="flex min-h-0 flex-col px-[26px] pb-3 max-[981px]:px-[14px] max-[691px]:flex-1">
           <Header
-            refresh={w.autosave.refresh}
-            save={!w.guest && <SaveStatus saving={w.autosave.saving} />}
+            refresh={w.saver.refresh}
+            save={
+              !w.guest && (
+                <SaveButton
+                  count={w.unsaved.count}
+                  saving={w.saver.saving}
+                  save={() => void w.saver.save()}
+                />
+              )
+            }
             role={w.role}
             title={titles[w.route]}
             showHelp={w.showHelp}
-            showHistory={w.guest ? undefined : () => w.showHistory(true)}
             setRole={w.setRole}
           />
           <Page />
         </main>
         {w.team.dialogs(w.route === 'schedule')}
-        {w.historyOpen && (
-          <HistoryDialog
+        {w.years.asking && (
+          <LeaveYearDialog
+            count={w.unsaved.count}
             year={w.year}
-            month={w.month}
-            roster={w.roster}
-            close={() => w.showHistory(false)}
+            saving={w.saver.saving}
+            save={() => void w.years.saveAndGo()}
+            discard={w.years.discardAndGo}
+            stay={w.years.stay}
           />
         )}
         {w.help && (

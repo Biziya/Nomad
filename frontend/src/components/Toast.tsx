@@ -7,7 +7,7 @@ import type { Notice, ToastType } from '../shared/toasts'
 const styles = {
   success: {
     icon: CircleCheck,
-    title: 'Saved',
+    title: 'Done',
     color: 'border-green-500 bg-green-50 text-green-900',
     iconColor: 'text-green-600',
     duration: 3000,

@@ -23,7 +23,7 @@ type Props = {
   changes: Record<string, string>
   lookup: Record<string, Entry>
   selected: string[]
-  /** People added or edited whose save is on its way. */
+  /** People added or edited and not saved yet. */
   touched: Set<string>
   /** Cells ("id-day") someone else changed first; outlined in red. */
   conflicts: Set<string>

@@ -48,6 +48,25 @@ export function pendingCount(pending: Pending, base: Base, team: number) {
   )
 }
 
+/**
+ * After a refused save: drops the cells someone else changed first. If
+ * people clashed, the team edits go too, with cells of people added on
+ * screen (they would name people the save no longer adds).
+ */
+export function withoutConflicts(
+  pending: Pending,
+  cells: Set<string>,
+  people: boolean,
+): Pending {
+  const keep = ([key]: [string, string]) =>
+    !cells.has(key) && (!people || isSaved(key.slice(0, key.lastIndexOf('-'))))
+  return {
+    ...pending,
+    cells: Object.fromEntries(Object.entries(pending.cells).filter(keep)),
+    ...(people ? { roster: null, renames: [] } : {}),
+  }
+}
+
 /** The body of POST /api/changes. */
 export function toChangeSet(
   pending: Pending,
