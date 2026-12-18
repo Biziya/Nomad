@@ -7,6 +7,7 @@ import {
   ChevronsLeft,
   ChevronsRight,
   CircleHelp,
+  History,
   RefreshCw,
 } from 'lucide-react'
 import { UserCard } from './UserCard'
@@ -125,6 +126,7 @@ export function Header({
   setRole,
   refresh,
   showHelp,
+  showHistory,
   title,
   save,
 }: {
@@ -132,6 +134,8 @@ export function Header({
   role: string
   setRole: (r: string) => void
   showHelp: (v: boolean) => void
+  /** Opens History; left out for guests. */
+  showHistory?: () => void
   title: string
   /** Save and Discard; left out for guests. */
   save?: ReactNode
@@ -144,6 +148,16 @@ export function Header({
       <div className="actions">
         {save}
         <RefreshButton refresh={refresh} />
+        {showHistory && (
+          <button
+            aria-label="History"
+            title="History: who changed what"
+            className="size-[38px] rounded-full text-muted hover:bg-hover max-[691px]:size-[32px]"
+            onClick={showHistory}
+          >
+            <History className="mx-auto size-[22px]" />
+          </button>
+        )}
         <button
           aria-label="Help"
           className="size-[38px] rounded-full text-muted hover:bg-hover max-[691px]:size-[32px]"

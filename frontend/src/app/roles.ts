@@ -1,8 +1,12 @@
 /** Roles from least to most: Guest reads, Developer edits shifts, Manager also edits people and imports. */
 export const roles = ['Guest', 'Developer', 'Manager']
 
-/** The roles a development preview may show: the real role and those below it. */
+/**
+ * The roles a development preview may show. A Developer may preview every
+ * role, to check what each one sees; anyone else only their own and those below.
+ */
 export function previewRoles(real: string | undefined) {
+  if (real === 'Developer') return roles
   return roles.slice(0, roles.indexOf(real ?? '') + 1)
 }
 
@@ -13,5 +17,5 @@ export function previewRoles(real: string | undefined) {
 export function shownRole(real: string | undefined, preview: string | null) {
   const allowed = previewRoles(real)
   if (preview && allowed.includes(preview)) return preview
-  return allowed.at(-1) ?? 'Guest'
+  return real && roles.includes(real) ? real : 'Guest'
 }

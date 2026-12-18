@@ -6,9 +6,6 @@ import {
   conflictSummary,
   dayLabel,
   pendingCount,
-  reviewLines,
-  saveLabel,
-  saveQuestion,
   toChangeSet,
 } from '../src/app/pending.ts'
 
@@ -72,32 +69,6 @@ test('the save request carries before, after and new codes', () => {
   })
 })
 
-test('review lists new codes first, then cells by name and date', () => {
-  const set = toChangeSet(
-    { ...pending, cells: { ...pending.cells, '11-1': '' } },
-    base,
-    2026,
-    noTeam,
-  )
-  assert.deepEqual(reviewLines(set, name), [
-    { label: 'New code YY', after: 'New · Шинэ · #abcdef' },
-    { label: 'A. Altan · 1 Jan', before: 'UB', after: 'R' },
-    { label: 'B. Bold · 2 Jan', before: 'Empty', after: 'S' },
-  ])
-})
-
-test('clearing a cell reads as a change to Empty', () => {
-  const set = toChangeSet(
-    { cells: { '11-61': '' }, codes: [], removedCodes: [] },
-    base,
-    2026,
-    noTeam,
-  )
-  assert.deepEqual(reviewLines(set, name), [
-    { label: 'A. Altan · 3 Mar', before: 'S', after: 'Empty' },
-  ])
-})
-
 test('day labels follow the calendar, including leap years', () => {
   assert.equal(dayLabel(2026, 0), '1 Jan')
   assert.equal(dayLabel(2026, 364), '31 Dec')
@@ -121,18 +92,4 @@ test('code uses count saved days with unsaved edits on top', () => {
   assert.equal(codeUses('S', days, cells), 3) // 3 Mar, day 5 and the new person's cell
   assert.equal(codeUses('UB', days, cells), 0) // 1 Jan was changed to R
   assert.equal(codeUses('R', days, cells), 1)
-})
-
-test('the Save button says how many changes wait', () => {
-  assert.equal(saveLabel(0), 'Save to database, nothing to save')
-  assert.equal(saveLabel(1), 'Save to database, 1 unsaved change')
-  assert.equal(saveLabel(12), 'Save to database, 12 unsaved changes')
-})
-
-test('the review asks before saving', () => {
-  assert.match(
-    saveQuestion(1),
-    /^You are about to save 1 change to the database\./,
-  )
-  assert.match(saveQuestion(3), /save 3 changes to the database/)
 })

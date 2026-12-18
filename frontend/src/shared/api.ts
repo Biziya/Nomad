@@ -111,6 +111,22 @@ export type Conflict = {
   day: number
   expected: string
   actual: string
+  /** Who saved the value there now, and when (empty if they cleared it). */
+  by?: string | null
+  at?: string | null
+}
+
+/** One line of GET /api/history. */
+export type HistoryEntry = {
+  at: string
+  by: string
+  what: 'cell' | 'person' | 'team' | 'department' | 'code'
+  employeeId: number | null
+  person: string
+  day: string | null
+  before: string
+  after: string
+  summary: string
 }
 
 /** A failed call, with the API's own explanation when it sent one. */
@@ -204,6 +220,14 @@ export const api = {
     '&year=' +
     year +
     (month === undefined ? '' : '&month=' + (month + 1)),
+  /** Saved changes, newest first; month is 0–11. */
+  history: (year: number, month?: number, employee?: string) =>
+    request<HistoryEntry[]>(
+      '/api/history?year=' +
+        year +
+        (month === undefined ? '' : '&month=' + (month + 1)) +
+        (employee ? '&employee=' + encodeURIComponent(employee) : ''),
+    ),
   saveChanges: (body: ChangeSet) =>
     request<SaveResult>(
       '/api/changes',
