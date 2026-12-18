@@ -2,7 +2,7 @@
 
 PostgreSQL 17 holds all of Nomad's data: departments, teams, employees, shift codes and the
 schedule. This folder is plain SQL plus one PowerShell script. Only the backend's
-`Nomad.Data` project talks to the database; the frontend never does.
+`backend/Data` code talks to the database; the frontend never does.
 
 ## Folder tree
 
@@ -39,16 +39,16 @@ nomad-db.ps1 setup                         API start (or dotnet test)
 login     nomad_app  ──┐                   reads appsettings.Local.json
 database  nomad        ├── Postgres  ◄──── runs 001, 002, ... once each
 database  nomad_test ──┘                   records them in schema_versions
-password ─► backend/src/Nomad.Api/appsettings.Local.json
+password ─► backend/appsettings.Local.json
 ```
 
 1. **`nomad-db.ps1 setup`** connects as the `postgres` admin (it asks for that password once) and:
    - creates the login `nomad_app` if missing. It's an ordinary login, not an admin.
    - creates the databases `nomad` (real data) and `nomad_test` (tests only) if missing, both owned by `nomad_app`
    - gives `nomad_app` a new random password and writes the same password to
-     `backend/src/Nomad.Api/appsettings.Local.json` in the same run, so they always match
+     `backend/appsettings.Local.json` in the same run, so they always match
    - logs in as `nomad_app` to both databases to prove the password works
-2. **Tables.** When the API starts, `Migrator` (in `backend/src/Nomad.Data`) runs every
+2. **Tables.** When the API starts, `Migrator` (in `backend/Data`) runs every
    `database/0*.sql` file it hasn't run before, in name order, each in its own transaction.
    The table `schema_versions` remembers which files have run. The tests do the same in `nomad_test`.
 
@@ -59,7 +59,7 @@ password ─► backend/src/Nomad.Api/appsettings.Local.json
 Run from the repository root in PowerShell:
 
 ```powershell
-.\database\nomad-db.ps1 setup
+.\backend\database\nomad-db.ps1 setup
 ```
 
 | Command      | What it does                                                                                                                                                                                               |
@@ -67,7 +67,7 @@ Run from the repository root in PowerShell:
 | `setup`      | Creates the login and both databases if missing; sets a new password in Postgres and `appsettings.Local.json`. Run it on a new PC, or whenever the API says it can't log in. Safe to repeat; data is kept. |
 | `status`     | Checks the Postgres service, logs in to both databases, lists the migrations that have run and how many rows each table has. Changes nothing.                                                              |
 | `shell`      | Opens `psql` on `nomad` as `nomad_app`. Add `-Test` for `nomad_test`. `\dt` lists tables, `\q` leaves.                                                                                                     |
-| `backup`     | Saves `nomad` to `database/backups/nomad-YYYY-MM-DD-HHmm.dump`.                                                                                                                                            |
+| `backup`     | Saves `nomad` to `backend/database/backups/nomad-YYYY-MM-DD-HHmm.dump`.                                                                                                                                            |
 | `users`      | Lists the accounts that have signed in and their roles. Add `-Test` for `nomad_test`. |
 | `set-role`   | `set-role 'DOMAIN\name' Manager` gives an account a role (Guest, Developer or Manager), adding it if new. Add `-Test` for `nomad_test`. Use it to make the first manager. |
 | `compact-rosters` | Counts stored days that equal the person's roster code (they are not exceptions) and changes nothing. Add `-Apply` to delete them in one transaction; each still shows the same code, from the roster. Add `-Test` for `nomad_test`. |
@@ -82,7 +82,7 @@ Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 To restore a backup into `nomad` (this replaces what's there):
 
 ```powershell
-& "C:\Program Files\PostgreSQL\17\bin\pg_restore.exe" -h localhost -U nomad_app -d nomad --clean database\backups\<file>.dump
+& "C:\Program Files\PostgreSQL\17\bin\pg_restore.exe" -h localhost -U nomad_app -d nomad --clean backend\database\backups\<file>.dump
 ```
 
 ## Tables
@@ -108,4 +108,4 @@ archived, so old schedules always point at real rows.
 
 Add a new numbered file, for example `003_add_notes.sql`. Never edit a file that has
 already run: the migrator skips it, so your change would never reach existing databases.
-Files here are built into `Nomad.Data`, so rebuild the backend after adding one.
+Files here are built into `Nomad.Api`, so rebuild the backend after adding one.

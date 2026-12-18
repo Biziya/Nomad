@@ -2,20 +2,20 @@
 .SYNOPSIS
   Nomad's local PostgreSQL in one script. Run it from the repository root:
 
-    .\database\nomad-db.ps1 setup        create the login and databases, set a new password everywhere
-    .\database\nomad-db.ps1 status       is Postgres up, can nomad_app log in, what is in the tables
-    .\database\nomad-db.ps1 shell        open psql on nomad (add -Test for nomad_test)
-    .\database\nomad-db.ps1 backup       save nomad to database\backups\ (git-ignored)
-    .\database\nomad-db.ps1 reset-test   empty nomad_test; never touches nomad
-    .\database\nomad-db.ps1 users        who has signed in, and their role (add -Test for nomad_test)
-    .\database\nomad-db.ps1 set-role 'DOMAIN\name' Manager
+    .\backend\database\nomad-db.ps1 setup        create the login and databases, set a new password everywhere
+    .\backend\database\nomad-db.ps1 status       is Postgres up, can nomad_app log in, what is in the tables
+    .\backend\database\nomad-db.ps1 shell        open psql on nomad (add -Test for nomad_test)
+    .\backend\database\nomad-db.ps1 backup       save nomad to backend\database\backups\ (git-ignored)
+    .\backend\database\nomad-db.ps1 reset-test   empty nomad_test; never touches nomad
+    .\backend\database\nomad-db.ps1 users        who has signed in, and their role (add -Test for nomad_test)
+    .\backend\database\nomad-db.ps1 set-role 'DOMAIN\name' Manager
                                          give an account a role: Guest, Developer or Manager
                                          (add -Test for nomad_test; the API must have started once)
-    .\database\nomad-db.ps1 compact-rosters
+    .\backend\database\nomad-db.ps1 compact-rosters
                                          count stored days that equal the person's roster (changes nothing);
                                          add -Apply to delete them, -Test for nomad_test
 
-  The nomad_app password lives in backend\src\Nomad.Api\appsettings.Local.json
+  The nomad_app password lives in backend\appsettings.Local.json
   (git-ignored). This script never prints it.
 #>
 param(
@@ -33,7 +33,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path $PSScriptRoot -Parent
-$SettingsFile = Join-Path $Root 'backend\src\Nomad.Api\appsettings.Local.json'
+$SettingsFile = Join-Path $Root 'appsettings.Local.json'
 $Databases = @('nomad', 'nomad_test')
 $Tables = @('departments', 'teams', 'employees', 'shift_codes', 'schedule_entries')
 
@@ -74,12 +74,12 @@ function Invoke-Psql([string]$User, [string]$Password, [string]$Database, [strin
 }
 
 function Read-Settings {
-    if (-not (Test-Path $SettingsFile)) { throw "No $SettingsFile yet. Run: .\database\nomad-db.ps1 setup" }
+    if (-not (Test-Path $SettingsFile)) { throw "No $SettingsFile yet. Run: .\backend\database\nomad-db.ps1 setup" }
     $strings = (Get-Content $SettingsFile -Raw | ConvertFrom-Json).ConnectionStrings
     $result = @{}
     foreach ($key in 'Nomad', 'NomadTest') {
         $text = $strings.$key
-        if (-not $text -or $text -match '<password>') { throw "$key in appsettings.Local.json has no password yet. Run: .\database\nomad-db.ps1 setup" }
+        if (-not $text -or $text -match '<password>') { throw "$key in appsettings.Local.json has no password yet. Run: .\backend\database\nomad-db.ps1 setup" }
         $part = @{}
         foreach ($m in [regex]::Matches($text, "(\w+)=('(?:[^']|'')*'|[^;]*)")) {
             $value = $m.Groups[2].Value
@@ -143,7 +143,7 @@ function Invoke-Status {
         $s = $settings[$key]
         $db = $s['Database']
         try { Invoke-Psql $s['Username'] $s['Password'] $db @('-tAc', 'SELECT 1') | Out-Null }
-        catch { Write-Host "$db : nomad_app can't log in. Run: .\database\nomad-db.ps1 setup" -ForegroundColor Red; continue }
+        catch { Write-Host "$db : nomad_app can't log in. Run: .\backend\database\nomad-db.ps1 setup" -ForegroundColor Red; continue }
         Write-Host "`n$db : nomad_app logs in" -ForegroundColor Green
         $check = "SELECT to_regclass('schema_versions') IS NOT NULL"
         $hasTables = (Invoke-Psql $s['Username'] $s['Password'] $db @('-tAc', $check)) -eq 't'
@@ -196,7 +196,7 @@ function Invoke-Users {
 # The account and role reach psql as variables, never pasted into the SQL text.
 function Invoke-SetRole {
     if (-not $Account -or -not $Role) {
-        throw "Usage: .\database\nomad-db.ps1 set-role 'DOMAIN\name' Manager   (Guest, Developer or Manager)"
+        throw "Usage: .\backend\database\nomad-db.ps1 set-role 'DOMAIN\name' Manager   (Guest, Developer or Manager)"
     }
     $s = Get-Target
     $sql = @"

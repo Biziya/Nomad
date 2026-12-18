@@ -5,94 +5,33 @@ PostgreSQL: the frontend calls `/api/...`, the API checks the request, and the d
 layer reads or writes Postgres through Dapper. Requires the .NET 10 SDK and PostgreSQL 17.
 
 ```
-frontend ──HTTP /api/*──► Nomad.Api ──calls──► Nomad.Data ──SQL (Dapper)──► PostgreSQL
-                          endpoints,            repositories,
-                          input checks          the only SQL
+frontend ──HTTP /api/*──► Endpoints ──calls──► Data ──SQL (Dapper)──► PostgreSQL
+                          input checks          repositories,
+                                                the only SQL
 ```
 
 ## Folder tree
 
 ```
 backend/
-├── README.md
-├── Nomad.slnx                          the solution: opens all three projects
-├── src/
-│   ├── Nomad.Api/                      HTTP endpoints; never writes SQL
-│   │   ├── Program.cs
-│   │   ├── DatabaseSetup.cs
-│   │   ├── DatabaseErrors.cs
-│   │   ├── Auth/
-│   │   │   ├── Access.cs
-│   │   │   └── RoleClaims.cs
-│   │   ├── Changes/
-│   │   │   ├── ChangeCheck.cs
-│   │   │   └── RosterCheck.cs
-│   │   ├── Endpoints/
-│   │   │   ├── AccountEndpoints.cs
-│   │   │   ├── ChangeEndpoints.cs
-│   │   │   ├── ExcelEndpoints.cs
-│   │   │   ├── HealthEndpoints.cs
-│   │   │   ├── HistoryEndpoints.cs
-│   │   │   ├── ImportEndpoints.cs
-│   │   │   └── ScheduleEndpoints.cs
-│   │   ├── Excel/
-│   │   │   ├── ExcelText.cs
-│   │   │   ├── RosterSheet.cs
-│   │   │   ├── ScheduleSheets.cs
-│   │   │   └── ExcelTemplates.cs
-│   │   ├── Import/
-│   │   │   └── BrowserImportCheck.cs
-│   │   ├── Properties/launchSettings.json
-│   │   ├── appsettings.json
-│   │   ├── appsettings.Development.json
-│   │   ├── appsettings.Local.example.json
-│   │   ├── appsettings.Local.json      made by database\nomad-db.ps1 setup; git-ignored
-│   │   └── Nomad.Api.csproj
-│   └── Nomad.Data/                     the only code that talks to Postgres
-│       ├── Database.cs
-│       ├── Migrator.cs
-│       ├── Models.cs
-│       ├── ImportModels.cs
-│       ├── ChangeModels.cs
-│       ├── RosterChangeModels.cs
-│       ├── Repositories/
-│       │   ├── RosterRepository.cs
-│       │   ├── CodeRepository.cs
-│       │   ├── ScheduleRepository.cs
-│       │   ├── BrowserImportRepository.cs
-│       │   ├── ChangesRepository.cs
-│       │   ├── ChangeLog.cs
-│       │   ├── RosterPeriods.cs
-│       │   ├── HistoryRepository.cs
-│       │   ├── UserRepository.cs
-│       │   ├── RosterWriter.cs
-│       │   └── RosterRemovals.cs
-│       └── Nomad.Data.csproj           also embeds ../../../database/0*.sql
-└── tests/
-    └── Nomad.Tests/                    xUnit
-        ├── TestDatabase.cs
-        ├── TestApi.cs
-        ├── AccessTests.cs
-        ├── HistoryTests.cs
-        ├── RosterScheduleTests.cs
-        ├── Sample.cs
-        ├── MigratorTests.cs
-        ├── SchemaTests.cs
-        ├── RepositoryTests.cs
-        ├── BrowserImportCheckTests.cs
-        ├── ChangesRepositoryTests.cs
-        ├── ChangeCheckTests.cs
-        ├── RosterChangesTests.cs
-        ├── RosterCheckTests.cs
-        ├── RemovalTests.cs
-        ├── ExcelTests.cs
-        ├── fixtures/example.xlsx         a made-up roster workbook
-        └── Nomad.Tests.csproj
+├── Nomad.Api.csproj         the one project; also embeds database/0*.sql
+├── Program.cs               start-up: settings, database, sign-in, endpoints
+├── appsettings*.json        settings; appsettings.Local.json is git-ignored
+├── Properties/              launchSettings.json (port 5240)
+├── Auth/                    Windows sign-in and roles
+├── Changes/                 checks on a Save before it reaches the database
+├── Endpoints/               the /api/* routes; never write SQL
+├── Excel/                   Excel export and templates
+├── Import/                  checks on the one-time browser import
+├── Data/                    the only code that talks to Postgres
+│   └── Repositories/
+├── database/                SQL scripts, nomad-db.ps1, git-ignored backups/
+└── tests/Nomad.Tests/       xUnit tests (a separate project)
 ```
 
 ## What each file does
 
-### Nomad.Api
+### API
 
 | File                                               | What it does                                                                                                                                                                                                                       |
 | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -118,9 +57,9 @@ backend/
 | `Properties/launchSettings.json`                   | `dotnet run` profiles; the `http` profile listens on http://localhost:5240.                                                                                                                                                        |
 | `appsettings.json`, `appsettings.Development.json` | Log levels. No secrets.                                                                                                                                                                                                            |
 | `appsettings.Local.example.json`                   | What `appsettings.Local.json` looks like, with `<password>` placeholders.                                                                                                                                                          |
-| `appsettings.Local.json`                           | The real connection strings with the password. Written by `database\nomad-db.ps1 setup`. Never committed.                                                                                                                          |
+| `appsettings.Local.json`                           | The real connection strings with the password. Written by `.\backend\database\nomad-db.ps1 setup`. Never committed.                                                                                                                          |
 
-### Nomad.Data
+### Data
 
 | File                                      | What it does                                                                                                                                                                                                                                    |
 | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -186,10 +125,10 @@ Saves record the signed-in account (`DOMAIN\name`) as who changed the data.
 
 ## Database setup
 
-See [../database/README.md](../database/README.md). In short, from the repository root:
+See [database/README.md](database/README.md). In short, from the repository root:
 
 ```powershell
-.\database\nomad-db.ps1 setup
+.\backend\database\nomad-db.ps1 setup
 ```
 
 Environment variables `ConnectionStrings__Nomad` and `ConnectionStrings__NomadTest` work too
@@ -200,7 +139,7 @@ and win over the file.
 From this `backend` folder:
 
 ```powershell
-dotnet run --project src/Nomad.Api --launch-profile http
+dotnet watch
 ```
 
 The API listens on http://localhost:5240; the frontend dev server sends `/api/*` here.
@@ -208,8 +147,8 @@ The API listens on http://localhost:5240; the frontend dev server sends `/api/*`
 ## Check
 
 ```powershell
-dotnet build Nomad.slnx
-dotnet test Nomad.slnx
+dotnet build
+dotnet test tests/Nomad.Tests
 ```
 
 Keep every file under 350 lines.
