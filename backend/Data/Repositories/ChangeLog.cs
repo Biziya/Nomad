@@ -1,7 +1,7 @@
 using Dapper;
 using Npgsql;
 
-namespace Nomad.Data.Repositories;
+namespace Nomad.Api.Data.Repositories;
 
 /// <summary>
 /// Writes one change_log row per saved change, inside the save's transaction,

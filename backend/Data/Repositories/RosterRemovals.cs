@@ -1,7 +1,7 @@
 using Dapper;
 using Npgsql;
 
-namespace Nomad.Data.Repositories;
+namespace Nomad.Api.Data.Repositories;
 
 /// <summary>
 /// The removal part of a Save, run last inside RosterWriter: restores

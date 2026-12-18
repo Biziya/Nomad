@@ -1,6 +1,6 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
-using Nomad.Data.Repositories;
+using Nomad.Api.Data.Repositories;
 
 namespace Nomad.Api.Auth;
 

@@ -1,7 +1,7 @@
 using Dapper;
 using Npgsql;
 
-namespace Nomad.Data.Repositories;
+namespace Nomad.Api.Data.Repositories;
 
 /// <summary>
 /// Keeps roster_periods in step with a person's roster and cycle start. A

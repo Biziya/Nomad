@@ -1,7 +1,7 @@
 using System.Reflection;
 using Dapper;
 
-namespace Nomad.Data;
+namespace Nomad.Api.Data;
 
 /// <summary>
 /// Runs database/0*.sql in name order, each once, each in its own

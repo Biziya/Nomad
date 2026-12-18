@@ -1,6 +1,6 @@
 using Dapper;
 
-namespace Nomad.Data.Repositories;
+namespace Nomad.Api.Data.Repositories;
 
 /// <summary>The people allowed in, by Windows account, and their role.</summary>
 public sealed class UserRepository(Database database)

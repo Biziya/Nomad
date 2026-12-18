@@ -1,6 +1,6 @@
 using Dapper;
 
-namespace Nomad.Data.Repositories;
+namespace Nomad.Api.Data.Repositories;
 
 /// <summary>Active (not archived) departments, teams and employees, and the archived people.</summary>
 public sealed class RosterRepository(Database database)

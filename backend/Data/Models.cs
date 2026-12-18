@@ -1,4 +1,4 @@
-namespace Nomad.Data;
+namespace Nomad.Api.Data;
 
 public sealed record Department(int Id, string Name, int SortOrder);
 

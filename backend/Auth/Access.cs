@@ -2,7 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Negotiate;
 using Microsoft.AspNetCore.Authorization;
-using Nomad.Data;
+using Nomad.Api.Data;
 
 namespace Nomad.Api.Auth;
 

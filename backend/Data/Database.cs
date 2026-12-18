@@ -1,9 +1,9 @@
 using Npgsql;
 
-namespace Nomad.Data;
+namespace Nomad.Api.Data;
 
 /// <summary>
-/// The one way into Postgres. Everything else in Nomad.Data opens
+/// The one way into Postgres. Everything else in Nomad.Api.Data opens
 /// connections through here; Nomad.Api never sees a connection string.
 /// </summary>
 public sealed class Database(string connectionString) : IAsyncDisposable

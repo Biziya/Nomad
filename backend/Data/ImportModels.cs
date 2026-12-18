@@ -1,4 +1,4 @@
-namespace Nomad.Data;
+namespace Nomad.Api.Data;
 
 /// <summary>Everything one browser holds, sent once to fill an empty database.</summary>
 public sealed record BrowserImport(

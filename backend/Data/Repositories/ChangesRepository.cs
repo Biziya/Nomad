@@ -1,7 +1,7 @@
 using Dapper;
 using Npgsql;
 
-namespace Nomad.Data.Repositories;
+namespace Nomad.Api.Data.Repositories;
 
 /// <summary>
 /// Saves one ChangeSet in one transaction: all of it lands, or none of it.

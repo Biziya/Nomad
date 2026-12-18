@@ -1,5 +1,5 @@
 using Dapper;
-using Nomad.Data;
+using Nomad.Api.Data;
 using Npgsql;
 
 namespace Nomad.Tests;

@@ -1,7 +1,7 @@
 using Nomad.Api.Auth;
 using Nomad.Api.Changes;
-using Nomad.Data;
-using Nomad.Data.Repositories;
+using Nomad.Api.Data;
+using Nomad.Api.Data.Repositories;
 using Npgsql;
 
 namespace Nomad.Api.Endpoints;

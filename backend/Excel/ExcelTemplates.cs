@@ -1,5 +1,5 @@
 using ClosedXML.Excel;
-using Nomad.Data;
+using Nomad.Api.Data;
 
 namespace Nomad.Api.Excel;
 

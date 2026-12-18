@@ -1,4 +1,4 @@
-namespace Nomad.Data;
+namespace Nomad.Api.Data;
 
 /// <summary>
 /// Everything one Save sends: schedule cells, new codes and team changes,

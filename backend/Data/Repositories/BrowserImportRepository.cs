@@ -1,7 +1,7 @@
 using Dapper;
 using Npgsql;
 
-namespace Nomad.Data.Repositories;
+namespace Nomad.Api.Data.Repositories;
 
 /// <summary>
 /// Writes a browser's roster, custom codes and schedule into an empty

@@ -1,4 +1,4 @@
-using Nomad.Data;
+using Nomad.Api.Data;
 
 namespace Nomad.Tests;
 

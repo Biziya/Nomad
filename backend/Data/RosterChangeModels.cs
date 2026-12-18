@@ -1,4 +1,4 @@
-namespace Nomad.Data;
+namespace Nomad.Api.Data;
 
 /// <summary>
 /// The team part of a Save: new departments and teams, renames, new people

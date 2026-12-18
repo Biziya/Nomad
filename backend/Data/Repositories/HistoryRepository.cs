@@ -1,6 +1,6 @@
 using Dapper;
 
-namespace Nomad.Data.Repositories;
+namespace Nomad.Api.Data.Repositories;
 
 /// <summary>
 /// Recent saved changes, newest first. A month filter matches a cell's day,

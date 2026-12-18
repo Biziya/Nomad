@@ -1,6 +1,6 @@
 using Dapper;
 
-namespace Nomad.Data.Repositories;
+namespace Nomad.Api.Data.Repositories;
 
 public sealed class ScheduleRepository(Database database)
 {
