@@ -21,6 +21,9 @@ backend/
 │   │   ├── Program.cs
 │   │   ├── DatabaseSetup.cs
 │   │   ├── DatabaseErrors.cs
+│   │   ├── Auth/
+│   │   │   ├── Access.cs
+│   │   │   └── RoleClaims.cs
 │   │   ├── Changes/
 │   │   │   ├── ChangeCheck.cs
 │   │   │   └── RosterCheck.cs
@@ -57,12 +60,15 @@ backend/
 │       │   ├── ScheduleRepository.cs
 │       │   ├── BrowserImportRepository.cs
 │       │   ├── ChangesRepository.cs
+│       │   ├── UserRepository.cs
 │       │   ├── RosterWriter.cs
 │       │   └── RosterRemovals.cs
 │       └── Nomad.Data.csproj           also embeds ../../../database/0*.sql
 └── tests/
     └── Nomad.Tests/                    xUnit
         ├── TestDatabase.cs
+        ├── TestApi.cs
+        ├── AccessTests.cs
         ├── Sample.cs
         ├── MigratorTests.cs
         ├── SchemaTests.cs
@@ -87,7 +93,9 @@ backend/
 | `Program.cs`                                       | Starts the app: loads settings (including `appsettings.Local.json`), connects the database, runs migrations, adds the error handler and request timeouts, maps every endpoint.                                                     |
 | `DatabaseSetup.cs`                                 | Reads `ConnectionStrings:Nomad`. If it's set, registers the database and the four repositories. If it's missing or still says `<password>`, the API starts without a database and logs a warning. Also runs the migrator on start. |
 | `DatabaseErrors.cs`                                | When Postgres can't be reached (down, wrong password, timeout), every endpoint answers 503 "Can't reach the database" instead of crashing.                                                                                         |
-| `Endpoints/AccountEndpoints.cs`                    | `GET /api/me`: the Windows user the API runs as, for the user card.                                                                                                                                                                |
+| `Auth/Access.cs`                                   | Windows sign-in (Negotiate) for every endpoint but health, and the `Editors` policy (Developer or Manager) on every endpoint that changes data. |
+| `Auth/RoleClaims.cs`                               | After sign-in, looks the account up in `app_users` (adding it as Guest on a first visit) and attaches its role. |
+| `Endpoints/AccountEndpoints.cs`                    | `GET /api/me`: the signed-in Windows account and its role, for the header and the user card.                                                                                                                                                                |
 | `Endpoints/HealthEndpoints.cs`                     | `GET /api/health`: 204 when Postgres answers, 503 otherwise. The sidebar's Online/Offline uses it.                                                                                                                                 |
 | `Endpoints/ScheduleEndpoints.cs`                   | `GET /api/roster`, `/api/codes` and `/api/schedule?year=`: what the frontend loads on start; `GET /api/roster/removed` for the Restore list.                                                                                       |
 | `Endpoints/ExcelEndpoints.cs`                      | Reads uploaded `.xlsx` files (5 MB at most) and answers with clean rows or up to 20 plain-word problems; writes nothing. Also serves the templates.                                                                                |
@@ -136,11 +144,17 @@ backend/
 | `ChangesRepositoryTests.cs`  | Cells and a new code save together; someone saving first writes nothing; unknown codes, unknown people and existing codes are refused.                                                    |
 | `ChangeCheckTests.cs`        | Each plain-words Save message.                                                                                                                                                            |
 | `RosterChangesTests.cs`      | New department, team and person with cells in one save; edit and move; rename a department then its team; clashes refused; someone editing first writes nothing.                          |
+| `TestApi.cs`                 | Test helper: runs the real API in memory on `nomad_test` only, with a stand-in sign-in (the `X-Test-User` header names the account). |
+| `AccessTests.cs`             | Signed out gets 401 (health stays open), a first visit is Guest and can read but gets 403 on save and import, a Manager or Developer saves and the row records their account. |
 | `RosterCheckTests.cs`        | Each plain-words team-change message.                                                                                                                                                     |
 | `ExcelTests.cs`              | Month names, roster headers in any order, row problems, month sheets with cleared days, problems naming sheet and row, templates read back cleanly, the real fixture keeps leading zeros. |
 | `RemovalTests.cs`            | Remove a person (schedule kept), archive an empty team and department and reuse the name, refuse non-empty ones, restore, stale removal refused, only unused codes deleted.               |
 
 ## Endpoints
+
+Every endpoint except `/api/health` needs Windows sign-in: 401 without it. The browser signs in by
+itself on the company network. All `POST` endpoints also need the Developer or Manager role: 403 for a Guest.
+Saves record the signed-in account (`DOMAIN\name`) as who changed the data.
 
 | Method | Path                                                                 | Answer                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | ------ | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -149,7 +163,7 @@ backend/
 | POST   | `/api/import/excel/schedule?year=2027&month=1&sheet=Jan`             | Form field `file` (.xlsx). With `month` and `sheet`, only that sheet is read, as that month (its name needn't be a month); without both, every month sheet. 200 `{ cells: [{ registerNo, day, code }], skipped }` (code "" clears the day); 400 `{ title, problems }`. Writes nothing.                                                                                                                                                      |
 | GET    | `/api/import/excel/template?kind=roster\|schedule&year=2027&month=1` | A ready-to-fill `.xlsx`; for a schedule, `month` gives only that month's sheet                                                                                                                                                                                                                                                                                                                                                              |
 | GET    | `/api/health`                                                        | 204 when the API and Postgres both answer, 503 otherwise                                                                                                                                                                                                                                                                                                                                                                                    |
-| GET    | `/api/me`                                                            | `{ name, account, domain, verifiedAt }`                                                                                                                                                                                                                                                                                                                                                                                                     |
+| GET    | `/api/me`                                                            | `{ name, account, domain, role, verifiedAt }`: the signed-in account; role is Guest, Developer or Manager                                                                                                                                                                                                                                                                                                                                                                                                     |
 | GET    | `/api/roster`                                                        | `{ departments, teams, employees }` (active only); each employee has `roster` ("14/14", "5/4" or null) and `cycleStart` ("2027-01-16" or null)                                                                                                                                                                                                                                                                                              |
 | GET    | `/api/roster/removed`                                                | `[{ id, surname, givenName, registerNo, workPhone, department, team, teamActive, removedAt }]`                                                                                                                                                                                                                                                                                                                                              |
 | GET    | `/api/codes`                                                         | `[{ code, nameMn, nameEn, color, sortOrder }]`                                                                                                                                                                                                                                                                                                                                                                                              |

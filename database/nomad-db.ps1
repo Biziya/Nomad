@@ -7,14 +7,23 @@
     .\database\nomad-db.ps1 shell        open psql on nomad (add -Test for nomad_test)
     .\database\nomad-db.ps1 backup       save nomad to database\backups\ (git-ignored)
     .\database\nomad-db.ps1 reset-test   empty nomad_test; never touches nomad
+    .\database\nomad-db.ps1 users        who has signed in, and their role (add -Test for nomad_test)
+    .\database\nomad-db.ps1 set-role 'DOMAIN\name' Manager
+                                         give an account a role: Guest, Developer or Manager
+                                         (add -Test for nomad_test; the API must have started once)
 
   The nomad_app password lives in backend\src\Nomad.Api\appsettings.Local.json
   (git-ignored). This script never prints it.
 #>
 param(
     [Parameter(Position = 0)]
-    [ValidateSet('setup', 'status', 'shell', 'backup', 'reset-test')]
+    [ValidateSet('setup', 'status', 'shell', 'backup', 'reset-test', 'users', 'set-role')]
     [string]$Command = 'status',
+    [Parameter(Position = 1)]
+    [string]$Account,
+    [Parameter(Position = 2)]
+    [ValidateSet('Guest', 'Developer', 'Manager')]
+    [string]$Role,
     [switch]$Test
 )
 
@@ -143,8 +152,12 @@ function Invoke-Status {
     }
 }
 
+function Get-Target {
+    (Read-Settings)[$(if ($Test) { 'NomadTest' } else { 'Nomad' })]
+}
+
 function Invoke-Shell {
-    $s = (Read-Settings)[$(if ($Test) { 'NomadTest' } else { 'Nomad' })]
+    $s = Get-Target
     Write-Host "psql on $($s['Database']) as $($s['Username']). Type \dt for tables, \q to leave."
     Invoke-Psql $s['Username'] $s['Password'] $s['Database'] @()
 }
@@ -169,6 +182,28 @@ function Invoke-ResetTest {
     Write-Host "$($s['Database']) is empty. Tests and the API recreate the tables." -ForegroundColor Green
 }
 
+function Invoke-Users {
+    $s = Get-Target
+    Write-Host "Accounts in $($s['Database']):"
+    Invoke-Psql $s['Username'] $s['Password'] $s['Database'] @('-c',
+        "SELECT account, role, to_char(last_seen, 'YYYY-MM-DD HH24:MI') AS last_seen FROM app_users ORDER BY lower(account)")
+}
+
+# The account and role reach psql as variables, never pasted into the SQL text.
+function Invoke-SetRole {
+    if (-not $Account -or -not $Role) {
+        throw "Usage: .\database\nomad-db.ps1 set-role 'DOMAIN\name' Manager   (Guest, Developer or Manager)"
+    }
+    $s = Get-Target
+    $sql = @"
+INSERT INTO app_users (account, display_name, role)
+VALUES (:'account', regexp_replace(:'account', '^.*\\', ''), :'role')
+ON CONFLICT ((lower(account))) DO UPDATE SET role = EXCLUDED.role;
+"@
+    Invoke-Psql $s['Username'] $s['Password'] $s['Database'] @('-v', "account=$Account", '-v', "role=$Role") $sql
+    Write-Host "$Account is now $Role in $($s['Database']). It applies on their next request." -ForegroundColor Green
+}
+
 $Psql = Find-Tool 'psql'
 $Server = 'localhost'
 $Port = '5432'
@@ -186,4 +221,6 @@ switch ($Command) {
     'shell' { Invoke-Shell }
     'backup' { Invoke-Backup }
     'reset-test' { Invoke-ResetTest }
+    'users' { Invoke-Users }
+    'set-role' { Invoke-SetRole }
 }

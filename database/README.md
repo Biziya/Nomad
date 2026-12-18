@@ -14,6 +14,7 @@ database/
 ├── 002_seed_shift_codes.sql   the 28 standard shift codes (UB, S, R, ...)
 ├── 003_archive_teams.sql      teams and departments are archived, not deleted
 ├── 004_employee_rosters.sql   each person's roster (14/14 or 5/4) and cycle start
+├── 005_app_users.sql          who may sign in, and their role
 └── backups/                   made by "nomad-db.ps1 backup"; git-ignored (employee data)
 ```
 
@@ -24,6 +25,7 @@ database/
 | `002_seed_shift_codes.sql` | Fills `shift_codes` with the codes from `frontend/src/data.ts`. Safe to run again: existing codes are kept.                              |
 | `003_archive_teams.sql`    | Adds `archived_at` to `departments` and `teams`; names only need to be unique among active ones, so a removed name can be used again.    |
 | `004_employee_rosters.sql` | Adds `roster` ('14/14' or '5/4') and `cycle_start` (the first site day the rotation counts from) to `employees`; both set or both empty. |
+| `005_app_users.sql`        | Adds `app_users`: Windows account (`DOMAIN\name`, any case), display name, role (Guest, Developer or Manager) and when they were last seen. A first visit adds the account as Guest. |
 
 ## How the database gets created
 
@@ -62,6 +64,8 @@ Run from the repository root in PowerShell:
 | `status`     | Checks the Postgres service, logs in to both databases, lists the migrations that have run and how many rows each table has. Changes nothing.                                                              |
 | `shell`      | Opens `psql` on `nomad` as `nomad_app`. Add `-Test` for `nomad_test`. `\dt` lists tables, `\q` leaves.                                                                                                     |
 | `backup`     | Saves `nomad` to `database/backups/nomad-YYYY-MM-DD-HHmm.dump`.                                                                                                                                            |
+| `users`      | Lists the accounts that have signed in and their roles. Add `-Test` for `nomad_test`. |
+| `set-role`   | `set-role 'DOMAIN\name' Manager` gives an account a role (Guest, Developer or Manager), adding it if new. Add `-Test` for `nomad_test`. Use it to make the first manager. |
 | `reset-test` | Empties `nomad_test`. Refuses any database whose name doesn't end in `_test`, so `nomad` is never touched.                                                                                                 |
 
 If PowerShell refuses to run scripts, allow local scripts once for your user:
