@@ -8,6 +8,8 @@ namespace Nomad.Data.Repositories;
 /// Team changes go first (RosterWriter), so cells can use people added in the same save.
 /// Every cell carries the value the screen showed; if the database now holds
 /// something else, someone saved first and the whole save is refused.
+/// A day's value is its roster code (nomad_roster_code) unless an exception is
+/// stored; a cell saved back to the roster's value drops its exception.
 /// </summary>
 public sealed class ChangesRepository(Database database)
 {
@@ -42,22 +44,25 @@ public sealed class ChangesRepository(Database database)
         if (wanted.FirstOrDefault(c => !known.Contains(c)) is { } unknown)
             throw new ChangeRefusedException($"Code {unknown} doesn't exist.");
 
-        var current = (await connection.QueryAsync<(int Id, int Day, string Code, string By, DateTime At)>("""
-            SELECT s.employee_id, s.work_date - make_date(@year, 1, 1), s.code, s.updated_by, s.updated_at
-              FROM schedule_entries s
-              JOIN unnest(@ids::int[], @days::int[]) AS c(id, day)
+        var current = (await connection.QueryAsync<DayNow>("""
+            SELECT c.id, c.day, s.employee_id IS NOT NULL AS stored, coalesce(s.code, '') AS code,
+                   s.updated_by AS by, s.updated_at AS at,
+                   coalesce(nomad_roster_code(c.id, make_date(@year, 1, 1) + c.day), '') AS roster
+              FROM unnest(@ids::int[], @days::int[]) AS c(id, day)
+              LEFT JOIN schedule_entries s
                 ON s.employee_id = c.id AND s.work_date = make_date(@year, 1, 1) + c.day
             """, new { year = changes.Year, ids, days }, tx))
             .ToDictionary(c => (c.Id, c.Day));
         var conflicts = cells
-            .Select(c => current.TryGetValue((c.EmployeeId, c.Day), out var now)
+            .Select(c => current[(c.EmployeeId, c.Day)] is var now && now.Stored
                 ? new Conflict(c.EmployeeId, c.Day, c.Before, now.Code, now.By, now.At)
-                : new Conflict(c.EmployeeId, c.Day, c.Before, ""))
+                : new Conflict(c.EmployeeId, c.Day, c.Before, now.Roster))
             .Where(c => c.Expected != c.Actual)
             .ToList();
         if (conflicts.Count > 0) throw new ConflictException(conflicts);
 
-        var cleared = cells.Where(c => c.After == "").ToList();
+        // Back to the roster's value: no exception. Anything else is stored ("" as NULL, empty on purpose).
+        var cleared = cells.Where(c => c.After == current[(c.EmployeeId, c.Day)].Roster).ToList();
         await connection.ExecuteAsync("""
             DELETE FROM schedule_entries s
              USING unnest(@ids::int[], @days::int[]) AS c(id, day)
@@ -69,10 +74,10 @@ public sealed class ChangesRepository(Database database)
             days = cleared.Select(c => c.Day).ToArray(),
         }, tx);
 
-        var filled = cells.Where(c => c.After != "").ToList();
+        var filled = cells.Where(c => c.After != current[(c.EmployeeId, c.Day)].Roster).ToList();
         await connection.ExecuteAsync("""
             INSERT INTO schedule_entries (employee_id, work_date, code, updated_by)
-            SELECT c.id, make_date(@year, 1, 1) + c.day, c.code, @by
+            SELECT c.id, make_date(@year, 1, 1) + c.day, NULLIF(c.code, ''), @by
               FROM unnest(@ids::int[], @days::int[], @codes::text[]) AS c(id, day, code)
             ON CONFLICT (employee_id, work_date)
             DO UPDATE SET code = EXCLUDED.code, updated_at = now(), updated_by = EXCLUDED.updated_by
@@ -91,6 +96,8 @@ public sealed class ChangesRepository(Database database)
         await tx.CommitAsync(cancel);
         return new SaveResult(cells.Count, codes, people, removedCodes);
     }
+
+    private sealed record DayNow(int Id, int Day, bool Stored, string Code, string? By, DateTime? At, string Roster);
 
     // Runs after the cells, so a save that clears a code's last days can also delete it.
     private static async Task<int> RemoveCodesAsync(NpgsqlConnection connection, NpgsqlTransaction tx, IReadOnlyList<string> codes)

@@ -93,6 +93,7 @@ internal static class RosterWriter
                 RETURNING id
                 """, v, tx);
             newIds[person.Key] = id ?? throw new ChangeRefusedException($"Team {v.Department} / {v.Team} doesn't exist.");
+            await RosterPeriods.StartAsync(connection, tx, id.Value, v.Roster, v.CycleStart);
         }
 
         foreach (var edit in edits)
@@ -110,10 +111,14 @@ internal static class RosterWriter
                 """, new { edit.Id, v.Department, v.Team, v.Surname, v.GivenName, v.RegisterNo, v.WorkPhone,
                     v.Roster, v.CycleStart }, tx);
             if (updated == 0) throw new ChangeRefusedException($"Team {v.Department} / {v.Team} doesn't exist.");
+            if (Norm(v.Roster) != Norm(edit.Before.Roster) || Norm(v.CycleStart) != Norm(edit.Before.CycleStart))
+                await RosterPeriods.StartAsync(connection, tx, edit.Id, v.Roster, v.CycleStart);
         }
         var removed = await RosterRemovals.ApplyAsync(connection, tx, roster);
         return (newIds, newIds.Count + edits.Count + removed);
     }
+
+    private static string Norm(string? value) => value ?? "";
 
     // A register number can't be reused, not even one of a removed person.
     private static async Task RefuseRegisterAsync(NpgsqlConnection connection, NpgsqlTransaction tx, string register, int id)
