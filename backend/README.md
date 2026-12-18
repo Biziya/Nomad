@@ -62,6 +62,7 @@ backend/
 │       │   ├── BrowserImportRepository.cs
 │       │   ├── ChangesRepository.cs
 │       │   ├── ChangeLog.cs
+│       │   ├── RosterPeriods.cs
 │       │   ├── HistoryRepository.cs
 │       │   ├── UserRepository.cs
 │       │   ├── RosterWriter.cs
@@ -73,6 +74,7 @@ backend/
         ├── TestApi.cs
         ├── AccessTests.cs
         ├── HistoryTests.cs
+        ├── RosterScheduleTests.cs
         ├── Sample.cs
         ├── MigratorTests.cs
         ├── SchemaTests.cs
@@ -128,13 +130,14 @@ backend/
 | `ImportModels.cs`                         | What the browser import sends and returns: `BrowserImport`, `ImportTeam`, `ImportEmployee`, `ImportCode`, `ImportResult`, and the error for a database that isn't empty.                                                                        |
 | `Repositories/RosterRepository.cs`        | Reads departments, teams and current (not archived) employees in one round trip.                                                                                                                                                                |
 | `Repositories/CodeRepository.cs`          | Reads shift codes in display order.                                                                                                                                                                                                             |
-| `Repositories/ScheduleRepository.cs`      | Reads one year of the schedule as one code per day per employee (`""` for an empty day).                                                                                                                                                        |
+| `Repositories/ScheduleRepository.cs`      | Reads one year: each person's roster days (`nomad_roster_code`) with stored exceptions on top, and which days are exceptions. |
 | `ChangeModels.cs`                         | What a Save sends and returns: `ChangeSet`, `CellChange` (with the value the screen showed), `Conflict`, `SaveResult`.                                                                                                                          |
 | `RosterChangeModels.cs`                   | The team part of a Save: new departments and teams, `Rename`, `NewEmployee` (with a temporary key) and `EmployeeEdit` (with before and after values).                                                                                           |
 | `Repositories/RosterWriter.cs`            | Writes the team part inside the Save's transaction: checks edited people against what the screen showed, then adds departments, renames, adds teams, adds people and applies edits. Refuses clashing names and register numbers in plain words. |
 | `Repositories/RosterRemovals.cs`          | The removal part, run last: restores people, archives removed people, then archives empty teams and departments. Refuses a team that has people or a department that has teams.                                                                 |
 | `Repositories/ChangesRepository.cs`       | Writes one Save in one transaction. Locks the people being changed, compares every cell with what the screen showed, refuses the whole save on any mismatch, then deletes cleared cells and inserts or updates the rest.                        |
 | `Repositories/ChangeLog.cs`               | Writes one `change_log` row per saved cell, person, team, department or code, inside the save's transaction. |
+| `Repositories/RosterPeriods.cs`           | Keeps `roster_periods` in step with roster edits: a new cycle start or roster begins a period from that day; clearing a roster ends it from today. |
 | `Repositories/HistoryRepository.cs`       | Reads `change_log` newest first; a month filter matches a cell's day, or the save day for other changes. |
 | `Repositories/BrowserImportRepository.cs` | Writes a whole browser import in one transaction. Refuses if the database already has people, so it can never overwrite real data; if anything fails, nothing is written.                                                                       |
 
@@ -154,6 +157,7 @@ backend/
 | `TestApi.cs`                 | Test helper: runs the real API in memory on `nomad_test` only, with a stand-in sign-in (the `X-Test-User` header names the account). |
 | `AccessTests.cs`             | Signed out gets 401 (health stays open), a first visit is Guest and can read but gets 403 on save and import, a Manager or Developer saves and the row records their account. |
 | `HistoryTests.cs`            | A save logs each cell, person and code with who saved it; History filters by month and person and a guest can read it. |
+| `RosterScheduleTests.cs`     | Roster days from the cycle start, into the next year; a different code is an exception and the roster code removes it; a stale roster value conflicts; a restart keeps earlier days; clearing ends the roster from today. |
 | `RosterCheckTests.cs`        | Each plain-words team-change message.                                                                                                                                                     |
 | `ExcelTests.cs`              | Month names, roster headers in any order, row problems, month sheets with cleared days, problems naming sheet and row, templates read back cleanly, the real fixture keeps leading zeros. |
 | `RemovalTests.cs`            | Remove a person (schedule kept), archive an empty team and department and reuse the name, refuse non-empty ones, restore, stale removal refused, only unused codes deleted.               |
@@ -175,7 +179,7 @@ Saves record the signed-in account (`DOMAIN\name`) as who changed the data.
 | GET    | `/api/roster`                                                        | `{ departments, teams, employees }` (active only); each employee has `roster` ("14/14", "5/4" or null) and `cycleStart` ("2027-01-16" or null)                                                                                                                                                                                                                                                                                              |
 | GET    | `/api/roster/removed`                                                | `[{ id, surname, givenName, registerNo, workPhone, department, team, teamActive, removedAt }]`                                                                                                                                                                                                                                                                                                                                              |
 | GET    | `/api/codes`                                                         | `[{ code, nameMn, nameEn, color, sortOrder }]`                                                                                                                                                                                                                                                                                                                                                                                              |
-| GET    | `/api/schedule?year=2026`                                            | `{ year, days: { employeeId: ["UB", "", ...] } }`; year 2000 to 2100                                                                                                                                                                                                                                                                                                                                                                        |
+| GET    | `/api/schedule?year=2026`                                            | `{ year, days: { employeeId: ["UB", "", ...] }, exceptions: { employeeId: [dayNumbers] } }`: roster days with stored exceptions on top; year 2000 to 2100                                                                                                                                                                                                                                                                                                                                                                        |
 | POST   | `/api/changes`                                                       | Body `{ year, cells: [{ employeeId, newKey?, day, before, after }], codes: [...], roster: { departments, teams, renames, newEmployees, employeeEdits, removedEmployees, restoredEmployees, removedTeams, removedDepartments }, removedCodes: [...] }` (day 0 = 1 January, "" = empty). 200 `{ cells, codes, people, removed }`; 400 with a plain message; 409 `{ title, conflicts: [{ employeeId, day, expected, actual, by, at }], people }` if someone saved first (by and at say who saved the value there now, and when); 503 without a database |
 | GET    | `/api/history?year=2026&month=12&employee=3`                         | `[{ at, by, what, employeeId, person, day, before, after, summary }]` newest first, at most 300; month and employee are optional |
 | POST   | `/api/import/browser`                                                | 200 with counts; 400 with a plain message if the data has a problem; 409 if the database already has people; 503 without a database                                                                                                                                                                                                                                                                                                         |

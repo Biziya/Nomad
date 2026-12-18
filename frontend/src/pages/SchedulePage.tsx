@@ -5,7 +5,7 @@ import { ScheduleToolbar } from '../schedule/ScheduleToolbar'
 import { ScheduleTable } from '../schedule/ScheduleTable'
 import { SelectionBar } from '../schedule/SelectionBar'
 import { CodePicker, pickerTitle } from '../schedule/CodePicker'
-import { months, today, thisYear } from '../schedule/calendar'
+import { dateOf, months, today, thisYear } from '../schedule/calendar'
 
 /** The month grid: toolbar, selection bar, table and the code picker. */
 export function SchedulePage() {
@@ -13,6 +13,7 @@ export function SchedulePage() {
   const { grid, guest, month, year } = w
   const frame = useRef<HTMLDivElement>(null)
   const jumpToToday = () => scrollToToday(frame.current)
+  const restart = useRestart()
   useEffect(() => {
     if (year === thisYear && month === today.getMonth()) jumpToToday()
   }, [year, month])
@@ -55,6 +56,7 @@ export function SchedulePage() {
         selected={w.selected}
         touched={w.touched}
         conflicts={w.autosave.conflicts}
+        exceptions={w.view.exceptions}
       />
       {!guest && grid.editing && (
         <CodePicker
@@ -64,8 +66,32 @@ export function SchedulePage() {
           count={grid.count}
           assign={grid.assign}
           close={() => grid.edit(false)}
+          restart={restart}
         />
       )}
     </>
   )
+}
+
+/**
+ * Restart cycle from this day: for one selected day of one person with a
+ * roster, managers can start the roster again from that day (a new cycle
+ * start). Earlier days keep their codes; it saves with undo like any edit.
+ */
+function useRestart() {
+  const { grid, manager, rows, days, year, roster, team } = useWorkspace()
+  const at = grid.range?.start
+  const person = at && grid.count === 1 ? rows[at.row]?.worker : undefined
+  if (!manager || !at || !person?.roster) return undefined
+  const date = dateOf(year, days[0].index + at.col)
+  return () => {
+    const next = {
+      ...roster,
+      workers: roster.workers.map((w) =>
+        w.id === person.id ? { ...w, cycleStart: date } : w,
+      ),
+    }
+    if (team.updateRoster(next, 'Cycle restarted.', 'cycle restart'))
+      grid.edit(false)
+  }
 }

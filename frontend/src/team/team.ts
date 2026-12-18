@@ -294,14 +294,3 @@ export function withRoster(
     },
   }
 }
-
-/** A roster as rotation steps: site days of S, then rest days of R. */
-export function rosterSteps(roster: string | undefined) {
-  const kind = roster ? rosterKinds[roster] : undefined
-  return kind
-    ? [
-        { code: 'S', days: kind.site },
-        { code: 'R', days: kind.rest },
-      ]
-    : null
-}

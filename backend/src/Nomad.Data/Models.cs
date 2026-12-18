@@ -29,8 +29,13 @@ public sealed record ShiftCode(string Code, string NameMn, string NameEn, string
 public sealed record Roster(
     IReadOnlyList<Department> Departments, IReadOnlyList<Team> Teams, IReadOnlyList<Employee> Employees);
 
-/// <summary>One year of codes per employee: Days[0] is 1 January, "" is an empty cell.</summary>
-public sealed record YearSchedule(int Year, IReadOnlyDictionary<int, string[]> Days);
+/// <summary>
+/// One year of codes per employee: Days[0] is 1 January, "" is an empty cell.
+/// Days are the roster with exceptions on top; Exceptions lists, per employee,
+/// the day numbers that differ from the roster (the ones stored).
+/// </summary>
+public sealed record YearSchedule(
+    int Year, IReadOnlyDictionary<int, string[]> Days, IReadOnlyDictionary<int, int[]> Exceptions);
 
 /// <summary>A signed-in person: DOMAIN\name, a name to show, and Guest, Developer or Manager.</summary>
 public sealed record AppUser(string Account, string DisplayName, string Role)

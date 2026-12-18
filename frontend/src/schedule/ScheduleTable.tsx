@@ -27,6 +27,8 @@ type Props = {
   touched: Set<string>
   /** Cells ("id-day") someone else changed first; outlined in red. */
   conflicts: Set<string>
+  /** Days ("id-day") that differ from the person's roster; a small corner mark. */
+  exceptions: Set<string>
 }
 export function ScheduleTable({
   frame,
@@ -43,6 +45,7 @@ export function ScheduleTable({
   selected,
   touched,
   conflicts,
+  exceptions,
 }: Props) {
   const workers = useMemo(() => groups.flatMap((g) => g.employees), [groups])
   const range = useRowWindow(frame, workers.length, month)
@@ -220,6 +223,7 @@ export function ScheduleTable({
                     guest={guest}
                     changes={changes}
                     conflicts={conflicts}
+                    exceptions={exceptions}
                     selection={rowRange(grid.range, employee.row)}
                     drop={rowRange(grid.target, employee.row)}
                   />
@@ -247,7 +251,7 @@ function rowRange(range: Range | null, row: number) {
 }
 type CellProps = Pick<
   Props,
-  'days' | 'lookup' | 'changes' | 'conflicts' | 'guest' | 'month'
+  'days' | 'lookup' | 'changes' | 'conflicts' | 'exceptions' | 'guest' | 'month'
 > & {
   employee: Props['groups'][number]['employees'][number]
   selection: Range | null
@@ -261,6 +265,7 @@ const DayCells = memo(
     lookup,
     changes,
     conflicts,
+    exceptions,
     guest,
     selection,
     drop,
@@ -282,6 +287,7 @@ const DayCells = memo(
             }
             data-unsaved={unsaved || undefined}
             data-conflict={conflicts.has(key) || undefined}
+            data-exception={exceptions.has(key) || undefined}
             disabled={guest}
             {...(guest
               ? {}
@@ -311,6 +317,7 @@ const DayCells = memo(
       prev.lookup !== next.lookup ||
       prev.guest !== next.guest ||
       prev.conflicts !== next.conflicts ||
+      prev.exceptions !== next.exceptions ||
       prev.selection !== next.selection ||
       prev.drop !== next.drop
     )

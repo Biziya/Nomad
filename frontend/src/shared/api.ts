@@ -42,7 +42,15 @@ export type ApiCode = {
   color: string
   sortOrder: number
 }
-export type ApiSchedule = { year: number; days: Record<string, string[]> }
+/**
+ * One year: each person's days are their roster with stored exceptions on
+ * top; exceptions lists, per person, the day numbers that differ from the roster.
+ */
+export type ApiSchedule = {
+  year: number
+  days: Record<string, string[]>
+  exceptions?: Record<string, number[]>
+}
 
 export type PersonValues = {
   department: string
