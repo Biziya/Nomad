@@ -28,6 +28,8 @@ If PowerShell refuses to run the script, allow local scripts for your user once:
 Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 ```
 
+(Not run while writing this guide: this PC already allows local scripts.)
+
 ## Check that it works
 
 ```powershell
