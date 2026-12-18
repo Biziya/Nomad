@@ -1,5 +1,5 @@
 /** Roles from least to most: Guest reads, Developer edits shifts, Manager also edits people and imports. */
-export const roles = ['Guest', 'Developer', 'Manager']
+const roles = ['Guest', 'Developer', 'Manager']
 
 /**
  * The roles a development preview may show. A Developer may preview every

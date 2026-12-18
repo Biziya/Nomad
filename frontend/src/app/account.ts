@@ -1,7 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react'
 
 /** GET /api/me: the signed-in Windows account and its role in Nomad. */
-export type Me = {
+type Me = {
   name: string
   account: string
   domain: string

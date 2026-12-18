@@ -1,5 +1,7 @@
 import type { PersonValues, RosterChangeSet } from '../shared/api'
 import type { Roster, Unit, Worker } from '../team/team'
+// A copy of pending.ts's isSaved: Node's test runner can't follow a runtime import without its extension.
+const isSaved = (id: string) => /^\d+$/.test(id)
 
 /** One rename as the manager made it; Department is the team's department at that moment. */
 export type RenameRecord = {
@@ -11,7 +13,6 @@ export type RenameRecord = {
 
 const unitKey = (department: string, name: string) =>
   department + '\u0000' + name
-const isSaved = (id: string) => /^\d+$/.test(id)
 
 /** The rename a dialog just made, found by position (renames keep order). */
 export function renameOf(
@@ -65,7 +66,7 @@ function origins(base: Roster, renames: RenameRecord[]) {
   return { departments, teams }
 }
 
-export const values = (w: Worker): PersonValues => ({
+const values = (w: Worker): PersonValues => ({
   department: w.department,
   team: w.team,
   surname: w.surname,
