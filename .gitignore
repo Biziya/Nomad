@@ -14,4 +14,4 @@ frontend/.env.local
 appsettings.Local.json
 
 # Database backups hold employee data; never commit.
-database/backups/
+backend/database/backups/
