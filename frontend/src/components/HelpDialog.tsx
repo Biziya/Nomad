@@ -84,11 +84,12 @@ export function HelpDialog({
         <details>
           <summary>Where are my changes saved?</summary>
           <p>
-            In the database, right away: each change saves on its own, and the
-            header says when everything is saved. Undo (Ctrl + Z) takes a saved
-            change back. If someone else changed the same day first, yours is
-            not saved and that day is outlined in red. History shows who changed
-            what. Use Refresh data beside Help to load other people’s changes.
+            Only when you press Save to database (or Ctrl + S). Until then your
+            changes show in amber and the button counts them. Undo (Ctrl + Z)
+            works on changes you haven’t saved yet. If someone else changed the
+            same day first, nothing is saved: that day is outlined in red and
+            shows their value, and your other changes stay for the next save.
+            Use Refresh data beside Help to load other people’s changes.
           </p>
         </details>
       </div>

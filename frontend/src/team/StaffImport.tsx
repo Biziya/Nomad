@@ -11,7 +11,8 @@ const plural = (n: number, word: string, many = word + 's') =>
 
 /**
  * Staff list import: the backend reads and checks the file; a clean file
- * saves as team changes (one undo step) when you choose Save to database.
+ * becomes team changes (one undo step) when you choose Add to team; they
+ * reach the database with Save to database.
  */
 export function StaffImport({
   roster,
@@ -94,7 +95,7 @@ export function StaffImport({
             className="primary"
             onClick={() => ready.apply() && setReady(null)}
           >
-            Save to database
+            Add to team
           </button>
         </div>
       )}

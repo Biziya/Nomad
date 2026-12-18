@@ -6,7 +6,7 @@ import { codeUses } from './pending'
 import type { usePending } from './usePending'
 
 /**
- * Adding and deleting shift codes. Each saves right away, with undo;
+ * Adding and deleting shift codes, with undo, until Save to database;
  * a code can only be deleted while no day on screen uses it.
  */
 export function useCodeEdits({

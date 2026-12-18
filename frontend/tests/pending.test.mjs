@@ -7,6 +7,7 @@ import {
   dayLabel,
   pendingCount,
   toChangeSet,
+  withoutConflicts,
 } from '../src/app/pending.ts'
 
 // Worker 11 has UB on 1 Jan and S on 3 Mar (day 61); worker 12 has no entries.
@@ -92,4 +93,34 @@ test('code uses count saved days with unsaved edits on top', () => {
   assert.equal(codeUses('S', days, cells), 3) // 3 Mar, day 5 and the new person's cell
   assert.equal(codeUses('UB', days, cells), 0) // 1 Jan was changed to R
   assert.equal(codeUses('R', days, cells), 1)
+})
+
+test('a refused save drops only the clashing cells', () => {
+  const pending = {
+    cells: { '11-0': 'R', '11-1': 'S', 'new-1-0': 'S' },
+    codes: [],
+    removedCodes: [],
+    roster: null,
+    renames: [],
+  }
+  assert.deepEqual(withoutConflicts(pending, new Set(['11-0']), false).cells, {
+    '11-1': 'S',
+    'new-1-0': 'S',
+  })
+})
+
+test('a clash over people also drops team edits and cells of new people', () => {
+  const roster = { departments: [], workers: [] }
+  const pending = {
+    cells: { '11-0': 'R', 'new-1-0': 'S' },
+    codes: [{ code: 'X' }],
+    removedCodes: [],
+    roster,
+    renames: [{ kind: 'team' }],
+  }
+  const left = withoutConflicts(pending, new Set(), true)
+  assert.deepEqual(left.cells, { '11-0': 'R' })
+  assert.equal(left.roster, null)
+  assert.deepEqual(left.renames, [])
+  assert.deepEqual(left.codes, [{ code: 'X' }])
 })

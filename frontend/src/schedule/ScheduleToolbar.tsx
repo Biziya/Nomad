@@ -12,7 +12,7 @@ import {
 type Props = {
   month: number
   year: number
-  /** Opens a month, maybe in another year (waits while a change is still saving). */
+  /** Opens a month, maybe in another year (asks first if edits are unsaved). */
   go: (to: { year: number; month: number }) => void
   reset: () => void
   jumpToToday: () => void

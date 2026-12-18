@@ -14,7 +14,7 @@ type Ready = ReturnType<typeof importSchedule> & { file: string }
 /**
  * Schedule import, one month at a time: choose the month, upload the file,
  * pick the sheet that holds it (the one named like the month is picked for
- * you), check the preview, then save it (one undo step).
+ * you), check the preview, then add it (one undo step) and Save to database.
  */
 export function ScheduleImport({
   roster,
@@ -217,7 +217,7 @@ export function ScheduleImport({
               ) && setReady(null)
             }
           >
-            Save to database
+            Add to schedule
           </button>
         </div>
       )}
