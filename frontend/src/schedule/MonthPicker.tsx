@@ -5,7 +5,7 @@ import { firstYear, lastYear, monthGrid, months } from './calendar'
 /**
  * The month on screen; clicking it opens a panel with the year (‹ 2026 ›)
  * and its 12 months. Picking a month in another year goes through go(),
- * which asks about unsaved changes first. Esc or a click outside closes it.
+ * which waits while a change is still saving. Esc or a click outside closes it.
  */
 export function MonthPicker({
   year,

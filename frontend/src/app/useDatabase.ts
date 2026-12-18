@@ -8,7 +8,8 @@ export type DatabaseState =
   | { status: 'ready'; view: DatabaseView; year: number }
 
 /**
- * Loads roster, codes and one year's schedule; reload() fetches again.
+ * Loads roster, codes and one year's schedule; reload() fetches again and
+ * answers with the fresh data (null if it failed or was overtaken).
  * Switching years loads quietly: the old year stays on screen until the new
  * one arrives, and an answer for a year no longer wanted is dropped.
  */
@@ -17,7 +18,7 @@ export function useDatabase(year: number) {
   const loaded = useRef(false)
   const latest = useRef(0)
   const load = useCallback(
-    async (quiet = false) => {
+    async (quiet = false): Promise<DatabaseView | null> => {
       const ticket = ++latest.current
       if (!quiet) setState({ status: 'loading' })
       try {
@@ -26,15 +27,15 @@ export function useDatabase(year: number) {
           api.codes(),
           api.schedule(year),
         ])
-        if (ticket !== latest.current) return false
+        if (ticket !== latest.current) return null
         const view = toView(roster, codes, schedule)
         loaded.current = true
         setState({ status: 'ready', view, year })
-        return true
+        return view
       } catch (error) {
-        if (ticket !== latest.current) return false
+        if (ticket !== latest.current) return null
         setState({ status: 'error', message: (error as Error).message })
-        return false
+        return null
       }
     },
     [year],

@@ -161,13 +161,18 @@
     outline: 2px solid var(--color-primary);
     outline-offset: -2px;
   }
-  /* A person added or edited but not saved yet: an amber bar on the left. */
+  /* A person added or edited and still saving: an amber bar on the left. */
   .schedule th.name[data-unsaved] {
     box-shadow: inset 3px 0 0 var(--color-unsaved);
   }
-  /* Edited but not saved yet: an amber bar along the bottom of the cell. */
+  /* Edited and still saving: an amber bar along the bottom of the cell. */
   .schedule td button[data-unsaved] {
     box-shadow: inset 0 -3px 0 var(--color-unsaved);
+  }
+  /* Someone else changed this day first, so the edit was not saved. */
+  .schedule td button[data-conflict] {
+    outline: 2px solid var(--color-danger);
+    outline-offset: -2px;
   }
   /* Unassigned days show a faint dot, so blank cells read as "no shift". */
   .schedule td:not(.weekend, .today) > button:empty {

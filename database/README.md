@@ -15,6 +15,7 @@ database/
 ├── 003_archive_teams.sql      teams and departments are archived, not deleted
 ├── 004_employee_rosters.sql   each person's roster (14/14 or 5/4) and cycle start
 ├── 005_app_users.sql          who may sign in, and their role
+├── 006_change_log.sql         every saved change: who, when, what (for History)
 └── backups/                   made by "nomad-db.ps1 backup"; git-ignored (employee data)
 ```
 
@@ -26,6 +27,7 @@ database/
 | `003_archive_teams.sql`    | Adds `archived_at` to `departments` and `teams`; names only need to be unique among active ones, so a removed name can be used again.    |
 | `004_employee_rosters.sql` | Adds `roster` ('14/14' or '5/4') and `cycle_start` (the first site day the rotation counts from) to `employees`; both set or both empty. |
 | `005_app_users.sql`        | Adds `app_users`: Windows account (`DOMAIN\name`, any case), display name, role (Guest, Developer or Manager) and when they were last seen. A first visit adds the account as Guest. |
+| `006_change_log.sql`       | Adds `change_log`: one row per saved cell (person, day, code before and after) or other change (a plain-words summary), with who saved it and when. Only History reads it. |
 
 ## How the database gets created
 

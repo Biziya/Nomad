@@ -14,29 +14,32 @@ start ─► useDatabase ─► api.ts ─► GET /api/roster, /api/codes, /api/
               │
    API down?  └─► StatusScreen: "Can't reach the database" + Retry
 
-edit cells / add code / team edit ─► usePending (memory only, undo/redo) ─► Save to database ─► SaveDialog review
-   ─► POST /api/changes ─► saved: reload │ conflict: nothing written, edits stay on screen
+edit cells / add code / team edit ─► usePending (shown at once, one undo step) ─► useAutosave
+   ─► POST /api/changes ─► saved: quiet reload, "Saved · Undo" │ conflict: nothing written,
+      cells outlined in red, message names who changed them, screen shows theirs
 ```
 
 Schedule cells, codes (added or deleted) and team edits (add, edit, move, remove or
-restore people; add, rename or delete departments and teams) save to the database together.
-Edits stay unsaved, with an amber bar on each changed cell and person, until Save. Closing
-the tab with unsaved changes asks first. Excel files (a roster, or one month of the schedule)
-are read by the backend on the **Import** page and become unsaved changes too, in one undo step. For a schedule you
-choose the month first, then the file; the sheet named like that month is picked for you (you
-can pick another), and a month preview shows each changed day before **Add to unsaved changes**.
+restore people; add, rename or delete departments and teams) **save on their own**, one at a
+time and in order. While a change is on its way its cell or person shows an amber bar and the
+header says **Saving…**; then **All changes saved**, and a toast offers **Undo**. Undo and redo
+(Ctrl+Z, Ctrl+Y) send the reverse change, so they work after the save too. If someone else
+changed the same cells first, nothing of yours is written: those cells get a red outline, the
+message says who changed them, the screen reloads their values, and undo starts again.
 
-Nothing is ever saved on its own. The header's **Save to database** button (on every page, and on
-Ctrl+S) opens the review: "You are about to save N changes to the
-database". Only **Yes, save to database** writes; **Cancel** keeps everything unsaved. With
-nothing to save it still reads **Save to database** but is greyed out; with changes it is green
-with an amber count.
+Excel files (the staff list, or one month of the schedule) are read by the backend on the
+**Import** page; **Save to database** there saves them as one undo step. For a schedule you
+choose the month first, then the file; the sheet named like that month is picked for you (you
+can pick another), and a month preview shows each changed day first.
+
+**History** (the clock in the header) lists saved changes, newest first: who, what and when,
+for a month of the year on screen or the whole year, and for everyone or one person.
 
 **Years.** The app opens on today's year. Clicking the month (e.g. **December 2026**) opens a
 panel with the year (‹ 2026 ›) and its 12 months; it and the month arrows
 (past December or before January) open another year; a year with nothing saved opens empty,
-with the whole team listed. Unsaved changes belong to their year, so leaving a year with
-any asks first: **Save first**, **Discard and open 2027**, or **Stay in 2026**.
+with the whole team listed. Undo steps belong to their year and are dropped on leaving it; a
+change still saving makes the switch wait.
 
 > **Not in the app for now:** Fill rotation, Fill from rosters and Went to site are no longer
 > wired into the screen. Their dialogs, `app/useRotation.tsx` and `schedule/rotation.ts` stay
@@ -46,17 +49,17 @@ any asks first: **Save first**, **Discard and open 2027**, or **Stay in 2026**.
 from a start day to an end day: ready-made 14/14, 14/14 with travel, 5/4 weeks, 28/28 and 21/7, or your
 own steps (code × days). It can start partway through the cycle, and either fills only empty
 days or overwrites. A month preview outlines each changed day (hover: old → new); **Apply**
-turns them into unsaved changes (one undo step), checked by the same rules as cell edits.
+turns them into changes (one undo step), checked by the same rules as cell edits.
 
 **Rosters.** Each person can follow a roster: **14/14** (14 days site, 14 rest) or **5/4**
 (35 site, 28 rest), counted from a **cycle start** (the first site day). Set it in Edit worker
 or with the Roster and Cycle start columns of a roster file; a tag after the name shows it.
-Like every team edit it is an unsaved change until Save.
+Like every team edit it saves right away.
 
 **Fill from rosters** (managers, above the grid) fills everyone with a roster, or the people
 selected, from a start day to the end of the year: each person follows their own 14/14 or 5/4
 rotation counted from their own cycle start. It fills only empty days or overwrites, shows
-the month preview, and Apply makes one undo step of unsaved changes.
+the month preview, and Apply makes one undo step of changes.
 
 **Went to site** (managers; select one day of one person) is for someone who goes to site
 early or late. The app says how far it is from their planned start (e.g. "went 3 days early,
@@ -68,12 +71,12 @@ they are.
 
 Every colour comes from the named colours in `src/index.css`; don't add a new hex value.
 
-| Colour | Name                                                                        | Means                                                           |
-| ------ | --------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| Green  | `primary` (`-hover`, `-tint`, `-soft`, `-line`)                             | The main action, the selection, today                           |
-| Red    | `danger` (`-hover`, `-soft`, `-line`)                                       | Removes or clears something                                     |
-| Amber  | `unsaved` (`-ink`)                                                          | Only to flag unsaved changes: the Save count, marks in the grid |
-| Greys  | `ink`, `muted`, `subtle`, `line`, `line-strong`, `hover`, `panel`, `canvas` | Text, borders and surfaces                                      |
+| Colour | Name                                                                        | Means                                                |
+| ------ | --------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Green  | `primary` (`-hover`, `-tint`, `-soft`, `-line`)                             | The main action, the selection, today                |
+| Red    | `danger` (`-hover`, `-soft`, `-line`)                                       | Removes or clears something                          |
+| Amber  | `unsaved` (`-ink`)                                                          | Only to flag changes still saving: marks in the grid |
+| Greys  | `ink`, `muted`, `subtle`, `line`, `line-strong`, `hover`, `panel`, `canvas` | Text, borders and surfaces                           |
 
 Notices keep their own colours: toasts and the Online / Offline dot use `success`, `warning`,
 `error` and `info`. Department tints, shift-code colours, the logo and the avatar are data or
@@ -140,35 +143,36 @@ frontend/
 
 ### src/app/
 
-| File                   | What it does                                                                                                                                                              |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `useDatabase.ts`       | Loads roster, codes and one year's schedule. Switching years loads quietly (late answers dropped). `reload()` fetches again.                                              |
-| `fromDatabase.ts`      | Turns API answers into what the screen uses (`toView`).                                                                                                                   |
-| `pending.ts`           | Pure Save logic: which cells really changed, the request body, the review lines ("A. Altan · 3 Mar: S → R"), the conflict message and the Save button and review wording. |
-| `usePending.ts`        | Unsaved cells and codes in memory; warns before the tab closes while anything is unsaved.                                                                                 |
-| `rosterChanges.ts`     | Pure team-diff logic: compares the unsaved team with the database's and finds new departments, teams and people, edits, moves and renames, plus their review lines.       |
-| `importExcel.ts`       | Pure logic that turns the backend's rows into team changes (known register = update, new = add) and its cells into unsaved cells (the file wins, empty clears).           |
-| `useCodeEdits.ts`      | Adding and deleting codes as unsaved changes; a code in use on screen can't be deleted.                                                                                   |
-| `useTeamEdits.tsx`     | Manager team edits and imports: each becomes an unsaved change with undo; also the drag, move and edit dialogs.                                                           |
-| `useWorkspaceState.ts` | Everything the pages share: data, role, page, unsaved edits and history, month, filters, cell selection, save and year flows.                                             |
-| `workspace.tsx`        | The React context that hands that shared state to the pages (`useWorkspace()`).                                                                                           |
-| `route.ts`             | The pages (`#schedule`, `#people`, `#import`, `#settings`) and who may open each.                                                                                         |
-| `useRoute.ts`          | Follows the address; a page the role may not open shows the schedule.                                                                                                     |
-| `SaveDialog.tsx`       | The Save review window, plus `useSaveFlow`: Save (optionally followed by a next step), Discard (undoable) and Refresh (keeps unsaved edits).                              |
-| `useRotation.tsx`      | Not wired in for now. Opens Fill rotation, Fill from rosters or Went to site from the grid's selection (its people and first day).                                        |
-| `useYearSwitch.tsx`    | Opens a month in any year; leaving a year with unsaved changes asks: save first, discard or stay.                                                                         |
-| `useEditControls.tsx`  | Undo/redo and Save/Discard buttons and their shortcuts (Ctrl+Z, Ctrl+Y, Ctrl+S).                                                                                          |
-| `account.ts`           | Loads `GET /api/me` once and shares the signed-in account with every caller.                                                                                              |
-| `roles.ts`             | Role order (Guest, Developer, Manager) and which preview a role may use; Guest while unknown.                                                                             |
-| `usePreviewRole.ts`    | The role from `/api/me`. Development builds can preview a lower role for this tab; the server still checks the real one.                                                  |
-| `shortcuts.ts`         | Keyboard shortcuts (Ctrl+Z undo, Ctrl+Y redo, Ctrl+S opens the Save review) and small input helpers.                                                                      |
+| File                   | What it does                                                                                                                                                    |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `useDatabase.ts`       | Loads roster, codes and one year's schedule. Switching years loads quietly (late answers dropped). `reload()` fetches again.                                    |
+| `fromDatabase.ts`      | Turns API answers into what the screen uses (`toView`).                                                                                                         |
+| `pending.ts`           | Pure logic for edits on their way: which cells really changed, the request body, date labels and the conflict message.                                          |
+| `usePending.ts`        | Edits on their way to the database: shown at once, recorded as undo steps, settled (or dropped) when their save finishes.                                       |
+| `useAutosave.ts`       | Saves each edit in the background, one save at a time; "Saved · Undo"; on a conflict marks the cells, names who changed them and reloads.                       |
+| `steps.ts`             | Pure undo-step logic: what an edit changed, and how to undo or redo it on top of what the database now holds.                                                   |
+| `historyLines.ts`      | Pure wording for History lines ("A.Altan · 3 Mar: UB → R").                                                                                                     |
+| `useYearSwitch.ts`     | Opens a month in any year; waits while a change is still saving, and drops undo steps on leaving a year.                                                        |
+| `rosterChanges.ts`     | Pure team-diff logic: compares the team on screen with the database's and finds new departments, teams and people, edits, moves and renames.                    |
+| `importExcel.ts`       | Pure logic that turns the backend's rows into team changes (known register = update, new = add) and its cells into unsaved cells (the file wins, empty clears). |
+| `useCodeEdits.ts`      | Adding and deleting codes, each saved right away with undo; a code in use on screen can't be deleted.                                                           |
+| `useTeamEdits.tsx`     | Manager team edits and imports, each saved right away as one undo step; also the drag, move and edit dialogs.                                                   |
+| `useWorkspaceState.ts` | Everything the pages share: data, role, page, edits and undo, month, filters, cell selection, autosave, year switch, History.                                   |
+| `workspace.tsx`        | The React context that hands that shared state to the pages (`useWorkspace()`).                                                                                 |
+| `route.ts`             | The pages (`#schedule`, `#people`, `#import`, `#settings`) and who may open each.                                                                               |
+| `useRoute.ts`          | Follows the address; a page the role may not open shows the schedule.                                                                                           |
+| `useRotation.tsx`      | Not wired in for now. Opens Fill rotation, Fill from rosters or Went to site from the grid's selection (its people and first day).                              |
+| `useEditControls.tsx`  | Undo/redo buttons and their shortcuts (Ctrl+Z, Ctrl+Y); paused while a dialog is open or a save runs.                                                           |
+| `account.ts`           | Loads `GET /api/me` once and shares the signed-in account with every caller.                                                                                    |
+| `roles.ts`             | Role order (Guest, Developer, Manager) and which preview a role may use; Guest while unknown.                                                                   |
+| `usePreviewRole.ts`    | The role from `/api/me`. Development builds can preview a lower role for this tab; the server still checks the real one.                                        |
+| `shortcuts.ts`         | Keyboard shortcuts (Ctrl+Z undo, Ctrl+Y redo) and small input helpers.                                                                                          |
 
 ### src/components/
 
 | File                  | What it does                                                                                                                                                                    |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Layout.tsx`          | Sidebar (pages, Online/Offline, user card) and the page header with Save, Refresh and Help.                                                                                     |
-| `SaveButtons.tsx`     | Discard and the always-visible **Save to database** button (greyed out, or green with an amber count), used in the header on every page.                                        |
 | `UserCard.tsx`        | The account card: name, account, domain, access level, last verified (from `/api/me`), and the role preview in development builds; the signed-in name also shows in the header. |
 | `StatusScreen.tsx`    | Full-page "Loading" or "Can't reach the database" with a Retry button.                                                                                                          |
 | `Modal.tsx`           | The dialog frame every dialog uses: focus, Escape to close.                                                                                                                     |
@@ -176,7 +180,9 @@ frontend/
 | `Dropdown.tsx`        | The one dropdown used instead of the browser's select: chosen value with an arrow, a list with a check on the chosen item, keyboard like a select, a hidden input for forms.    |
 | `dropdownKeys.ts`     | Pure keyboard rules for the dropdown: arrows, Home/End, Enter/Space, Esc/Tab, a letter jumps to the next match.                                                                 |
 | `MonthPreview.tsx`    | Read-only month grid of what a fill or import would change: changed days outlined, old → new on hover.                                                                          |
-| `Toast.tsx`           | Notifications: green done, yellow check this, red failed (stays until closed).                                                                                                  |
+| `Toast.tsx`           | Notifications: green done, yellow check this, red failed (stays until closed); one optional button such as Undo.                                                                |
+| `SaveStatus.tsx`      | The header's **Saving…** / **All changes saved**.                                                                                                                               |
+| `HistoryDialog.tsx`   | History: saved changes, newest first, filtered by month and person.                                                                                                             |
 | `HelpDialog.tsx`      | The Help & shortcuts window: how to find or change a shift, keyboard and mouse shortcuts.                                                                                       |
 | `HistoryControls.tsx` | Undo and redo buttons.                                                                                                                                                          |
 | `Badge.tsx`           | A coloured shift code chip.                                                                                                                                                     |
@@ -185,7 +191,7 @@ frontend/
 
 | File                   | What it does                                                                                                                                                                       |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ScheduleTable.tsx`    | The year grid: sticky name columns, month headers, one cell per day; marks unsaved cells and people.                                                                               |
+| `ScheduleTable.tsx`    | The year grid: sticky name columns, month headers, one cell per day; marks cells and people still saving, and conflicts in red.                                                    |
 | `ScheduleToolbar.tsx`  | Search, department filter, month picker and arrows (crossing year ends) and Today above the grid.                                                                                  |
 | `MonthPicker.tsx`      | The month on screen; opens a panel with the year (‹ 2026 ›) and its 12 months, today's month dotted; arrow keys, Esc and click-outside.                                            |
 | `SelectionBar.tsx`     | The action bar: undo/redo, employee count and selected-cell actions (Assign code, Clear).                                                                                          |
@@ -222,19 +228,19 @@ frontend/
 
 ### src/team/
 
-| File                  | What it does                                                                                                                                                                                                                     |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `team.ts`             | Team logic: workers, departments, teams, renames, moves, form parsing, duplicate checks, roster kinds and `withRoster`.                                                                                                          |
-| `TeamDirectory.tsx`   | Departments, teams and workers with rename, delete (empty ones only) and drag targets.                                                                                                                                           |
-| `ManageTeam.tsx`      | The People & teams page body: add departments, teams and people, and the Removed people tab.                                                                                                                                     |
-| `StaffImport.tsx`     | Staff list import: template, upload, problem list or summary, Add to unsaved changes.                                                                                                                                            |
-| `ScheduleImport.tsx`  | Schedule import, one month at a time (starting on the month on screen): month → file → sheet (the one named like the month is picked; a sheet named like another month gets a warning) → month preview → Add to unsaved changes. |
-| `RemovedPeople.tsx`   | People removed in earlier saves, with a team picker and Restore.                                                                                                                                                                 |
-| `RosterEditor.tsx`    | The add/edit worker form and where they go, Remove person, and the delete-team review.                                                                                                                                           |
-| `RosterFields.tsx`    | Roster (14/14, 5/4 or none) and cycle start in the Edit worker form, and their review lines.                                                                                                                                     |
-| `TeamDialogs.tsx`     | Manager team dialogs: the schedule's drop list, the move prompt and roster edits.                                                                                                                                                |
-| `TransferPrompts.tsx` | "Move this worker to ...?" confirmation.                                                                                                                                                                                         |
-| `useWorkerDrag.ts`    | Dragging a worker to another team.                                                                                                                                                                                               |
+| File                  | What it does                                                                                                                                                                                                               |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `team.ts`             | Team logic: workers, departments, teams, renames, moves, form parsing, duplicate checks, roster kinds and `withRoster`.                                                                                                    |
+| `TeamDirectory.tsx`   | Departments, teams and workers with rename, delete (empty ones only) and drag targets.                                                                                                                                     |
+| `ManageTeam.tsx`      | The People & teams page body: add departments, teams and people, and the Removed people tab.                                                                                                                               |
+| `StaffImport.tsx`     | Staff list import: template, upload, problem list or summary, Save to database.                                                                                                                                            |
+| `ScheduleImport.tsx`  | Schedule import, one month at a time (starting on the month on screen): month → file → sheet (the one named like the month is picked; a sheet named like another month gets a warning) → month preview → Save to database. |
+| `RemovedPeople.tsx`   | People removed in earlier saves, with a team picker and Restore.                                                                                                                                                           |
+| `RosterEditor.tsx`    | The add/edit worker form and where they go, Remove person, and the delete-team review.                                                                                                                                     |
+| `RosterFields.tsx`    | Roster (14/14, 5/4 or none) and cycle start in the Edit worker form, and their review lines.                                                                                                                               |
+| `TeamDialogs.tsx`     | Manager team dialogs: the schedule's drop list, the move prompt and roster edits.                                                                                                                                          |
+| `TransferPrompts.tsx` | "Move this worker to ...?" confirmation.                                                                                                                                                                                   |
+| `useWorkerDrag.ts`    | Dragging a worker to another team.                                                                                                                                                                                         |
 
 ### src/styles/
 
@@ -253,8 +259,10 @@ frontend/
 
 | File                     | What it tests                                                                                                                                                        |
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `rosterChanges.test.mjs` | Moves, renames (by position, and renamed twice), new department, team and person with cells, removals, restores, field-by-field review lines.                        |
-| `pending.test.mjs`       | Which cells count as changes, the save request, review lines, date labels, conflict message.                                                                         |
+| `rosterChanges.test.mjs` | Moves, renames (by position, and renamed twice), new department, team and person with cells, removals, restores, roster edits.                                       |
+| `pending.test.mjs`       | Which cells count as changes, the save request, date labels, conflict message.                                                                                       |
+| `steps.test.mjs`         | Undo and redo of cells, codes and team steps after saving; renames undone newest first.                                                                              |
+| `historyLines.test.mjs`  | History wording for cells and other changes.                                                                                                                         |
 | `database.test.mjs`      | API answers become the screen's data.                                                                                                                                |
 | `schedule.test.mjs`      | Schedule rules and bulk assignments.                                                                                                                                 |
 | `boundaries.test.mjs`    | Travel pairs across months and the year end.                                                                                                                         |

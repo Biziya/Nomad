@@ -4,7 +4,6 @@ import {
   renameOf,
   rosterChanges,
   rosterCount,
-  rosterLines,
 } from '../src/app/rosterChanges.ts'
 import { toChangeSet } from '../src/app/pending.ts'
 import {
@@ -60,13 +59,6 @@ test('a move is an edit with before and after', () => {
       id: 11,
       before: altanValues,
       after: { ...altanValues, team: 'Drilling' },
-    },
-  ])
-  assert.deepEqual(rosterLines(set), [
-    {
-      label: 'A.Altan · team',
-      before: 'GEOLOGY / General',
-      after: 'GEOLOGY / Drilling',
     },
   ])
 })
@@ -151,21 +143,16 @@ test('a new department, team and person, with cells for the new person', () => {
     { employeeId: 0, newKey: 'f00d-1', day: 4, before: '', after: 'S' },
     { employeeId: 11, day: 0, before: '', after: 'R' },
   ])
-  assert.deepEqual(rosterLines(team), [
-    { label: 'New department', after: 'DRILLING' },
-    { label: 'New team', after: 'DRILLING / Rig 1' },
-    { label: 'New person D.Dorj', after: 'DRILLING / Rig 1 · DE9' },
-  ])
 })
 
-test('editing a phone lists only the phone', () => {
+test('editing a phone is one edit', () => {
   const next = {
     ...base,
     workers: [{ ...altan, phone: '' }],
   }
-  assert.deepEqual(rosterLines(rosterChanges(base, next, [])), [
-    { label: 'A.Altan · phone', before: '99112233', after: 'Empty' },
-  ])
+  const set = rosterChanges(base, next, [])
+  assert.equal(set.employeeEdits.length, 1)
+  assert.equal(set.employeeEdits[0].after.workPhone, null)
 })
 
 test('removing a person and an empty team and department', () => {
@@ -202,10 +189,6 @@ test('removing a person and an empty team and department', () => {
   ])
   assert.deepEqual(set.removedDepartments, ['OLD'])
   assert.equal(rosterCount(set), 4)
-  assert.deepEqual(rosterLines(set).at(0), {
-    label: 'Remove person A.Altan',
-    after: 'GEOLOGY / Drilling · DE2',
-  })
 })
 
 test('a removed person coming back is a restore, not a new person', () => {
@@ -215,10 +198,6 @@ test('a removed person coming back is a restore, not a new person', () => {
     { id: 40, department: 'GEOLOGY', team: 'Drilling' },
   ])
   assert.deepEqual(set.newEmployees, [])
-  assert.deepEqual(
-    rosterLines(set, () => 'Z.Zaya'),
-    [{ label: 'Restore Z.Zaya', after: 'GEOLOGY / Drilling' }],
-  )
 })
 
 test('a renamed team that is then removed is removed under its new name', () => {
@@ -237,7 +216,7 @@ test('a renamed team that is then removed is removed under its new name', () => 
   assert.deepEqual(set.removedTeams, [{ department: 'GEOLOGY', name: 'Rig' }])
 })
 
-test('a new roster is an edit with its own review lines', () => {
+test('a new roster is an edit', () => {
   const next = {
     ...base,
     workers: [{ ...altan, roster: '5/4', cycleStart: '2027-01-16' }],
@@ -250,8 +229,6 @@ test('a new roster is an edit with its own review lines', () => {
       after: { ...altanValues, roster: '5/4', cycleStart: '2027-01-16' },
     },
   ])
-  assert.deepEqual(rosterLines(set), [
-    { label: 'A.Altan · roster', before: 'Empty', after: '5/4' },
-    { label: 'A.Altan · cycle start', before: 'Empty', after: '2027-01-16' },
-  ])
+  assert.equal(set.employeeEdits[0].after.roster, '5/4')
+  assert.equal(set.employeeEdits[0].after.cycleStart, '2027-01-16')
 })

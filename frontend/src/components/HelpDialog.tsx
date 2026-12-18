@@ -84,9 +84,11 @@ export function HelpDialog({
         <details>
           <summary>Where are my changes saved?</summary>
           <p>
-            Only in this browser on this device. Use Refresh data beside Help to
-            load changes saved in another tab. If those changes affect your undo
-            history, Nomad asks before clearing it.
+            In the database, right away: each change saves on its own, and the
+            header says when everything is saved. Undo (Ctrl + Z) takes a saved
+            change back. If someone else changed the same day first, yours is
+            not saved and that day is outlined in red. History shows who changed
+            what. Use Refresh data beside Help to load other people’s changes.
           </p>
         </details>
       </div>

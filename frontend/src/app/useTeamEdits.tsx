@@ -1,6 +1,4 @@
 import { useState } from 'react'
-import type { useHistory } from '../shared/useHistory'
-import type { Notify } from '../shared/toasts'
 import { TeamDialogs } from '../team/TeamDialogs'
 import type { EditTarget } from '../team/RosterEditor'
 import type { Transfer } from '../team/TransferPrompts'
@@ -11,19 +9,15 @@ import { renameOf } from './rosterChanges'
 
 /**
  * Manager team edits: moves, edits, renames, additions and imports. Each one
- * becomes an unsaved change (with undo) and reaches the database on the next Save.
+ * saves right away, as one undo step.
  */
 export function useTeamEdits({
   manager,
   unsaved,
-  history,
-  notify,
   changed,
 }: {
   manager: boolean
   unsaved: ReturnType<typeof usePending>
-  history: ReturnType<typeof useHistory>
-  notify: Notify
   changed: () => void
 }) {
   const [revision, refreshDirectory] = useState(0)
@@ -34,7 +28,8 @@ export function useTeamEdits({
   )
   const roster = unsaved.roster
 
-  function updateRoster(next: Roster, message: string, label = 'team change') {
+  // message is kept for the callers; the Saved toast confirms the save itself.
+  function updateRoster(next: Roster, _message: string, label = 'team change') {
     const pending = unsaved.pending
     const rename = target ? renameOf(roster, next, target) : undefined
     const after = {
@@ -42,26 +37,16 @@ export function useTeamEdits({
       roster: next,
       renames: rename ? [...pending.renames, rename] : pending.renames,
     }
-    if (!history.commit(label, pending, after, unsaved.set, true)) return false
+    if (!unsaved.commit(label, after, true)) return false
     changed()
-    notify('success', message + ' Save to keep it.', 'Not saved yet')
     setTarget(null)
     return true
   }
 
   /** An Excel schedule import: one undoable step of unsaved cells. */
-  function importCells(cells: Record<string, string>, message: string) {
-    const pending = unsaved.pending
-    const done = history.commit(
-      'Excel import',
-      pending,
-      { ...pending, cells },
-      unsaved.set,
-    )
-    if (done) {
-      changed()
-      notify('success', message + ' Save to keep it.', 'Not saved yet')
-    }
+  function importCells(cells: Record<string, string>) {
+    const done = unsaved.commit('Excel import', { ...unsaved.pending, cells })
+    if (done) changed()
     return done
   }
 

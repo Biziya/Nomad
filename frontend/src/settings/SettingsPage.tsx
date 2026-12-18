@@ -21,7 +21,7 @@ export function SettingsPage({
 }: {
   entries: Entry[]
   add?: (v: boolean) => void
-  /** Deletes an unused code (saved with the next Save); hidden for guests. */
+  /** Deletes an unused code (saved right away); hidden for guests. */
   remove?: (code: string) => void
 }) {
   return (

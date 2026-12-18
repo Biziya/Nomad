@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { Toasts } from './components/Toast'
 import { Sidebar, Header, titles } from './components/Layout'
 import { HelpDialog } from './components/HelpDialog'
+import { HistoryDialog } from './components/HistoryDialog'
 import { StatusScreen } from './components/StatusScreen'
+import { SaveStatus } from './components/SaveStatus'
 import { thisYear } from './schedule/calendar'
 import { useDatabase } from './app/useDatabase'
 import { WorkspaceProvider } from './app/workspace'
@@ -68,18 +70,25 @@ function Workspace(props: WorkspaceProps) {
         />
         <main className="flex min-h-0 flex-col px-[26px] pb-3 max-[981px]:px-[14px] max-[691px]:flex-1">
           <Header
-            refresh={w.saveFlow.refresh}
-            save={!w.guest && w.saveButtons}
+            refresh={w.autosave.refresh}
+            save={!w.guest && <SaveStatus saving={w.autosave.saving} />}
             role={w.role}
             title={titles[w.route]}
             showHelp={w.showHelp}
+            showHistory={w.guest ? undefined : () => w.showHistory(true)}
             setRole={w.setRole}
           />
           <Page />
         </main>
-        {w.years.dialog}
-        {w.saveFlow.dialog}
         {w.team.dialogs(w.route === 'schedule')}
+        {w.historyOpen && (
+          <HistoryDialog
+            year={w.year}
+            month={w.month}
+            roster={w.roster}
+            close={() => w.showHistory(false)}
+          />
+        )}
         {w.help && (
           <HelpDialog
             guest={w.guest}

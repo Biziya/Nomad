@@ -31,7 +31,10 @@ const styles = {
 type Dismiss = (id: number) => void
 
 function Toast({ item, dismiss }: { item: Notice; dismiss: Dismiss }) {
-  const { icon: Icon, title, color, iconColor, duration } = styles[item.type]
+  const { icon: Icon, title, color, iconColor } = styles[item.type]
+  // A toast with a button (such as Undo) stays longer, so there is time to use it.
+  const base = styles[item.type].duration
+  const duration = item.action && base ? Math.max(base, 6000) : base
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
   const element = useRef<HTMLDivElement>(null)
@@ -77,6 +80,18 @@ function Toast({ item, dismiss }: { item: Notice; dismiss: Dismiss }) {
         <strong className="font-semibold">{item.title ?? title}</strong>
         <span className="opacity-90">{item.message}</span>
       </div>
+      {item.action && (
+        <button
+          type="button"
+          className="toast-action rounded-md px-2 py-1 font-semibold text-inherit underline-offset-2 hover:bg-black/10 hover:underline"
+          onClick={() => {
+            item.action?.run()
+            dismiss(item.id)
+          }}
+        >
+          {item.action.label}
+        </button>
+      )}
       <button
         type="button"
         aria-label="Dismiss notification"

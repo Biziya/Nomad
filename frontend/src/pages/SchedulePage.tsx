@@ -54,6 +54,7 @@ export function SchedulePage() {
         lookup={w.lookup}
         selected={w.selected}
         touched={w.touched}
+        conflicts={w.autosave.conflicts}
       />
       {!guest && grid.editing && (
         <CodePicker

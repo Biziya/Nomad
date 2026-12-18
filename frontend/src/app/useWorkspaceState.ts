@@ -9,7 +9,7 @@ import type { Changes, Employee } from '../schedule/range'
 import type { DatabaseView } from './fromDatabase'
 import { usePreviewRole } from './usePreviewRole'
 import { usePending } from './usePending'
-import { useSaveFlow } from './SaveDialog'
+import { useAutosave } from './useAutosave'
 import { useTeamEdits } from './useTeamEdits'
 import { useCodeEdits } from './useCodeEdits'
 import { useRoute } from './useRoute'
@@ -19,7 +19,7 @@ import { touchedPeople } from './rosterChanges'
 
 export type WorkspaceProps = {
   view: DatabaseView
-  reload: (quiet?: boolean) => Promise<boolean>
+  reload: (quiet?: boolean) => Promise<DatabaseView | null>
   /** The year on screen; switching is true while another one loads. */
   year: number
   switching: boolean
@@ -27,9 +27,9 @@ export type WorkspaceProps = {
 }
 
 /**
- * Everything the pages share: the loaded data, role, page, unsaved edits
- * with undo, the month and filters on screen, the cell selection, and the
- * save, year and team flows. The pages read it through useWorkspace().
+ * Everything the pages share: the loaded data, role, page, edits with undo
+ * (each saved on its own), the month and filters on screen, the cell
+ * selection, and the year and team flows. The pages read it through useWorkspace().
  */
 export function useWorkspaceState({
   view,
@@ -45,10 +45,11 @@ export function useWorkspaceState({
   const manager = role === 'Manager'
   const route = useRoute({ guest, manager }, () => grid.reset())
   const [help, showHelp] = useState(false)
+  const [historyOpen, showHistory] = useState(false)
   const [addingCode, setAddingCode] = useState(false)
-  const unsaved = usePending(view)
-  const roster = unsaved.roster
   const history = useHistory(role)
+  const unsaved = usePending(view, history)
+  const roster = unsaved.roster
   const [query, search] = useState('')
   const [departmentFilter, filter] = useState<string[] | null>(null)
   const selected = departmentFilter ?? roster.departments
@@ -61,11 +62,9 @@ export function useWorkspaceState({
   const team = useTeamEdits({
     manager,
     unsaved,
-    history,
-    notify,
     changed: resetView,
   })
-  const codes = useCodeEdits({ view, unsaved, history, notify })
+  const codes = useCodeEdits({ view, unsaved, notify })
   const entries = codes.entries
   const lookup = useMemo(
     () => Object.fromEntries(entries.map((c) => [c.code, c])),
@@ -87,37 +86,29 @@ export function useWorkspaceState({
   const rows = groups.flatMap((g) => g.employees)
   const cells = unsaved.pending.cells
 
-  // Every schedule edit passes the rules here.
-  function saveCells(next: Changes, affected: Employee[], message?: string) {
+  // Every schedule edit passes the rules here, then saves on its own.
+  function saveCells(next: Changes, affected: Employee[]) {
     if (guest || switching) return false
     try {
       const checked = validateSchedule(affected, cells, next, year)
-      const saved = history.commit(
-        'schedule edit',
-        unsaved.pending,
-        { ...unsaved.pending, cells: checked },
-        unsaved.set,
-      )
-      if (saved && message)
-        notify('success', message + ' Save to keep them.', 'Not saved yet')
-      return saved
+      return unsaved.commit('schedule edit', {
+        ...unsaved.pending,
+        cells: checked,
+      })
     } catch (e) {
       notify('warning', (e as Error).message)
       return false
     }
   }
   const grid = useRange(rows, days[0].index, days.length, cells, saveCells)
-  const saveFlow = useSaveFlow({
+  const autosave = useAutosave({
     unsaved,
     roster,
-    history,
     notify,
-    reset: () => {
-      grid.reset()
-      filter(null)
-    },
     reload,
     year,
+    history,
+    undo: () => edits.travel(false),
   })
   const years = useYearSwitch({
     year,
@@ -126,16 +117,14 @@ export function useWorkspaceState({
     setMonth,
     unsaved,
     history,
+    notify,
     reset: grid.reset,
-    save: (then) => saveFlow.open(then),
   })
-  const { saveButtons, controls } = useEditControls({
+  const edits = useEditControls({
     guest,
-    busy: grid.editing || addingCode || help || !!years.dialog,
+    busy: grid.editing || addingCode || help || historyOpen || autosave.saving,
     history,
     notify,
-    unsaved,
-    saveFlow,
     team,
     resetView,
   })
@@ -156,6 +145,8 @@ export function useWorkspaceState({
     route,
     help,
     showHelp,
+    historyOpen,
+    showHistory,
     addingCode,
     setAddingCode,
     unsaved,
@@ -174,10 +165,9 @@ export function useWorkspaceState({
     touched,
     grid,
     team,
-    saveFlow,
+    autosave,
     years,
-    saveButtons,
-    controls,
+    controls: edits.controls,
   }
 }
 

@@ -1,6 +1,5 @@
 import type { ChangeSet, RosterChangeSet } from '../shared/api'
 import type { Entry } from '../data'
-import type { Change } from '../components/Review'
 import type { Roster } from '../team/team'
 import type { RenameRecord } from './rosterChanges'
 
@@ -91,37 +90,6 @@ export function dayLabel(year: number, day: number) {
   )
 }
 
-const personOf = (c: { employeeId: number; newKey?: string }) =>
-  c.newKey ?? String(c.employeeId)
-
-/** The review list: new codes, then team changes, then cells by person and date. */
-export function reviewLines(
-  set: ChangeSet,
-  name: (id: string) => string,
-  team: Change[] = [],
-): Change[] {
-  const codes = [
-    ...set.codes.map((c) => ({
-      label: 'New code ' + c.code,
-      after: c.nameEn + ' · ' + c.nameMn + ' · ' + c.color,
-    })),
-    ...set.removedCodes.map((code) => ({ label: 'Delete code', after: code })),
-  ]
-  const cells = [...set.cells]
-    .sort(
-      (a, b) =>
-        name(personOf(a)).localeCompare(name(personOf(b))) ||
-        personOf(a).localeCompare(personOf(b)) ||
-        a.day - b.day,
-    )
-    .map((c) => ({
-      label: name(personOf(c)) + ' · ' + dayLabel(set.year, c.day),
-      before: c.before || 'Empty',
-      after: c.after || 'Empty',
-    }))
-  return [...codes, ...team, ...cells]
-}
-
 /** "B. Bold, A. Altan · 1 Jan and 4 more" for a 409 answer: people first, then cells. */
 export function conflictSummary(
   year: number,
@@ -157,17 +125,3 @@ export function codeUses(
   }
   return uses
 }
-
-/** What a screen reader says for the Save button: how many changes wait. */
-export const saveLabel = (count: number) =>
-  'Save to database, ' +
-  (count > 0
-    ? count + (count === 1 ? ' unsaved change' : ' unsaved changes')
-    : 'nothing to save')
-
-/** The review window's opening line. */
-export const saveQuestion = (count: number) =>
-  'You are about to save ' +
-  count +
-  (count === 1 ? ' change' : ' changes') +
-  ' to the database. Everything is saved together, or nothing is.'

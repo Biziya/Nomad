@@ -32,6 +32,7 @@ backend/
 │   │   │   ├── ChangeEndpoints.cs
 │   │   │   ├── ExcelEndpoints.cs
 │   │   │   ├── HealthEndpoints.cs
+│   │   │   ├── HistoryEndpoints.cs
 │   │   │   ├── ImportEndpoints.cs
 │   │   │   └── ScheduleEndpoints.cs
 │   │   ├── Excel/
@@ -60,6 +61,8 @@ backend/
 │       │   ├── ScheduleRepository.cs
 │       │   ├── BrowserImportRepository.cs
 │       │   ├── ChangesRepository.cs
+│       │   ├── ChangeLog.cs
+│       │   ├── HistoryRepository.cs
 │       │   ├── UserRepository.cs
 │       │   ├── RosterWriter.cs
 │       │   └── RosterRemovals.cs
@@ -69,6 +72,7 @@ backend/
         ├── TestDatabase.cs
         ├── TestApi.cs
         ├── AccessTests.cs
+        ├── HistoryTests.cs
         ├── Sample.cs
         ├── MigratorTests.cs
         ├── SchemaTests.cs
@@ -97,6 +101,7 @@ backend/
 | `Auth/RoleClaims.cs`                               | After sign-in, looks the account up in `app_users` (adding it as Guest on a first visit) and attaches its role. |
 | `Endpoints/AccountEndpoints.cs`                    | `GET /api/me`: the signed-in Windows account and its role, for the header and the user card.                                                                                                                                                                |
 | `Endpoints/HealthEndpoints.cs`                     | `GET /api/health`: 204 when Postgres answers, 503 otherwise. The sidebar's Online/Offline uses it.                                                                                                                                 |
+| `Endpoints/HistoryEndpoints.cs`                    | `GET /api/history?year=&month=&employee=`: saved changes, newest first, for the History panel. Any signed-in role may read it. |
 | `Endpoints/ScheduleEndpoints.cs`                   | `GET /api/roster`, `/api/codes` and `/api/schedule?year=`: what the frontend loads on start; `GET /api/roster/removed` for the Restore list.                                                                                       |
 | `Endpoints/ExcelEndpoints.cs`                      | Reads uploaded `.xlsx` files (5 MB at most) and answers with clean rows or up to 20 plain-word problems; writes nothing. Also serves the templates.                                                                                |
 | `Excel/ExcelText.cs`                               | Shared helpers: header matching ("Register no." = "REGISTER_NO"), cell text as shown, month sheet names (Jan, January, 1, 1-р сар).                                                                                                |
@@ -129,6 +134,8 @@ backend/
 | `Repositories/RosterWriter.cs`            | Writes the team part inside the Save's transaction: checks edited people against what the screen showed, then adds departments, renames, adds teams, adds people and applies edits. Refuses clashing names and register numbers in plain words. |
 | `Repositories/RosterRemovals.cs`          | The removal part, run last: restores people, archives removed people, then archives empty teams and departments. Refuses a team that has people or a department that has teams.                                                                 |
 | `Repositories/ChangesRepository.cs`       | Writes one Save in one transaction. Locks the people being changed, compares every cell with what the screen showed, refuses the whole save on any mismatch, then deletes cleared cells and inserts or updates the rest.                        |
+| `Repositories/ChangeLog.cs`               | Writes one `change_log` row per saved cell, person, team, department or code, inside the save's transaction. |
+| `Repositories/HistoryRepository.cs`       | Reads `change_log` newest first; a month filter matches a cell's day, or the save day for other changes. |
 | `Repositories/BrowserImportRepository.cs` | Writes a whole browser import in one transaction. Refuses if the database already has people, so it can never overwrite real data; if anything fails, nothing is written.                                                                       |
 
 ### Nomad.Tests
@@ -146,6 +153,7 @@ backend/
 | `RosterChangesTests.cs`      | New department, team and person with cells in one save; edit and move; rename a department then its team; clashes refused; someone editing first writes nothing.                          |
 | `TestApi.cs`                 | Test helper: runs the real API in memory on `nomad_test` only, with a stand-in sign-in (the `X-Test-User` header names the account). |
 | `AccessTests.cs`             | Signed out gets 401 (health stays open), a first visit is Guest and can read but gets 403 on save and import, a Manager or Developer saves and the row records their account. |
+| `HistoryTests.cs`            | A save logs each cell, person and code with who saved it; History filters by month and person and a guest can read it. |
 | `RosterCheckTests.cs`        | Each plain-words team-change message.                                                                                                                                                     |
 | `ExcelTests.cs`              | Month names, roster headers in any order, row problems, month sheets with cleared days, problems naming sheet and row, templates read back cleanly, the real fixture keeps leading zeros. |
 | `RemovalTests.cs`            | Remove a person (schedule kept), archive an empty team and department and reuse the name, refuse non-empty ones, restore, stale removal refused, only unused codes deleted.               |
@@ -168,7 +176,8 @@ Saves record the signed-in account (`DOMAIN\name`) as who changed the data.
 | GET    | `/api/roster/removed`                                                | `[{ id, surname, givenName, registerNo, workPhone, department, team, teamActive, removedAt }]`                                                                                                                                                                                                                                                                                                                                              |
 | GET    | `/api/codes`                                                         | `[{ code, nameMn, nameEn, color, sortOrder }]`                                                                                                                                                                                                                                                                                                                                                                                              |
 | GET    | `/api/schedule?year=2026`                                            | `{ year, days: { employeeId: ["UB", "", ...] } }`; year 2000 to 2100                                                                                                                                                                                                                                                                                                                                                                        |
-| POST   | `/api/changes`                                                       | Body `{ year, cells: [{ employeeId, newKey?, day, before, after }], codes: [...], roster: { departments, teams, renames, newEmployees, employeeEdits, removedEmployees, restoredEmployees, removedTeams, removedDepartments }, removedCodes: [...] }` (day 0 = 1 January, "" = empty). 200 `{ cells, codes, people, removed }`; 400 with a plain message; 409 `{ title, conflicts, people }` if someone saved first; 503 without a database |
+| POST   | `/api/changes`                                                       | Body `{ year, cells: [{ employeeId, newKey?, day, before, after }], codes: [...], roster: { departments, teams, renames, newEmployees, employeeEdits, removedEmployees, restoredEmployees, removedTeams, removedDepartments }, removedCodes: [...] }` (day 0 = 1 January, "" = empty). 200 `{ cells, codes, people, removed }`; 400 with a plain message; 409 `{ title, conflicts: [{ employeeId, day, expected, actual, by, at }], people }` if someone saved first (by and at say who saved the value there now, and when); 503 without a database |
+| GET    | `/api/history?year=2026&month=12&employee=3`                         | `[{ at, by, what, employeeId, person, day, before, after, summary }]` newest first, at most 300; month and employee are optional |
 | POST   | `/api/import/browser`                                                | 200 with counts; 400 with a plain message if the data has a problem; 409 if the database already has people; 503 without a database                                                                                                                                                                                                                                                                                                         |
 
 ## Database setup

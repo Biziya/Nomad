@@ -23,8 +23,10 @@ type Props = {
   changes: Record<string, string>
   lookup: Record<string, Entry>
   selected: string[]
-  /** People added or edited but not saved yet. */
+  /** People added or edited whose save is on its way. */
   touched: Set<string>
+  /** Cells ("id-day") someone else changed first; outlined in red. */
+  conflicts: Set<string>
 }
 export function ScheduleTable({
   frame,
@@ -40,6 +42,7 @@ export function ScheduleTable({
   lookup,
   selected,
   touched,
+  conflicts,
 }: Props) {
   const workers = useMemo(() => groups.flatMap((g) => g.employees), [groups])
   const range = useRowWindow(frame, workers.length, month)
@@ -216,6 +219,7 @@ export function ScheduleTable({
                     lookup={lookup}
                     guest={guest}
                     changes={changes}
+                    conflicts={conflicts}
                     selection={rowRange(grid.range, employee.row)}
                     drop={rowRange(grid.target, employee.row)}
                   />
@@ -243,7 +247,7 @@ function rowRange(range: Range | null, row: number) {
 }
 type CellProps = Pick<
   Props,
-  'days' | 'lookup' | 'changes' | 'guest' | 'month'
+  'days' | 'lookup' | 'changes' | 'conflicts' | 'guest' | 'month'
 > & {
   employee: Props['groups'][number]['employees'][number]
   selection: Range | null
@@ -256,6 +260,7 @@ const DayCells = memo(
     month,
     lookup,
     changes,
+    conflicts,
     guest,
     selection,
     drop,
@@ -276,6 +281,7 @@ const DayCells = memo(
               label + ' ' + (code || 'Empty') + (unsaved ? ', unsaved' : '')
             }
             data-unsaved={unsaved || undefined}
+            data-conflict={conflicts.has(key) || undefined}
             disabled={guest}
             {...(guest
               ? {}
@@ -304,6 +310,7 @@ const DayCells = memo(
       prev.month !== next.month ||
       prev.lookup !== next.lookup ||
       prev.guest !== next.guest ||
+      prev.conflicts !== next.conflicts ||
       prev.selection !== next.selection ||
       prev.drop !== next.drop
     )
