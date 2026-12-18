@@ -1,20 +1,29 @@
 import { useState } from 'react'
 import type { Notify } from '../shared/toasts'
+import { useMe } from './account'
+import { shownRole } from './roles'
 
 const KEY = 'nomad.previewRole'
 
-function readRole() {
+function readPreview() {
+  if (!import.meta.env.DEV) return null
   try {
-    return sessionStorage.getItem(KEY) || 'Developer'
+    return sessionStorage.getItem(KEY)
   } catch {
-    return 'Developer'
+    return null
   }
 }
 
-/** Session-only access preview. Storage failures fall back to memory. */
+/**
+ * The role from the signed-in account (GET /api/me). In development builds
+ * a lower role can be previewed for this tab; the server still checks the
+ * real role on every save.
+ */
 export function usePreviewRole(notify: Notify) {
-  const [role, setRole] = useState(readRole)
+  const me = useMe()
+  const [preview, setPreview] = useState(readPreview)
   function choose(next: string) {
+    if (!import.meta.env.DEV) return
     try {
       sessionStorage.setItem(KEY, next)
       notify(
@@ -29,7 +38,7 @@ export function usePreviewRole(notify: Notify) {
         'View not remembered',
       )
     }
-    setRole(next)
+    setPreview(next)
   }
-  return [role, choose] as const
+  return [shownRole(me?.role, preview), choose] as const
 }

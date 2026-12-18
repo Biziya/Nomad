@@ -145,7 +145,9 @@ frontend/
 | `useYearSwitch.tsx`   | Opens a month in any year; leaving a year with unsaved changes asks: save first, discard or stay.                                                                         |
 | `useEditControls.tsx` | Undo/redo and Save/Discard buttons and their shortcuts (Ctrl+Z, Ctrl+Y, Ctrl+S).                                                                                          |
 | `MoveDataDialog.tsx`  | Shown once while the database is empty: lists what this browser holds and moves it into the database on "Move data". The browser copy is left as it was.                  |
-| `usePreviewRole.ts`   | The Guest / Manager / Developer preview switch, kept for this browser session only.                                                                                       |
+| `account.ts`          | Loads `GET /api/me` once and shares the signed-in account with every caller. |
+| `roles.ts`            | Role order (Guest, Developer, Manager) and which preview a role may use; Guest while unknown. |
+| `usePreviewRole.ts`   | The role from `/api/me`. Development builds can preview a lower role for this tab; the server still checks the real one.                                                                                       |
 | `useSettingsPage.ts`  | Follows the `#settings` address; sends guests back to `#schedule`.                                                                                                        |
 | `shortcuts.ts`        | Keyboard shortcuts (Ctrl+Z undo, Ctrl+Y redo, Ctrl+S opens the Save review) and small input helpers.                                                                      |
 
@@ -155,7 +157,7 @@ frontend/
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Layout.tsx`          | Sidebar (pages, Online/Offline, user card) and the page header with Save, Refresh and Help.                                                                                  |
 | `SaveButtons.tsx`     | Discard and the always-visible **Save to database** button (greyed out, or green with an amber count), used in the header and in People & teams.                             |
-| `UserCard.tsx`        | The account card: name, account, domain, access level, last verified (from `/api/me`), with the Developer role switch.                                                       |
+| `UserCard.tsx`        | The account card: name, account, domain, access level, last verified (from `/api/me`), and the role preview in development builds; the signed-in name also shows in the header.                                                       |
 | `StatusScreen.tsx`    | Full-page "Loading" or "Can't reach the database" with a Retry button.                                                                                                       |
 | `Modal.tsx`           | The dialog frame every dialog uses: focus, Escape to close.                                                                                                                  |
 | `Review.tsx`          | Lists changes for the user to check before confirming them.                                                                                                                  |
