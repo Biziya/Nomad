@@ -1,7 +1,7 @@
-using Nomad.Api.Auth;
 using ClosedXML.Excel;
-using Nomad.Api.Excel;
+using Nomad.Api.Auth;
 using Nomad.Api.Data.Repositories;
+using Nomad.Api.Excel;
 
 namespace Nomad.Api.Endpoints;
 

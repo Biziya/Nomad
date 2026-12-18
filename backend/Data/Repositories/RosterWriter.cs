@@ -108,8 +108,18 @@ internal static class RosterWriter
                   FROM teams t JOIN departments d ON d.id = t.department_id
                  WHERE e.id = @Id AND d.name = @Department AND t.name = @Team
                    AND t.archived_at IS NULL AND d.archived_at IS NULL
-                """, new { edit.Id, v.Department, v.Team, v.Surname, v.GivenName, v.RegisterNo, v.WorkPhone,
-                    v.Roster, v.CycleStart }, tx);
+                """, new
+            {
+                edit.Id,
+                v.Department,
+                v.Team,
+                v.Surname,
+                v.GivenName,
+                v.RegisterNo,
+                v.WorkPhone,
+                v.Roster,
+                v.CycleStart
+            }, tx);
             if (updated == 0) throw new ChangeRefusedException($"Team {v.Department} / {v.Team} doesn't exist.");
             if (Norm(v.Roster) != Norm(edit.Before.Roster) || Norm(v.CycleStart) != Norm(edit.Before.CycleStart))
                 await RosterPeriods.StartAsync(connection, tx, edit.Id, v.Roster, v.CycleStart);
