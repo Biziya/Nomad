@@ -2,7 +2,9 @@ import type { useWorkerDrag } from './useWorkerDrag'
 
 import { useState, type ReactNode } from 'react'
 import { findTeam, headers, parseTeam, type Roster } from './team'
-import { Placement, WorkerFields, type EditTarget } from './RosterDialog'
+import type { EditTarget } from './RosterDialog'
+import { Placement } from './Placement'
+import { WorkerFields } from './WorkerFields'
 import { TeamDirectory } from './TeamDirectory'
 import { RemovedPeople } from './RemovedPeople'
 
