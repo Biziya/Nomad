@@ -4,15 +4,20 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- The test project and the git-ignored backups sit inside this folder; keep them out of the API build. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);tests/**;database/backups/**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Nomad.Data\Nomad.Data.csproj" />
+    <PackageReference Include="ClosedXML" Version="0.105.1" />
+    <PackageReference Include="Dapper" Version="2.1.100" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.Negotiate" Version="10.0.14" />
+    <PackageReference Include="Npgsql" Version="11.0.0" />
   </ItemGroup>
 
+  <!-- Migrator finds the scripts by these names, and schema_versions records the file names, so keep both as they are. -->
   <ItemGroup>
-    <PackageReference Include="ClosedXML" Version="0.105.1" />
-    <PackageReference Include="Microsoft.AspNetCore.Authentication.Negotiate" Version="10.0.14" />
+    <EmbeddedResource Include="database/0*.sql" LogicalName="Migrations.%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>
