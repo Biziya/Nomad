@@ -1,3 +1,4 @@
+using Nomad.Api.Auth;
 using ClosedXML.Excel;
 using Nomad.Api.Excel;
 using Nomad.Data.Repositories;
@@ -29,14 +30,14 @@ public static class ExcelEndpoints
                             $"{person.Surname} {person.GivenName}. Restore them first.");
                 return problems.Count > 0 ? Problems(problems) : Results.Ok(new { rows });
             }
-        }).DisableAntiforgery();
+        }).DisableAntiforgery().RequireAuthorization(Access.Editors);
 
         // The sheets of a workbook, so the user can pick the one for their month.
         app.MapPost("/api/import/excel/sheets", (IFormFile? file) =>
         {
             if (Open(file, out var book) is { } refused) return refused;
             using (book) return Results.Ok(new { sheets = ScheduleSheets.Sheets(book!) });
-        }).DisableAntiforgery();
+        }).DisableAntiforgery().RequireAuthorization(Access.Editors);
 
         // With month and sheet, only that sheet is read, as that month; without, every month sheet.
         app.MapPost("/api/import/excel/schedule", async (int year, int? month, string? sheet, IFormFile? file,
@@ -79,7 +80,7 @@ public static class ExcelEndpoints
                 }
                 return read.Problems.Count > 0 ? Problems(read.Problems) : Results.Ok(new { cells, skipped = read.Skipped });
             }
-        }).DisableAntiforgery();
+        }).DisableAntiforgery().RequireAuthorization(Access.Editors);
 
         app.MapGet("/api/import/excel/template", async (string kind, int? year, int? month, HttpContext context,
             CancellationToken cancel) =>

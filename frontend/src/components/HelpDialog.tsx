@@ -60,7 +60,7 @@ export function HelpDialog({
             <details>
               <summary>Manage people and teams</summary>
               <p>
-                {!manager && 'Switch to Manager under your initials. '}Open{' '}
+                {!manager && 'This needs the Manager role. '}Open{' '}
                 <strong>People &amp; teams</strong> to add workers, import Excel
                 files or create teams. Each new department needs a team.
               </p>

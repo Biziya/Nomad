@@ -86,6 +86,16 @@
   #account dd {
     color: var(--color-ink);
   }
+  /* Who is signed in, beside the avatar; hidden on narrow screens. */
+  .signed-in {
+    @apply max-w-[180px] truncate text-[13px] font-medium;
+    color: var(--color-muted);
+  }
+  @media (max-width: 691px) {
+    .signed-in {
+      display: none;
+    }
+  }
   /* Access level: a compact, text-like dropdown inside the account card. */
   .access-level .dropdown {
     @apply inline-block w-auto;

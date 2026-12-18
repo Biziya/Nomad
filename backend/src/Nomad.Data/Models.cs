@@ -31,3 +31,9 @@ public sealed record Roster(
 
 /// <summary>One year of codes per employee: Days[0] is 1 January, "" is an empty cell.</summary>
 public sealed record YearSchedule(int Year, IReadOnlyDictionary<int, string[]> Days);
+
+/// <summary>A signed-in person: DOMAIN\name, a name to show, and Guest, Developer or Manager.</summary>
+public sealed record AppUser(string Account, string DisplayName, string Role)
+{
+    public const string Guest = "Guest", Developer = "Developer", Manager = "Manager";
+}

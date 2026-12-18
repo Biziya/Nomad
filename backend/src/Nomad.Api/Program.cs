@@ -1,4 +1,5 @@
 using Nomad.Api;
+using Nomad.Api.Auth;
 using Nomad.Api.Endpoints;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -8,12 +9,16 @@ builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, relo
 builder.Configuration.AddEnvironmentVariables();
 builder.AddNomadDatabase();
 builder.Services.AddRequestTimeouts();
+builder.AddNomadSignIn();
 
 var app = builder.Build();
 await app.MigrateNomadDatabaseAsync();
 
 app.UseDatabaseErrors();
 app.UseRequestTimeouts();
+// After UseDatabaseErrors, so a role lookup that cannot reach Postgres answers 503.
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapHealthEndpoints();
 app.MapAccountEndpoints();
 app.MapScheduleEndpoints();
@@ -22,3 +27,6 @@ app.MapChangeEndpoints();
 app.MapExcelEndpoints();
 
 app.Run();
+
+// Lets the tests start the API in memory.
+public partial class Program;

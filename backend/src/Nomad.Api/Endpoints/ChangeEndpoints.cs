@@ -1,3 +1,4 @@
+using Nomad.Api.Auth;
 using Nomad.Api.Changes;
 using Nomad.Data;
 using Nomad.Data.Repositories;
@@ -18,7 +19,7 @@ public static class ChangeEndpoints
                 return DatabaseErrors.Unavailable();
             try
             {
-                var by = $"{Environment.UserDomainName}\\{Environment.UserName}";
+                var by = context.User.Account();
                 return Results.Ok(await repository.SaveAsync(changes, by, cancel));
             }
             catch (ConflictException e)
@@ -35,6 +36,6 @@ public static class ChangeEndpoints
                 return Results.Problem(title: "The database refused the save: " + e.MessageText,
                     statusCode: StatusCodes.Status400BadRequest);
             }
-        }).WithRequestTimeout(TimeSpan.FromMinutes(1));
+        }).WithRequestTimeout(TimeSpan.FromMinutes(1)).RequireAuthorization(Access.Editors);
     }
 }
