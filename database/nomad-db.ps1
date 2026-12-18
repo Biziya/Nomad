@@ -11,20 +11,24 @@
     .\database\nomad-db.ps1 set-role 'DOMAIN\name' Manager
                                          give an account a role: Guest, Developer or Manager
                                          (add -Test for nomad_test; the API must have started once)
+    .\database\nomad-db.ps1 compact-rosters
+                                         count stored days that equal the person's roster (changes nothing);
+                                         add -Apply to delete them, -Test for nomad_test
 
   The nomad_app password lives in backend\src\Nomad.Api\appsettings.Local.json
   (git-ignored). This script never prints it.
 #>
 param(
     [Parameter(Position = 0)]
-    [ValidateSet('setup', 'status', 'shell', 'backup', 'reset-test', 'users', 'set-role')]
+    [ValidateSet('setup', 'status', 'shell', 'backup', 'reset-test', 'users', 'set-role', 'compact-rosters')]
     [string]$Command = 'status',
     [Parameter(Position = 1)]
     [string]$Account,
     [Parameter(Position = 2)]
     [ValidateSet('Guest', 'Developer', 'Manager')]
     [string]$Role,
-    [switch]$Test
+    [switch]$Test,
+    [switch]$Apply
 )
 
 $ErrorActionPreference = 'Stop'
@@ -204,6 +208,38 @@ ON CONFLICT ((lower(account))) DO UPDATE SET role = EXCLUDED.role;
     Write-Host "$Account is now $Role in $($s['Database']). It applies on their next request." -ForegroundColor Green
 }
 
+# Stored days that equal the roster's code are not exceptions: the schedule
+# shows the same without them. Counts first; -Apply deletes them in one transaction.
+function Invoke-CompactRosters {
+    $s = Get-Target
+    $redundant = @"
+FROM schedule_entries s
+JOIN employees e ON e.id = s.employee_id
+WHERE coalesce(s.code, '') = coalesce(nomad_roster_code(s.employee_id, s.work_date), '')
+"@
+    $count = @"
+SELECT (SELECT count(*) FROM schedule_entries) AS stored_days,
+       count(*) AS equal_to_roster,
+       count(DISTINCT s.employee_id) AS people
+$redundant;
+"@
+    Write-Host "In $($s['Database']):"
+    Invoke-Psql $s['Username'] $s['Password'] $s['Database'] @('-c', $count)
+    if (-not $Apply) {
+        Write-Host 'Nothing was changed. Add -Apply to delete the days counted in equal_to_roster.' -ForegroundColor Yellow
+        return
+    }
+    $delete = @"
+BEGIN;
+DELETE FROM schedule_entries t USING (SELECT s.employee_id, s.work_date $redundant) r
+ WHERE t.employee_id = r.employee_id AND t.work_date = r.work_date;
+COMMIT;
+"@
+    Invoke-Psql $s['Username'] $s['Password'] $s['Database'] @() $delete
+    Write-Host 'Deleted. Each of those days still shows the same code, now from the roster.' -ForegroundColor Green
+    Invoke-Psql $s['Username'] $s['Password'] $s['Database'] @('-c', $count)
+}
+
 $Psql = Find-Tool 'psql'
 $Server = 'localhost'
 $Port = '5432'
@@ -223,4 +259,5 @@ switch ($Command) {
     'reset-test' { Invoke-ResetTest }
     'users' { Invoke-Users }
     'set-role' { Invoke-SetRole }
+    'compact-rosters' { Invoke-CompactRosters }
 }
