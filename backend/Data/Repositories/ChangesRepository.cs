@@ -91,8 +91,6 @@ public sealed class ChangesRepository(Database database)
         }, tx);
 
         var removedCodes = await RemoveCodesAsync(connection, tx, changes.RemovedCodes ?? []);
-        await ChangeLog.WriteAsync(connection, tx, savedBy, changes.Year, cells, changes.Codes ?? [],
-            changes.RemovedCodes ?? [], changes.Roster, newIds);
         await tx.CommitAsync(cancel);
         return new SaveResult(cells.Count, codes, people, removedCodes);
     }

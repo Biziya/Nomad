@@ -25,7 +25,6 @@ app.MapScheduleEndpoints();
 app.MapImportEndpoints();
 app.MapChangeEndpoints();
 app.MapExcelEndpoints();
-app.MapHistoryEndpoints();
 
 app.Run();
 
