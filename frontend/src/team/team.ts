@@ -15,24 +15,9 @@ export type Worker = {
 }
 export type Unit = { department: string; name: string }
 export type Roster = { departments: string[]; teams: Unit[]; workers: Worker[] }
-type Legacy = { departments: string[]; workers: Omit<Worker, 'id' | 'team'>[] }
 const defaultTeam = 'General'
 export const displayName = (w: Worker) =>
   w.surname + (w.surname.endsWith('.') ? '' : ' ') + w.givenName
-
-export function loadRoster(saved: Roster | Legacy, sample: Legacy): Roster {
-  if ('teams' in saved) return saved
-  const departments = [...sample.departments, ...saved.departments]
-  return {
-    departments,
-    teams: departments.map((department) => ({ department, name: defaultTeam })),
-    workers: [...sample.workers, ...saved.workers].map((w) => ({
-      ...w,
-      id: w.register,
-      team: defaultTeam,
-    })),
-  }
-}
 
 export function mergeRoster(roster: Roster, batch: Roster): Roster {
   if (

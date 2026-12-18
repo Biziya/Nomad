@@ -22,7 +22,7 @@ database/
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | `nomad-db.ps1`             | One script for everything you do by hand. See [The script](#the-script).                                                                 |
 | `001_create_tables.sql`    | Creates `departments`, `teams`, `employees`, `shift_codes`, `schedule_entries`. Runs once per database.                                  |
-| `002_seed_shift_codes.sql` | Fills `shift_codes` with the codes from `frontend/src/data.ts`. Safe to run again: existing codes are kept.                              |
+| `002_seed_shift_codes.sql` | Fills `shift_codes` with the 28 standard codes. Safe to run again: existing codes are kept.                              |
 | `003_archive_teams.sql`    | Adds `archived_at` to `departments` and `teams`; names only need to be unique among active ones, so a removed name can be used again.    |
 | `004_employee_rosters.sql` | Adds `roster` ('14/14' or '5/4') and `cycle_start` (the first site day the rotation counts from) to `employees`; both set or both empty. |
 | `005_app_users.sql`        | Adds `app_users`: Windows account (`DOMAIN\name`, any case), display name, role (Guest, Developer or Manager) and when they were last seen. A first visit adds the account as Guest. |

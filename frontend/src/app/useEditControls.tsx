@@ -46,7 +46,7 @@ export function useEditControls({
     if (step.managerOnly) {
       team.refreshDirectory()
       resetView()
-    } else if (team.managing) team.setManaging(false)
+    }
   }
   useUndoShortcuts(guest, travel)
   useSaveShortcut(paused, () => {

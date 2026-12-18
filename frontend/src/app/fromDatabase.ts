@@ -1,9 +1,4 @@
-import type {
-  ApiCode,
-  ApiRoster,
-  ApiSchedule,
-  BrowserImport,
-} from '../shared/api'
+import type { ApiCode, ApiRoster, ApiSchedule } from '../shared/api'
 import type { Entry } from '../data'
 import type { Roster } from '../team/team'
 
@@ -52,62 +47,5 @@ export function toView(
       color: c.color,
     })),
     days: new Map(Object.entries(schedule.days)),
-  }
-}
-
-/**
- * Everything this browser shows today, as one import: each person's
- * base days with the browser's saved edits ("id-dayIndex" keys) applied.
- */
-export function toBrowserImport(
-  roster: Roster,
-  customCodes: Entry[],
-  changes: Record<string, string>,
-  baseDays: (workerId: string) => readonly string[],
-  year: number,
-  length: number,
-): BrowserImport {
-  return {
-    year,
-    departments: roster.departments,
-    teams: roster.teams.map((t) => ({
-      department: t.department,
-      name: t.name,
-    })),
-    employees: roster.workers.map((w) => {
-      const base = baseDays(w.id)
-      return {
-        department: w.department,
-        team: w.team,
-        surname: w.surname,
-        givenName: w.givenName,
-        registerNo: w.register,
-        workPhone: w.phone || null,
-        days: Array.from(
-          { length },
-          (_, i) => changes[w.id + '-' + i] ?? base[i] ?? '',
-        ),
-      }
-    }),
-    codes: customCodes.map((c) => ({
-      code: c.code,
-      nameMn: c.mn,
-      nameEn: c.en,
-      color: c.color,
-    })),
-  }
-}
-
-/** Counts shown before the user confirms a move. */
-export function importSummary(data: BrowserImport) {
-  return {
-    departments: data.departments.length,
-    teams: data.teams.length,
-    employees: data.employees.length,
-    codes: data.codes.length,
-    days: data.employees.reduce(
-      (sum, e) => sum + e.days.filter((d) => d).length,
-      0,
-    ),
   }
 }

@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Users, Search } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
 import { DepartmentFilter } from './DepartmentFilter'
 import { MonthPicker } from './MonthPicker'
 import {
@@ -16,8 +16,6 @@ type Props = {
   go: (to: { year: number; month: number }) => void
   reset: () => void
   jumpToToday: () => void
-  manager: boolean
-  showTeam: (v: boolean) => void
   query: string
   search: (v: string) => void
   names: string[]
@@ -30,8 +28,6 @@ export function ScheduleToolbar({
   go,
   reset,
   jumpToToday,
-  manager,
-  showTeam,
   query,
   search,
   names,
@@ -60,25 +56,6 @@ export function ScheduleToolbar({
             <ChevronRight />
           </button>
         </div>
-        <div className="control date bg-canvas" role="group" aria-label="Year">
-          <button
-            className="text-primary enabled:hover:bg-primary-soft"
-            aria-label="Previous year"
-            disabled={year === firstYear}
-            onClick={() => go({ year: year - 1, month })}
-          >
-            <ChevronLeft />
-          </button>
-          <span className="px-1 font-semibold tabular-nums">{year}</span>
-          <button
-            className="text-primary enabled:hover:bg-primary-soft"
-            aria-label="Next year"
-            disabled={year === lastYear}
-            onClick={() => go({ year: year + 1, month })}
-          >
-            <ChevronRight />
-          </button>
-        </div>
         <button
           className="control border-primary-line bg-primary-soft font-semibold text-primary before:size-[7px] before:rounded-full before:bg-primary hover:bg-primary-soft"
           onClick={() => {
@@ -94,12 +71,6 @@ export function ScheduleToolbar({
         </button>
       </div>
       <div className="filters">
-        {manager && (
-          <button className="team-button" onClick={() => showTeam(true)}>
-            <Users />
-            People &amp; teams
-          </button>
-        )}
         <label className="control">
           <Search />
           <input

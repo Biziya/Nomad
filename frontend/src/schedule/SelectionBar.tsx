@@ -1,19 +1,5 @@
 import type { ReactNode } from 'react'
-import {
-  CalendarSync,
-  Eraser,
-  PlaneLanding,
-  Repeat,
-  Tags,
-  Users,
-  X,
-} from 'lucide-react'
-
-/**
- * Fill rotation, Fill from rosters and Went to site are hidden for now.
- * Set this to true to show them again; their code is unchanged.
- */
-const showFills = false
+import { Eraser, Tags, Users, X } from 'lucide-react'
 
 /** The action bar above the grid. Keeps its height so the table never jumps. */
 export function SelectionBar({
@@ -25,7 +11,6 @@ export function SelectionBar({
   edit,
   clear,
   deselect,
-  fills,
 }: {
   guest: boolean
   controls: ReactNode
@@ -35,8 +20,6 @@ export function SelectionBar({
   edit: () => void
   clear: () => void
   deselect: () => void
-  /** Fill rotation, Fill from rosters and Went to site; managers only. */
-  fills?: { open: () => void; openRosters: () => void; openWent: () => void }
 }) {
   return (
     <div className="line mb-2 min-h-10 flex-wrap gap-y-2 text-[13px]">
@@ -46,24 +29,6 @@ export function SelectionBar({
           <Users className="size-4" />
           {employees} {employees === 1 ? 'employee' : 'employees'}
         </span>
-        {showFills && fills && (
-          <>
-            <button
-              className="action-button"
-              title="Repeat a pattern such as 14 days S, 14 days R"
-              onClick={fills.open}
-            >
-              <Repeat /> Fill rotation
-            </button>
-            <button
-              className="action-button"
-              title="Fill each person from their own roster (14/14 or 5/4)"
-              onClick={fills.openRosters}
-            >
-              <CalendarSync /> Fill from rosters
-            </button>
-          </>
-        )}
       </div>
       {guest ? (
         <span className="rounded-full bg-hover px-3 py-1 text-muted">
@@ -82,15 +47,6 @@ export function SelectionBar({
             <button className="action-button primary-action" onClick={edit}>
               <Tags /> Assign code
             </button>
-            {showFills && fills && (
-              <button
-                className="action-button"
-                title="This person went to site on the selected day: restart their rotation from it"
-                onClick={fills.openWent}
-              >
-                <PlaneLanding /> Went to site
-              </button>
-            )}
             <button className="action-button danger-action" onClick={clear}>
               <Eraser /> Clear
             </button>
