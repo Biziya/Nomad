@@ -1,6 +1,6 @@
 using Dapper;
-using Nomad.Data;
-using Nomad.Data.Repositories;
+using Nomad.Api.Data;
+using Nomad.Api.Data.Repositories;
 
 namespace Nomad.Tests;
 

@@ -1,5 +1,5 @@
 using Dapper;
-using Nomad.Data;
+using Nomad.Api.Data;
 using Npgsql;
 
 namespace Nomad.Tests;
@@ -14,6 +14,12 @@ public class MigratorTests
             ["001_create_tables.sql", "002_seed_shift_codes.sql", "003_archive_teams.sql", "004_employee_rosters.sql",
              "005_app_users.sql", "006_change_log.sql", "007_roster_periods.sql"],
             Migrator.Scripts());
+    }
+
+    [Fact]
+    public void Scripts_ship_inside_the_api()
+    {
+        Assert.Same(typeof(Program).Assembly, typeof(Migrator).Assembly);
     }
 
     [DatabaseFact]

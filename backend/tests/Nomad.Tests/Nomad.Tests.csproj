@@ -22,8 +22,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Nomad.Data\Nomad.Data.csproj" />
-    <ProjectReference Include="..\..\src\Nomad.Api\Nomad.Api.csproj" />
+    <ProjectReference Include="..\..\Nomad.Api.csproj" />
   </ItemGroup>
 
   <ItemGroup>

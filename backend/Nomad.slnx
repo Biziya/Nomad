@@ -1,9 +1,0 @@
-<Solution>
-  <Folder Name="/src/">
-    <Project Path="src/Nomad.Api/Nomad.Api.csproj" />
-    <Project Path="src/Nomad.Data/Nomad.Data.csproj" />
-  </Folder>
-  <Folder Name="/tests/">
-    <Project Path="tests/Nomad.Tests/Nomad.Tests.csproj" />
-  </Folder>
-</Solution>

@@ -1,13 +1,13 @@
 using Dapper;
 using Microsoft.Extensions.Configuration;
-using Nomad.Data;
+using Nomad.Api.Data;
 using Npgsql;
 
 namespace Nomad.Tests;
 
 /// <summary>
 /// The throwaway nomad_test database: ConnectionStrings:NomadTest from the
-/// git-ignored src/Nomad.Api/appsettings.Local.json, or the env var
+/// git-ignored backend/appsettings.Local.json, or the env var
 /// ConnectionStrings__NomadTest. Tests needing it skip while it is unset
 /// or still holds the &lt;password&gt; placeholder.
 /// </summary>
@@ -28,9 +28,9 @@ public static class TestDatabase
     private static string LocalSettings()
     {
         var folder = new DirectoryInfo(AppContext.BaseDirectory);
-        while (folder is not null && !File.Exists(Path.Combine(folder.FullName, "Nomad.slnx")))
+        while (folder is not null && !File.Exists(Path.Combine(folder.FullName, "Nomad.Api.csproj")))
             folder = folder.Parent;
-        return Path.Combine(folder?.FullName ?? ".", "src", "Nomad.Api", "appsettings.Local.json");
+        return Path.Combine(folder?.FullName ?? ".", "appsettings.Local.json");
     }
 
     /// <summary>Empties nomad_test. Refuses any database not named *_test.</summary>
@@ -53,7 +53,7 @@ public sealed class DatabaseFactAttribute : FactAttribute
     public DatabaseFactAttribute()
     {
         if (string.IsNullOrWhiteSpace(TestDatabase.ConnectionString))
-            Skip = "Set ConnectionStrings:NomadTest in src/Nomad.Api/appsettings.Local.json to run database tests.";
+            Skip = "Set ConnectionStrings:NomadTest in backend/appsettings.Local.json to run database tests.";
     }
 }
 

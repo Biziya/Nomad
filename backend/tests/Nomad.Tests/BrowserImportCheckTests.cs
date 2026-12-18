@@ -1,5 +1,5 @@
 using Nomad.Api.Import;
-using Nomad.Data;
+using Nomad.Api.Data;
 
 namespace Nomad.Tests;
 
