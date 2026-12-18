@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import type { ChangeSet } from '../shared/api'
-import type { useHistory } from '../shared/useHistory'
+import type { useUndo } from '../shared/useUndo'
 import type { DatabaseView } from './fromDatabase'
 import {
   nothingPending,
@@ -18,7 +18,7 @@ import { rosterChanges, rosterCount } from './rosterChanges'
  */
 export function usePending(
   view: DatabaseView,
-  history: ReturnType<typeof useHistory>,
+  undoStack: ReturnType<typeof useUndo>,
 ) {
   const [pending, setPending] = useState<Pending>(nothingPending)
   // Event handlers read the latest edits before React re-renders.
@@ -57,7 +57,7 @@ export function usePending(
     },
     /** Records an edit as one undo step and shows it at once. */
     commit(label: string, next: Pending, managerOnly = false) {
-      return history.commit(
+      return undoStack.commit(
         label,
         current.current,
         next,

@@ -42,6 +42,7 @@ export function MonthPicker({
       ?.querySelector<HTMLElement>('.month-grid [aria-pressed="true"]')
       ?.focus()
     return () => document.removeEventListener('pointerdown', away)
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- only opening and closing should re-run it
   }, [open])
 
   // Arrow keys move through the 4 × 3 grid.
@@ -52,9 +53,9 @@ export function MonthPicker({
     if (by === undefined) return
     e.preventDefault()
     const next = Math.min(11, Math.max(0, at + by))
-    root.current
-      ?.querySelectorAll<HTMLElement>('.month-grid button')
-      [next]?.focus()
+    const buttons =
+      root.current?.querySelectorAll<HTMLElement>('.month-grid button')
+    buttons?.[next]?.focus()
   }
 
   return (

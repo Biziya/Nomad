@@ -24,7 +24,7 @@ export const nothingPending: Pending = {
 }
 
 /** Saved people have the database's numeric id; people added on screen don't. */
-export const isSaved = (id: string) => /^\d+$/.test(id)
+const isSaved = (id: string) => /^\d+$/.test(id)
 
 type Base = (workerId: string) => readonly string[] | undefined
 

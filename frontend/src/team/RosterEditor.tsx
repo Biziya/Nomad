@@ -1,6 +1,4 @@
-import { Trash2, UserRoundPen, PencilLine } from 'lucide-react'
-import { Modal } from '../components/Modal'
-import { Dropdown } from '../components/Dropdown'
+import { Trash2 } from 'lucide-react'
 import { Review, type Change } from '../components/Review'
 import { useState } from 'react'
 import {
@@ -12,165 +10,15 @@ import {
   renameTeam,
   removeEmpty,
   removeWorker,
-  type Unit,
   type Roster,
-  type Worker,
 } from './team'
 import { RosterFields, rosterFieldChanges } from './RosterFields'
+import type { EditTarget } from './RosterDialog'
+import { Placement } from './Placement'
+import { WorkerFields } from './WorkerFields'
 
-export type EditTarget =
-  | { kind: 'department'; name: string }
-  | { kind: 'team'; unit: Unit }
-  | { kind: 'worker'; worker: Worker }
-  | { kind: 'delete'; name: string; team?: string }
-
-export function editMessage(target: EditTarget) {
-  switch (target.kind) {
-    case 'delete':
-      return target.team ? 'Team deleted.' : 'Department deleted.'
-    case 'worker':
-      return 'Worker updated.'
-    case 'department':
-      return 'Department renamed.'
-    case 'team':
-      return 'Team renamed.'
-  }
-}
-
-export function RosterDialog({
-  target,
-  roster,
-  apply,
-  close,
-}: {
-  target: EditTarget
-  roster: Roster
-  apply: (next: Roster, message?: string) => void
-  close: () => void
-}) {
-  return (
-    <Modal
-      icon={
-        target.kind === 'delete'
-          ? Trash2
-          : target.kind === 'worker'
-            ? UserRoundPen
-            : PencilLine
-      }
-      title={
-        target.kind === 'delete'
-          ? target.team
-            ? 'Delete team?'
-            : 'Delete department?'
-          : target.kind === 'worker'
-            ? 'Edit ' + displayName(target.worker)
-            : 'Rename ' + target.kind
-      }
-      close={close}
-    >
-      <RosterEditor
-        roster={roster}
-        target={target}
-        apply={apply}
-        close={close}
-      />
-    </Modal>
-  )
-}
-
-export function WorkerFields({ worker }: { worker?: Worker }) {
-  const values = [
-    worker?.surname,
-    worker?.givenName,
-    worker?.register,
-    worker?.phone,
-  ]
-  return (
-    <>
-      {headers.slice(1, 5).map((h, i) => (
-        <label key={h}>
-          <span>
-            {h}
-            {i === 3 ? ' (optional)' : ''}
-          </span>
-          <input
-            name={h}
-            defaultValue={values[i]}
-            required={i !== 3}
-            type={i === 3 ? 'tel' : 'text'}
-          />
-        </label>
-      ))}
-    </>
-  )
-}
-
-export function Placement({
-  roster,
-  current,
-  worker,
-  mode,
-}: {
-  roster: Roster
-  current: string
-  worker?: Worker
-  mode: 'Team' | 'Worker' | 'Edit'
-}) {
-  const [dept, setDept] = useState(current || roster.departments[0] || '')
-  const options = roster.teams.filter((t) => t.department === dept)
-  const [team, setTeam] = useState(worker?.team || options[0]?.name || '')
-  return (
-    <>
-      <label>
-        <span>Department</span>
-        <Dropdown
-          name={dept ? 'Department' : undefined}
-          value={dept}
-          options={[
-            ...roster.departments.map((d) => ({ value: d })),
-            ...(mode !== 'Edit'
-              ? [{ value: '', label: '+ New department', text: '+' }]
-              : []),
-          ]}
-          onChange={(d) => {
-            setDept(d)
-            setTeam(roster.teams.find((t) => t.department === d)?.name || '')
-          }}
-        />
-      </label>
-      {!dept && (
-        <label>
-          <span>New department name</span>
-          <input type="hidden" name="newDepartment" value="yes" />
-          <input name="Department" required />
-        </label>
-      )}
-      {mode !== 'Team' && options.length > 0 && (
-        <label>
-          <span>Team</span>
-          <Dropdown
-            name={team ? 'Team' : undefined}
-            value={team}
-            options={[
-              ...options.map((t) => ({ value: t.name })),
-              { value: '', label: '+ New team', text: '+' },
-            ]}
-            onChange={setTeam}
-          />
-        </label>
-      )}
-      {(!team || mode === 'Team') && (
-        <label>
-          <span>New team name</span>
-          <input type="hidden" name="newTeam" value="yes" />
-          <input name="Team" required />
-        </label>
-      )}
-    </>
-  )
-}
-
-function RosterEditor({
+/** The form inside RosterDialog: edit, rename or delete, then review the changes. */
+export function RosterEditor({
   target,
   roster,
   apply,
@@ -201,8 +49,8 @@ function RosterEditor({
         onAccept={() => {
           try {
             apply(removeEmpty(roster, target.name, target.team))
-          } catch (e) {
-            setError((e as Error).message)
+          } catch (problem) {
+            setError((problem as Error).message)
           }
         }}
       >
@@ -284,8 +132,8 @@ function RosterEditor({
                 ],
               })
             }
-          } catch (e) {
-            setError((e as Error).message)
+          } catch (problem) {
+            setError((problem as Error).message)
           }
         }}
       >

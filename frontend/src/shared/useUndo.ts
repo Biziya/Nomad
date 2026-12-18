@@ -1,17 +1,17 @@
 import { useState, useReducer } from 'react'
-import { allowed, createHistory } from './history'
+import { allowed, createUndoStack } from './undoStack'
 
-export function useHistory(role: string) {
-  const [history] = useState(createHistory)
+export function useUndo(role: string) {
+  const [undoStack] = useState(createUndoStack)
   const [, refresh] = useReducer((n) => n + 1, 0)
   return {
-    hasEntries: history.hasEntries,
+    hasEntries: undoStack.hasEntries,
     clear() {
-      history.clear()
+      undoStack.clear()
       refresh()
     },
-    undo: allowed(history.undo, role),
-    redo: allowed(history.redo, role),
+    undo: allowed(undoStack.undo, role),
+    redo: allowed(undoStack.redo, role),
     commit<T>(
       label: string,
       before: T,
@@ -19,7 +19,7 @@ export function useHistory(role: string) {
       save: (data: T) => boolean,
       managerOnly = false,
     ) {
-      const saved = history.commit(
+      const saved = undoStack.commit(
         label,
         before,
         after,
@@ -31,7 +31,7 @@ export function useHistory(role: string) {
       return saved
     },
     travel(forward: boolean) {
-      const step = history.travel(forward, role)
+      const step = undoStack.travel(forward, role)
       if (step) refresh()
       return step
     },

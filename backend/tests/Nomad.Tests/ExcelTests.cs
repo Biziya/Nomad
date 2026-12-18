@@ -1,6 +1,6 @@
 using ClosedXML.Excel;
-using Nomad.Api.Excel;
 using Nomad.Api.Data;
+using Nomad.Api.Excel;
 
 namespace Nomad.Tests;
 

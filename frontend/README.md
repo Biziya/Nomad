@@ -56,12 +56,12 @@ Earlier days keep their codes. It is an undoable edit like any other.
 
 Every colour comes from the named colours in `src/index.css`; don't add a new hex value.
 
-| Colour | Name                                                                        | Means                                                |
-| ------ | --------------------------------------------------------------------------- | ---------------------------------------------------- |
-| Green  | `primary` (`-hover`, `-tint`, `-soft`, `-line`)                             | The main action, the selection, today                |
-| Red    | `danger` (`-hover`, `-soft`, `-line`)                                       | Removes or clears something                          |
+| Colour | Name                                                                        | Means                                                              |
+| ------ | --------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Green  | `primary` (`-hover`, `-tint`, `-soft`, `-line`)                             | The main action, the selection, today                              |
+| Red    | `danger` (`-hover`, `-soft`, `-line`)                                       | Removes or clears something                                        |
 | Amber  | `unsaved` (`-ink`)                                                          | Only to flag unsaved changes: marks in the grid and the Save count |
-| Greys  | `ink`, `muted`, `subtle`, `line`, `line-strong`, `hover`, `panel`, `canvas` | Text, borders and surfaces                           |
+| Greys  | `ink`, `muted`, `subtle`, `line`, `line-strong`, `hover`, `panel`, `canvas` | Text, borders and surfaces                                         |
 
 Notices keep their own colours: toasts and the Online / Offline dot use `success`, `warning`,
 `error` and `info`. Department tints, shift-code colours, the logo and the avatar are data or
@@ -69,12 +69,12 @@ decoration, not rules.
 
 Buttons have four styles (`src/styles/buttons.css`):
 
-| Style                   | Classes                                               | Use for                                                      |
-| ----------------------- | ----------------------------------------------------- | ------------------------------------------------------------ |
-| Primary, solid green    | `.primary`, `.primary-action`                         | The one main action in a place: Apply, Add |
-| Secondary, grey outline | `.action-button`, `.team-button`, `button.control`    | Everything else: Cancel, Back                                |
-| Danger, red             | `.danger-action` (outline), `.primary.danger` (solid) | Remove person, Clear, Discard, confirming a delete           |
-| Icon                    | `.icon-button`                                        | Small icon-only buttons; a bin icon turns red on hover       |
+| Style                   | Classes                                               | Use for                                                |
+| ----------------------- | ----------------------------------------------------- | ------------------------------------------------------ |
+| Primary, solid green    | `.primary`, `.primary-action`                         | The one main action in a place: Apply, Add             |
+| Secondary, grey outline | `.action-button`, `.team-button`, `button.control`    | Everything else: Cancel, Back                          |
+| Danger, red             | `.danger-action` (outline), `.primary.danger` (solid) | Remove person, Clear, Discard, confirming a delete     |
+| Icon                    | `.icon-button`                                        | Small icon-only buttons; a bin icon turns red on hover |
 
 Bar buttons are 32px high, form and dialog buttons 38px. All share one green focus ring.
 
@@ -135,12 +135,12 @@ frontend/
 | `pending.ts`           | Pure logic for edits on their way: which cells really changed, the request body, date labels and the conflict message.                                          |
 | `usePending.ts`        | Unsaved edits: shown at once, each one an undo step (a snapshot), cleared by a save; a refused save drops only the clashing cells.                              |
 | `useSave.ts`           | Save to database: one request for every unsaved edit; on a conflict marks the cells and names who changed them; warns before closing the tab with edits.        |
-| `useYearSwitch.ts`     | Opens a month in any year; with unsaved edits it asks Save, Discard or Stay first, and drops undo steps on leaving a year.                                     |
+| `useYearSwitch.ts`     | Opens a month in any year; with unsaved edits it asks Save, Discard or Stay first, and drops undo steps on leaving a year.                                      |
 | `rosterChanges.ts`     | Pure team-diff logic: compares the team on screen with the database's and finds new departments, teams and people, edits, moves and renames.                    |
 | `importExcel.ts`       | Pure logic that turns the backend's rows into team changes (known register = update, new = add) and its cells into unsaved cells (the file wins, empty clears). |
-| `useCodeEdits.ts`      | Adding and deleting codes, with undo until saved; a code in use on screen can't be deleted.                                                                    |
+| `useCodeEdits.ts`      | Adding and deleting codes, with undo until saved; a code in use on screen can't be deleted.                                                                     |
 | `useTeamEdits.tsx`     | Manager team edits and imports, each one undo step until saved; also the drag, move and edit dialogs.                                                           |
-| `useWorkspaceState.ts` | Everything the pages share: data, role, page, edits and undo, month, filters, cell selection, Save to database, year switch.                                   |
+| `useWorkspaceState.ts` | Everything the pages share: data, role, page, edits and undo, month, filters, cell selection, Save to database, year switch.                                    |
 | `workspace.tsx`        | The React context that hands that shared state to the pages (`useWorkspace()`).                                                                                 |
 | `route.ts`             | The pages (`#schedule`, `#people`, `#import`, `#settings`) and who may open each.                                                                               |
 | `useRoute.ts`          | Follows the address; a page the role may not open shows the schedule.                                                                                           |
@@ -148,13 +148,14 @@ frontend/
 | `account.ts`           | Loads `GET /api/me` once and shares the signed-in account with every caller.                                                                                    |
 | `roles.ts`             | Role order (Guest, Developer, Manager) and which preview a role may use; Guest while unknown.                                                                   |
 | `usePreviewRole.ts`    | The role from `/api/me`. Development builds can preview a lower role for this tab; the server still checks the real one.                                        |
-| `shortcuts.ts`         | Keyboard shortcuts (Ctrl+Z undo, Ctrl+Y redo, Ctrl+S save) and small input helpers.                                                                                          |
+| `shortcuts.ts`         | Keyboard shortcuts (Ctrl+Z undo, Ctrl+Y redo, Ctrl+S save) and small input helpers.                                                                             |
 
 ### src/components/
 
 | File                  | What it does                                                                                                                                                                    |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Layout.tsx`          | Sidebar (pages, Online/Offline, user card) and the page header with Save, Refresh and Help.                                                                                     |
+| `Sidebar.tsx`         | The sidebar: the pages this role may open, Online/Offline and the version.                                                                                                      |
+| `Header.tsx`          | The page header: title, Save to database, Refresh, Help and the user card.                                                                                                      |
 | `UserCard.tsx`        | The account card: name, account, domain, access level, last verified (from `/api/me`), and the role preview in development builds; the signed-in name also shows in the header. |
 | `StatusScreen.tsx`    | Full-page "Loading" or "Can't reach the database" with a Retry button.                                                                                                          |
 | `Modal.tsx`           | The dialog frame every dialog uses: focus, Escape to close.                                                                                                                     |
@@ -162,11 +163,11 @@ frontend/
 | `Dropdown.tsx`        | The one dropdown used instead of the browser's select: chosen value with an arrow, a list with a check on the chosen item, keyboard like a select, a hidden input for forms.    |
 | `dropdownKeys.ts`     | Pure keyboard rules for the dropdown: arrows, Home/End, Enter/Space, Esc/Tab, a letter jumps to the next match.                                                                 |
 | `MonthPreview.tsx`    | Read-only month grid of what a fill or import would change: changed days outlined, old → new on hover.                                                                          |
-| `Toast.tsx`           | Notifications: green done, yellow check this, red failed (stays until closed); one optional button.                                                                |
+| `Toast.tsx`           | Notifications: green done, yellow check this, red failed (stays until closed).                                                                                                  |
 | `HelpDialog.tsx`      | The Help & shortcuts window: how to find or change a shift, keyboard and mouse shortcuts.                                                                                       |
-| `SaveButton.tsx`      | The blue **Save to database (3)** button in the header; greyed out with nothing to save. |
-| `LeaveYearDialog.tsx` | Save, Discard or Stay when switching year with unsaved edits. |
-| `HistoryControls.tsx` | Undo and redo buttons.                                                                                                                                                          |
+| `SaveButton.tsx`      | The blue **Save to database (3)** button in the header; greyed out with nothing to save.                                                                                        |
+| `LeaveYearDialog.tsx` | Save, Discard or Stay when switching year with unsaved edits.                                                                                                                   |
+| `UndoRedoButtons.tsx` | Undo and redo buttons.                                                                                                                                                          |
 | `Badge.tsx`           | A coloured shift code chip.                                                                                                                                                     |
 
 ### src/schedule/
@@ -189,35 +190,39 @@ frontend/
 
 ### src/settings/
 
-| File               | What it does                                                                                                              |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------- |
-| `SettingsPage.tsx` | Shift code list with colours and both descriptions; add and delete buttons (saved with the next Save; hidden for guests). |
+| File                | What it does                                                                         |
+| ------------------- | ------------------------------------------------------------------------------------ |
+| `CodeList.tsx`      | Shift code table with colours and both descriptions, and delete (hidden for guests). |
+| `AddCodeDialog.tsx` | Add code: code, colour and both descriptions.                                        |
 
 ### src/shared/
 
-| File            | What it does                                                                                                                                       |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `api.ts`        | Every call to the backend, each with a time limit; a failed call becomes `ApiError` with the API's message (and the conflicts for a refused Save). |
-| `history.ts`    | The undo/redo stacks (last 100 steps).                                                                                                             |
-| `useHistory.ts` | Undo/redo as a React hook.                                                                                                                         |
-| `toasts.ts`     | The notification queue rules (no duplicates, errors stay).                                                                                         |
-| `useToast.ts`   | Shows a notification from any component.                                                                                                           |
+| File           | What it does                                                                                                                                       |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `api.ts`       | Every call to the backend, each with a time limit; a failed call becomes `ApiError` with the API's message (and the conflicts for a refused Save). |
+| `undoStack.ts` | The undo/redo stacks (last 100 steps).                                                                                                             |
+| `useUndo.ts`   | Undo/redo as a React hook.                                                                                                                         |
+| `toasts.ts`    | The notification queue rules (no duplicates, errors stay).                                                                                         |
+| `useToast.ts`  | Shows a notification from any component.                                                                                                           |
 
 ### src/team/
 
-| File                  | What it does                                                                                                                                                                                                               |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `team.ts`             | Team logic: workers, departments, teams, renames, moves, form parsing, duplicate checks, roster kinds and `withRoster`.                                                                                                    |
-| `TeamDirectory.tsx`   | Departments, teams and workers with rename, delete (empty ones only) and drag targets.                                                                                                                                     |
-| `ManageTeam.tsx`      | The People & teams page body: add departments, teams and people, and the Removed people tab.                                                                                                                               |
-| `StaffImport.tsx`     | Staff list import: template, upload, problem list or summary, Add to team.                                                                                                                                            |
-| `ScheduleImport.tsx`  | Schedule import, one month at a time (starting on the month on screen): month → file → sheet (the one named like the month is picked; a sheet named like another month gets a warning) → month preview → Save to database. |
-| `RemovedPeople.tsx`   | People removed in earlier saves, with a team picker and Restore.                                                                                                                                                           |
-| `RosterEditor.tsx`    | The add/edit worker form and where they go, Remove person, and the delete-team review.                                                                                                                                     |
-| `RosterFields.tsx`    | Roster (14/14, 5/4 or none) and cycle start in the Edit worker form, and their review lines.                                                                                                                               |
-| `TeamDialogs.tsx`     | Manager team dialogs: the schedule's drop list, the move prompt and roster edits.                                                                                                                                          |
-| `TransferPrompts.tsx` | "Move this worker to ...?" confirmation.                                                                                                                                                                                   |
-| `useWorkerDrag.ts`    | Dragging a worker to another team.                                                                                                                                                                                         |
+| File                 | What it does                                                                                                                                                                                                               |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `team.ts`            | Team logic: workers, departments, teams, renames, moves, form parsing, duplicate checks, roster kinds and `withRoster`.                                                                                                    |
+| `TeamDirectory.tsx`  | Departments, teams and workers with rename, delete (empty ones only) and drag targets.                                                                                                                                     |
+| `ManageTeam.tsx`     | The People & teams page body: add departments, teams and people, and the Removed people tab.                                                                                                                               |
+| `StaffImport.tsx`    | Staff list import: template, upload, problem list or summary, Add to team.                                                                                                                                                 |
+| `ScheduleImport.tsx` | Schedule import, one month at a time (starting on the month on screen): month → file → sheet (the one named like the month is picked; a sheet named like another month gets a warning) → month preview → Save to database. |
+| `RemovedPeople.tsx`  | People removed in earlier saves, with a team picker and Restore.                                                                                                                                                           |
+| `RosterDialog.tsx`   | The add/edit dialog and its message; `RosterEditor.tsx` is its form (edit, Remove person, delete-team review).                                                                                                             |
+| `WorkerFields.tsx`   | Name, register number and phone fields.                                                                                                                                                                                    |
+| `Placement.tsx`      | Department and team pickers.                                                                                                                                                                                               |
+| `RosterFields.tsx`   | Roster (14/14, 5/4 or none) and cycle start in the Edit worker form, and their review lines.                                                                                                                               |
+| `TeamDialogs.tsx`    | Manager team dialogs: the schedule's drop list, the move prompt and roster edits.                                                                                                                                          |
+| `TransferDialog.tsx` | "Move this worker to ...?" confirmation.                                                                                                                                                                                   |
+| `DropList.tsx`       | The teams a dragged worker can be dropped on.                                                                                                                                                                              |
+| `useWorkerDrag.ts`   | Dragging a worker to another team.                                                                                                                                                                                         |
 
 ### src/styles/
 
@@ -243,7 +248,7 @@ frontend/
 | `boundaries.test.mjs`    | Travel pairs across months and the year end.                                                                                   |
 | `range.test.mjs`         | Selection, move and copy maths.                                                                                                |
 | `window.test.mjs`        | Visible rows/days and keyboard reach.                                                                                          |
-| `history.test.mjs`       | Undo/redo order, limits, failed saves.                                                                                         |
+| `undoStack.test.mjs`     | Undo/redo order, limits, failed saves.                                                                                         |
 | `team.test.mjs`          | Roster edits, moves and duplicate checks.                                                                                      |
 | `route.test.mjs`         | Which page an address opens and which roles may open it.                                                                       |
 | `importExcel.test.mjs`   | Roster update plus new people and teams; schedule overwrite, clear and no-op days, and who changed.                            |
@@ -264,7 +269,7 @@ npm run check
 
 `npm run dev` needs the backend running on port 5240 (see [../backend/README.md](../backend/README.md)).
 To use another API (for example a test one on a spare port), set `NOMAD_API` first: `$env:NOMAD_API = "http://localhost:5299"`.
-`npm run check` runs the tests, TypeScript, then a production build. Run it before every PR.
+`npm run check` runs the tests, the linter (oxlint, warnings fail), TypeScript, then a production build. Run it before every PR.
 
 ## Rules for changes
 

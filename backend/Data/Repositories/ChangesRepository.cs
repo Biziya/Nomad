@@ -21,8 +21,11 @@ public sealed class ChangesRepository(Database database)
         var codes = await AddCodesAsync(connection, tx, changes.Codes ?? []);
         var (newIds, people) = await RosterWriter.ApplyAsync(connection, tx, changes.Roster);
         var cells = (changes.Cells ?? []).Select(c => c.NewKey is { } key
-                ? c with { EmployeeId = newIds.TryGetValue(key, out var id) ? id
-                    : throw new ChangeRefusedException("A cell names a new person who isn't in this save.") }
+                ? c with
+                {
+                    EmployeeId = newIds.TryGetValue(key, out var id) ? id
+                    : throw new ChangeRefusedException("A cell names a new person who isn't in this save.")
+                }
                 : c)
             .ToList();
         var ids = cells.Select(c => c.EmployeeId).ToArray();

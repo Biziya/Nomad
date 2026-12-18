@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using ClosedXML.Excel;
 
@@ -21,12 +22,12 @@ public static partial class ExcelText
     /// </summary>
     public static string? Date(IXLCell cell)
     {
-        if (cell.DataType == XLDataType.DateTime) return cell.GetDateTime().ToString("yyyy-MM-dd");
+        if (cell.DataType == XLDataType.DateTime) return cell.GetDateTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var text = Text(cell);
         if (text == "") return "";
         return DateOnly.TryParseExact(text, ["yyyy-MM-dd", "yyyy.MM.dd", "yyyy/MM/dd"],
-            System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var day)
-            ? day.ToString("yyyy-MM-dd")
+            CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)
+            ? day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
             : null;
     }
 
@@ -50,7 +51,7 @@ public static partial class ExcelText
     {
         var name = sheetName.Trim().ToUpperInvariant();
         var number = MonthNumber().Match(name);
-        if (number.Success && int.Parse(number.Groups[1].Value) is >= 1 and <= 12 and var n) return n;
+        if (number.Success && int.Parse(number.Groups[1].Value, CultureInfo.InvariantCulture) is >= 1 and <= 12 and var n) return n;
         for (var i = 0; i < Months.Length; i++)
             if (name.Length >= 3 && Months[i] == name[..3] && FullMonth(i).StartsWith(name, StringComparison.Ordinal))
                 return i + 1;
@@ -58,7 +59,7 @@ public static partial class ExcelText
     }
 
     private static string FullMonth(int index) =>
-        new DateTime(2000, index + 1, 1).ToString("MMMM", System.Globalization.CultureInfo.InvariantCulture).ToUpperInvariant();
+        new DateTime(2000, index + 1, 1).ToString("MMMM", CultureInfo.InvariantCulture).ToUpperInvariant();
 
     [GeneratedRegex(@"[\s._\-]")]
     private static partial Regex Separators();

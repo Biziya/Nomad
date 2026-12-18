@@ -1,6 +1,6 @@
 import { Pencil, Trash2, GripVertical } from 'lucide-react'
 import type { useWorkerDrag } from './useWorkerDrag'
-import type { EditTarget } from './RosterEditor'
+import type { EditTarget } from './RosterDialog'
 import { displayName, type Roster } from './team'
 
 /** Departments, teams and workers with rename, delete and drag targets. */

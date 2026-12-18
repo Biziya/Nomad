@@ -21,7 +21,7 @@ public static class DatabaseErrors
         }
         catch (Exception e) when (IsUnavailable(e) && !context.Response.HasStarted)
         {
-            app.Logger.LogWarning(e, "Database unavailable for {Path}", context.Request.Path);
+            app.Logger.DatabaseUnavailable(e, context.Request.Path);
             await Unavailable().ExecuteAsync(context);
         }
     });
@@ -29,7 +29,7 @@ public static class DatabaseErrors
     // Connection, login and "database missing" failures; not bad data.
     private static bool IsUnavailable(Exception e) => e switch
     {
-        PostgresException p => p.SqlState.StartsWith("08") || p.SqlState is "57P03" or "28P01" or "3D000",
+        PostgresException p => p.SqlState.StartsWith("08", StringComparison.Ordinal) || p.SqlState is "57P03" or "28P01" or "3D000",
         NpgsqlException or TimeoutException => true,
         _ => false,
     };

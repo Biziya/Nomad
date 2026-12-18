@@ -96,14 +96,14 @@ test('code uses count saved days with unsaved edits on top', () => {
 })
 
 test('a refused save drops only the clashing cells', () => {
-  const pending = {
+  const edits = {
     cells: { '11-0': 'R', '11-1': 'S', 'new-1-0': 'S' },
     codes: [],
     removedCodes: [],
     roster: null,
     renames: [],
   }
-  assert.deepEqual(withoutConflicts(pending, new Set(['11-0']), false).cells, {
+  assert.deepEqual(withoutConflicts(edits, new Set(['11-0']), false).cells, {
     '11-1': 'S',
     'new-1-0': 'S',
   })
@@ -111,14 +111,14 @@ test('a refused save drops only the clashing cells', () => {
 
 test('a clash over people also drops team edits and cells of new people', () => {
   const roster = { departments: [], workers: [] }
-  const pending = {
+  const edits = {
     cells: { '11-0': 'R', 'new-1-0': 'S' },
     codes: [{ code: 'X' }],
     removedCodes: [],
     roster,
     renames: [{ kind: 'team' }],
   }
-  const left = withoutConflicts(pending, new Set(), true)
+  const left = withoutConflicts(edits, new Set(), true)
   assert.deepEqual(left.cells, { '11-0': 'R' })
   assert.equal(left.roster, null)
   assert.deepEqual(left.renames, [])

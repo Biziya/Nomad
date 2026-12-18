@@ -1,14 +1,7 @@
 import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
 import { DepartmentFilter } from './DepartmentFilter'
 import { MonthPicker } from './MonthPicker'
-import {
-  months,
-  today,
-  thisYear,
-  firstYear,
-  lastYear,
-  stepMonth,
-} from './calendar'
+import { today, thisYear, firstYear, lastYear, stepMonth } from './calendar'
 type Props = {
   month: number
   year: number

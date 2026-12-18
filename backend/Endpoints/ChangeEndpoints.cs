@@ -31,7 +31,7 @@ public static class ChangeEndpoints
             {
                 return Results.Problem(title: e.Message, statusCode: StatusCodes.Status400BadRequest);
             }
-            catch (PostgresException e) when (e.SqlState.StartsWith("23"))
+            catch (PostgresException e) when (e.SqlState.StartsWith("23", StringComparison.Ordinal))
             {
                 return Results.Problem(title: "The database refused the save: " + e.MessageText,
                     statusCode: StatusCodes.Status400BadRequest);

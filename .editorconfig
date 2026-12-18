@@ -1,0 +1,28 @@
+# Editor settings for the whole repository. Prettier and dotnet format read this too.
+root = true
+
+[*]
+charset = utf-8
+indent_style = space
+indent_size = 2
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.md]
+# Two trailing spaces can mean a line break in Markdown.
+trim_trailing_whitespace = false
+
+[*.{cs,ps1}]
+indent_size = 4
+
+[*.cs]
+# Usings: System first, no blank lines between groups.
+dotnet_sort_system_directives_first = true
+dotnet_separate_import_directive_groups = false
+# One namespace per file, file-scoped, as the code already does.
+csharp_style_namespace_declarations = file_scoped:warning
+csharp_style_var_for_built_in_types = true:suggestion
+csharp_style_var_when_type_is_apparent = true:suggestion
+csharp_style_var_elsewhere = true:suggestion
+csharp_new_line_before_open_brace = all
+csharp_prefer_braces = when_multiline:suggestion

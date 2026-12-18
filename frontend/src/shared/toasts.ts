@@ -5,16 +5,8 @@ export type Notice = {
   type: ToastType
   message: string
   title?: string
-  /** One button in the toast, such as Undo. */
-  action?: ToastAction
 }
-export type ToastAction = { label: string; run: () => void }
-export type Notify = (
-  type: ToastType,
-  message: string,
-  title?: string,
-  action?: ToastAction,
-) => void
+export type Notify = (type: ToastType, message: string, title?: string) => void
 
 export function enqueue(items: Notice[], next: Notice) {
   const queue = items.filter(

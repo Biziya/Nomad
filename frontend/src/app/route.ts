@@ -17,3 +17,11 @@ export function allowed(
   if (route === 'people' || route === 'import') return role.manager
   return true
 }
+
+/** The header title of each page. */
+export const titles: Record<Route, string> = {
+  schedule: 'Employee schedule',
+  people: 'People & teams',
+  import: 'Import',
+  settings: 'Settings',
+}

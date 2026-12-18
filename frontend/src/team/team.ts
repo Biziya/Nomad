@@ -108,7 +108,7 @@ export const headers = [
   'Work phone',
   'Team',
 ]
-export const normalize = (s: string) => s.toUpperCase().replace(/[\s._-]/g, '')
+const normalize = (s: string) => s.toUpperCase().replace(/[\s._-]/g, '')
 
 function workerRegister(
   surname: string,

@@ -43,7 +43,8 @@ backend/
 | `Endpoints/AccountEndpoints.cs`                    | `GET /api/me`: the signed-in Windows account and its role, for the header and the user card.                                                                                                                                                                |
 | `Endpoints/HealthEndpoints.cs`                     | `GET /api/health`: 204 when Postgres answers, 503 otherwise. The sidebar's Online/Offline uses it.                                                                                                                                 |
 | `Endpoints/ScheduleEndpoints.cs`                   | `GET /api/roster`, `/api/codes` and `/api/schedule?year=`: what the frontend loads on start; `GET /api/roster/removed` for the Restore list.                                                                                       |
-| `Endpoints/ExcelEndpoints.cs`                      | Reads uploaded `.xlsx` files (5 MB at most) and answers with clean rows or up to 20 plain-word problems; writes nothing. Also serves the templates.                                                                                |
+| `Endpoints/ExcelEndpoints.cs`                      | Routes for uploaded `.xlsx` files: reads them (5 MB at most) and answers with clean rows or up to 20 plain-word problems; writes nothing. Also serves the templates.                                                                                |
+| `Excel/ImportCheck.cs`                             | Opens an upload (5 MB, `.xlsx` only) and checks its rows against removed people, the team and the codes. |
 | `Excel/ExcelText.cs`                               | Shared helpers: header matching ("Register no." = "REGISTER_NO"), cell text as shown, month sheet names (Jan, January, 1, 1-р сар).                                                                                                |
 | `Excel/RosterSheet.cs`                             | Reads a roster workbook's first sheet; headers in any order, blank team = General; optional Roster (14/14, 5/4) and Cycle start (a date) columns.                                                                                  |
 | `Excel/ScheduleSheets.cs`                          | Lists a workbook's sheets; reads one chosen sheet as a chosen month, or every month sheet: a Register no. column and day columns 1–31; an empty cell clears that day.                                                              |
@@ -146,4 +147,4 @@ dotnet build
 dotnet test tests/Nomad.Tests
 ```
 
-Keep every file under 350 lines.
+Warnings fail the build (`TreatWarningsAsErrors`, analyzers at `latest-recommended`), so fix them as they appear. `dotnet format` keeps the layout from `.editorconfig`. Keep every file under 350 lines.

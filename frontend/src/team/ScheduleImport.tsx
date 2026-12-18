@@ -54,9 +54,9 @@ export function ScheduleImport({
     setReady(null)
     setFile(picked)
     try {
-      const { sheets } = await api.excelSheets(picked)
-      setSheets(sheets)
-      setSheet(matching(sheets, month))
+      const found = (await api.excelSheets(picked)).sheets
+      setSheets(found)
+      setSheet(matching(found, month))
     } catch (error) {
       setSheets([])
       fail(error)

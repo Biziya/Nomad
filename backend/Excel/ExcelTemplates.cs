@@ -1,3 +1,4 @@
+using System.Globalization;
 using ClosedXML.Excel;
 using Nomad.Api.Data;
 
@@ -38,10 +39,10 @@ public static class ExcelTemplates
         for (var month = 1; month <= 12; month++)
         {
             if (only is { } wanted && wanted != month) continue;
-            var name = new DateTime(year, month, 1).ToString("MMM", System.Globalization.CultureInfo.InvariantCulture);
+            var name = new DateTime(year, month, 1).ToString("MMM", CultureInfo.InvariantCulture);
             var sheet = book.AddWorksheet(name);
             var length = DateTime.DaysInMonth(year, month);
-            Header(sheet, ["Register no.", "Name", .. Enumerable.Range(1, length).Select(d => d.ToString())]);
+            Header(sheet, ["Register no.", "Name", .. Enumerable.Range(1, length).Select(d => d.ToString(CultureInfo.InvariantCulture))]);
             var row = 2;
             foreach (var e in current.Employees)
                 Text(sheet, row++, e.RegisterNo, e.Surname + " " + e.GivenName);
@@ -53,9 +54,9 @@ public static class ExcelTemplates
         return Save(book);
     }
 
-    private static void Header(IXLWorksheet sheet, IReadOnlyList<string> headers)
+    private static void Header(IXLWorksheet sheet, string[] headers)
     {
-        for (var i = 0; i < headers.Count; i++) sheet.Cell(1, i + 1).Value = headers[i];
+        for (var i = 0; i < headers.Length; i++) sheet.Cell(1, i + 1).Value = headers[i];
         sheet.Row(1).Style.Font.Bold = true;
         sheet.SheetView.FreezeRows(1);
     }

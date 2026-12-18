@@ -52,6 +52,7 @@ export function useRowWindow(
       window.removeEventListener('keydown', keyboard, true)
       window.removeEventListener('beforeprint', expand)
     }
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a new month or row count must re-measure the rows
   }, [enabled, frame, count, month])
   return enabled ? range : null
 }

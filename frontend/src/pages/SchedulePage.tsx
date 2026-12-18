@@ -16,6 +16,7 @@ export function SchedulePage() {
   const restart = useRestart()
   useEffect(() => {
     if (year === thisYear && month === today.getMonth()) jumpToToday()
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- only a new month should scroll to today
   }, [year, month])
   return (
     <>

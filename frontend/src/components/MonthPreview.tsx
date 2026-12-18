@@ -5,6 +5,10 @@ import type { Changes, Employee } from '../schedule/range'
 import { months, monthDays } from '../schedule/calendar'
 import { codeStyle } from './Badge'
 
+/** A day's code with the given edits on top. */
+const value = (changes: Changes, person: Employee, day: number) =>
+  changes[person.id + '-' + day] ?? person.days[day] ?? ''
+
 /**
  * A read-only month of the schedule showing what a fill or an import would
  * do: changed days are outlined, and hovering one shows old → new. Only
@@ -45,8 +49,6 @@ export function MonthPreview({
     return <p className="preview-empty">Nothing would change.</p>
 
   const at = changedMonths.indexOf(month)
-  const value = (changes: Changes, person: Employee, day: number) =>
-    changes[person.id + '-' + day] ?? person.days[day] ?? ''
   const count = people.reduce(
     (sum, p) =>
       sum +
