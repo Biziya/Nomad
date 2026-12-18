@@ -16,6 +16,12 @@ public class MigratorTests
             Migrator.Scripts());
     }
 
+    [Fact]
+    public void Scripts_ship_inside_the_api()
+    {
+        Assert.Same(typeof(Program).Assembly, typeof(Migrator).Assembly);
+    }
+
     [DatabaseFact]
     public async Task Migrate_creates_tables_once()
     {
