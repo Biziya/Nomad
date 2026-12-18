@@ -21,7 +21,8 @@ export function LeaveYearDialog({
     <Modal icon={TriangleAlert} title="Save first?" close={stay}>
       <p className="mt-3">
         You have {count} unsaved {count === 1 ? 'change' : 'changes'} in {year}.
-        Save them before you switch year, or discard them.
+        Save {count === 1 ? 'it' : 'them'} before you switch year, or discard{' '}
+        {count === 1 ? 'it' : 'them'}.
       </p>
       <div className="mt-[18px] flex flex-wrap justify-end gap-2">
         <button className="action-button" data-autofocus onClick={stay}>

@@ -92,7 +92,9 @@ export function useSave({
         (who.length ? who.join(', ') : 'Someone else') +
           ' changed ' +
           conflictSummary(year, found, people, name) +
-          ' first, so nothing was saved. Those now show their value; your other changes are still here. Save again to keep them.',
+          ' first, so nothing was saved. ' +
+          (found.length === 1 ? 'That day now shows' : 'Those days now show') +
+          ' their value; your other changes are still here. Save again to keep them.',
         'Not saved',
       )
       await reload(true)
