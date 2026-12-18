@@ -23,6 +23,7 @@ export function CodePicker({
   count,
   assign,
   close,
+  restart,
 }: {
   title: string
   entries: Entry[]
@@ -30,6 +31,8 @@ export function CodePicker({
   count: number
   assign: (code: string) => void
   close: () => void
+  /** One day of one person with a roster: start their cycle again from it. */
+  restart?: () => void
 }) {
   return (
     <Modal title={title} close={close}>
@@ -46,9 +49,20 @@ export function CodePicker({
           </button>
         ))}
       </div>
-      <button className="control" onClick={() => assign('')}>
-        Clear {count === 1 ? 'cell' : 'cells'}
-      </button>
+      <div className="flex flex-wrap gap-2">
+        <button className="control" onClick={() => assign('')}>
+          Clear {count === 1 ? 'cell' : 'cells'}
+        </button>
+        {restart && (
+          <button
+            className="control"
+            title="This person's roster starts again from this day: a site day, then the usual cycle"
+            onClick={restart}
+          >
+            Restart cycle from this day
+          </button>
+        )}
+      </div>
     </Modal>
   )
 }

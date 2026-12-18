@@ -16,6 +16,7 @@ database/
 ├── 004_employee_rosters.sql   each person's roster (14/14 or 5/4) and cycle start
 ├── 005_app_users.sql          who may sign in, and their role
 ├── 006_change_log.sql         every saved change: who, when, what (for History)
+├── 007_roster_periods.sql     roster periods, empty-on-purpose days, nomad_roster_code()
 └── backups/                   made by "nomad-db.ps1 backup"; git-ignored (employee data)
 ```
 
@@ -28,6 +29,7 @@ database/
 | `004_employee_rosters.sql` | Adds `roster` ('14/14' or '5/4') and `cycle_start` (the first site day the rotation counts from) to `employees`; both set or both empty. |
 | `005_app_users.sql`        | Adds `app_users`: Windows account (`DOMAIN\name`, any case), display name, role (Guest, Developer or Manager) and when they were last seen. A first visit adds the account as Guest. |
 | `006_change_log.sql`       | Adds `change_log`: one row per saved cell (person, day, code before and after) or other change (a plain-words summary), with who saved it and when. Only History reads it. |
+| `007_roster_periods.sql`   | The schedule becomes roster plus exceptions. Adds `roster_periods` (each restart or new roster starts a period; earlier days keep theirs), lets `schedule_entries.code` be NULL (a day left empty on purpose), and adds `nomad_roster_code(person, day)`: S, R or NULL. Existing rosters become their first period. |
 
 ## How the database gets created
 
@@ -68,6 +70,7 @@ Run from the repository root in PowerShell:
 | `backup`     | Saves `nomad` to `database/backups/nomad-YYYY-MM-DD-HHmm.dump`.                                                                                                                                            |
 | `users`      | Lists the accounts that have signed in and their roles. Add `-Test` for `nomad_test`. |
 | `set-role`   | `set-role 'DOMAIN\name' Manager` gives an account a role (Guest, Developer or Manager), adding it if new. Add `-Test` for `nomad_test`. Use it to make the first manager. |
+| `compact-rosters` | Counts stored days that equal the person's roster code (they are not exceptions) and changes nothing. Add `-Apply` to delete them in one transaction; each still shows the same code, from the roster. Add `-Test` for `nomad_test`. |
 | `reset-test` | Empties `nomad_test`. Refuses any database whose name doesn't end in `_test`, so `nomad` is never touched.                                                                                                 |
 
 If PowerShell refuses to run scripts, allow local scripts once for your user:

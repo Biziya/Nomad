@@ -7,6 +7,8 @@ export type DatabaseView = {
   roster: Roster
   entries: Entry[]
   days: Map<string, string[]>
+  /** Days ("id-day") that differ from the person's roster. */
+  exceptions: Set<string>
 }
 
 export function toView(
@@ -47,5 +49,10 @@ export function toView(
       color: c.color,
     })),
     days: new Map(Object.entries(schedule.days)),
+    exceptions: new Set(
+      Object.entries(schedule.exceptions ?? {}).flatMap(([id, list]) =>
+        list.map((day) => id + '-' + day),
+      ),
+    ),
   }
 }
