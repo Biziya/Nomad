@@ -1,3 +1,5 @@
+> Historical: a review of an early version of the frontend. It does not describe the app as it is today.
+
 # Nomad frontend review
 
 Baseline at 7c616e7. Seven Node tests, strict TypeScript and both local builds passed.

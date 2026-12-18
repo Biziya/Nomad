@@ -1,111 +1,113 @@
 # Nomad database
 
-PostgreSQL 17 holds all of Nomad's data: departments, teams, employees, shift codes and the
-schedule. This folder is plain SQL plus one PowerShell script. Only the backend's
-`backend/Data` code talks to the database; the frontend never does.
+Nomad keeps everything in PostgreSQL 17: the team, the shift codes and the schedule. This
+folder holds the table scripts and `nomad-db.ps1`, one script for everything you do by hand.
 
-## Folder tree
+There are two databases. `nomad` holds the real data. `nomad_test` is for tests only, so a test
+can never touch real data. Run every command below from the repository root in PowerShell.
 
-```
-database/
-├── README.md                  this file
-├── nomad-db.ps1               create, check, open, back up and reset the local database
-├── 001_create_tables.sql      the five tables and their indexes
-├── 002_seed_shift_codes.sql   the 28 standard shift codes (UB, S, R, ...)
-├── 003_archive_teams.sql      teams and departments are archived, not deleted
-├── 004_employee_rosters.sql   each person's roster (14/14 or 5/4) and cycle start
-├── 005_app_users.sql          who may sign in, and their role
-├── 006_change_log.sql         old change log; no longer written, rows kept
-├── 007_roster_periods.sql     roster periods, empty-on-purpose days, nomad_roster_code()
-└── backups/                   made by "nomad-db.ps1 backup"; git-ignored (employee data)
-```
+## Create the database
 
-| File                       | What it does                                                                                                                             |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `nomad-db.ps1`             | One script for everything you do by hand. See [The script](#the-script).                                                                 |
-| `001_create_tables.sql`    | Creates `departments`, `teams`, `employees`, `shift_codes`, `schedule_entries`. Runs once per database.                                  |
-| `002_seed_shift_codes.sql` | Fills `shift_codes` with the 28 standard codes. Safe to run again: existing codes are kept.                              |
-| `003_archive_teams.sql`    | Adds `archived_at` to `departments` and `teams`; names only need to be unique among active ones, so a removed name can be used again.    |
-| `004_employee_rosters.sql` | Adds `roster` ('14/14' or '5/4') and `cycle_start` (the first site day the rotation counts from) to `employees`; both set or both empty. |
-| `005_app_users.sql`        | Adds `app_users`: Windows account (`DOMAIN\name`, any case), display name, role (Guest, Developer or Manager) and when they were last seen. A first visit adds the account as Guest. |
-| `006_change_log.sql`       | Adds `change_log`: one row per saved cell (person, day, code before and after) or other change (a plain-words summary), with who saved it and when. The app no longer writes or reads it; the table and its rows stay. |
-| `007_roster_periods.sql`   | The schedule becomes roster plus exceptions. Adds `roster_periods` (each restart or new roster starts a period; earlier days keep theirs), lets `schedule_entries.code` be NULL (a day left empty on purpose), and adds `nomad_roster_code(person, day)`: S, R or NULL. Existing rosters become their first period. |
-
-## How the database gets created
-
-```
-nomad-db.ps1 setup                         API start (or dotnet test)
-──────────────────                         ──────────────────────────
-login     nomad_app  ──┐                   reads appsettings.Local.json
-database  nomad        ├── Postgres  ◄──── runs 001, 002, ... once each
-database  nomad_test ──┘                   records them in schema_versions
-password ─► backend/appsettings.Local.json
-```
-
-1. **`nomad-db.ps1 setup`** connects as the `postgres` admin (it asks for that password once) and:
-   - creates the login `nomad_app` if missing. It's an ordinary login, not an admin.
-   - creates the databases `nomad` (real data) and `nomad_test` (tests only) if missing, both owned by `nomad_app`
-   - gives `nomad_app` a new random password and writes the same password to
-     `backend/appsettings.Local.json` in the same run, so they always match
-   - logs in as `nomad_app` to both databases to prove the password works
-2. **Tables.** When the API starts, `Migrator` (in `backend/Data`) runs every
-   `database/0*.sql` file it hasn't run before, in name order, each in its own transaction.
-   The table `schema_versions` remembers which files have run. The tests do the same in `nomad_test`.
-
-`appsettings.Local.json` is git-ignored, so the password is never committed.
-
-## The script
-
-Run from the repository root in PowerShell:
+On a new PC, after installing PostgreSQL 17:
 
 ```powershell
 .\backend\database\nomad-db.ps1 setup
 ```
 
-| Command      | What it does                                                                                                                                                                                               |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `setup`      | Creates the login and both databases if missing; sets a new password in Postgres and `appsettings.Local.json`. Run it on a new PC, or whenever the API says it can't log in. Safe to repeat; data is kept. |
-| `status`     | Checks the Postgres service, logs in to both databases, lists the migrations that have run and how many rows each table has. Changes nothing.                                                              |
-| `shell`      | Opens `psql` on `nomad` as `nomad_app`. Add `-Test` for `nomad_test`. `\dt` lists tables, `\q` leaves.                                                                                                     |
-| `backup`     | Saves `nomad` to `backend/database/backups/nomad-YYYY-MM-DD-HHmm.dump`.                                                                                                                                            |
-| `users`      | Lists the accounts that have signed in and their roles. Add `-Test` for `nomad_test`. |
-| `set-role`   | `set-role 'DOMAIN\name' Manager` gives an account a role (Guest, Developer or Manager), adding it if new. Add `-Test` for `nomad_test`. Use it to make the first manager. |
-| `compact-rosters` | Counts stored days that equal the person's roster code (they are not exceptions) and changes nothing. Add `-Apply` to delete them in one transaction; each still shows the same code, from the roster. Add `-Test` for `nomad_test`. |
-| `reset-test` | Empties `nomad_test`. Refuses any database whose name doesn't end in `_test`, so `nomad` is never touched.                                                                                                 |
+It asks for the `postgres` admin password once. Then it creates the login `nomad_app` and both
+databases, gives `nomad_app` a new random password, and writes that password to
+`backend/appsettings.Local.json`. Both get the same password in one run, so they always match.
+That file is git-ignored, so the password never reaches Git. Running `setup` again is safe; it
+keeps your data. (Not run while writing this guide, because it changes the password.)
 
-If PowerShell refuses to run scripts, allow local scripts once for your user:
+You don't create tables yourself. The API creates them the first time it starts.
+
+If PowerShell refuses to run the script, allow local scripts for your user once:
 
 ```powershell
 Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 ```
 
-To restore a backup into `nomad` (this replaces what's there):
+## Check that it works
 
 ```powershell
-& "C:\Program Files\PostgreSQL\17\bin\pg_restore.exe" -h localhost -U nomad_app -d nomad --clean backend\database\backups\<file>.dump
+.\backend\database\nomad-db.ps1 status
 ```
 
-## Tables
+It checks the Postgres service, logs in to both databases, lists the scripts that have run and
+counts the rows in each table. It changes nothing.
+
+## Back up
+
+```powershell
+.\backend\database\nomad-db.ps1 backup
+```
+
+The backup goes to `backend/database/backups/nomad-YYYY-MM-DD-HHmm.dump`. That folder is
+git-ignored because it holds employee data.
+
+## Restore a backup
+
+Restoring replaces everything in `nomad` with the backup, so make a fresh backup first.
+Then stop the API and run, with your file name:
+
+```powershell
+& "C:\Program Files\PostgreSQL\17\bin\pg_restore.exe" -h localhost -U nomad_app -d nomad --clean backend\database\backups\nomad-2026-12-18-1041.dump
+```
+
+It asks for the `nomad_app` password from `backend/appsettings.Local.json`. (Not run while
+writing this guide, because it overwrites `nomad`.)
+
+## Add a migration
+
+To change the tables, add a new script with the next number and a short name, for example
+`008_add_notes.sql`. Then restart the API: it runs every script it hasn't run yet, in name
+order, each in its own transaction, and records the file name in `schema_versions`.
+
+Never edit a script that has already run anywhere. The API only remembers the file name, so it
+would skip your edited file, and the change would never reach a database that ran the old one.
+Fix a mistake with a new script instead.
+
+The scripts are built into the API, so a new one needs a rebuild; `dotnet watch` does that for
+you.
+
+## Give someone a role
+
+Everyone who opens the app starts as a Guest, who can only look. Give a person a role with:
+
+```powershell
+.\backend\database\nomad-db.ps1 set-role 'DOMAIN\name' Manager
+```
+
+The roles are Guest, Developer and Manager. The change applies from their next request. See who has
+signed in, and their roles:
+
+```powershell
+.\backend\database\nomad-db.ps1 users
+```
+
+Add `-Test` to either command to work on `nomad_test` instead.
+
+## More details
+
+**Other commands.** `shell` opens `psql` on `nomad` (add `-Test` for `nomad_test`; `\q` leaves).
+`reset-test` empties `nomad_test` and refuses any database whose name doesn't end in `_test`.
+Neither was run while writing this guide: one is interactive, and the other empties the test
+database. `compact-rosters` counts stored days that equal the person's roster and changes
+nothing; add `-Apply` to delete them. Each of those days still shows the same code, from the
+roster.
+
+**How the schedule is stored.** Each person can follow a roster (14/14 or 5/4) from a cycle
+start, and the API works out every day from it. Only days that differ from the roster are stored
+in `schedule_entries`, and a stored empty code means "left empty on purpose". That is why any
+year works without setting it up first.
+
+**Tables.**
 
 ```
 departments 1─* teams 1─* employees 1─* schedule_entries *─1 shift_codes
 ```
 
-| Table              | Columns                                                                                                                                            | Notes                                                                                                                                                                                                                          |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `departments`      | `id`, `name`, `sort_order`, `archived_at`                                                                                                          | e.g. GEOLOGY. Name is unique among active departments; deleting one sets `archived_at`.                                                                                                                                        |
-| `teams`            | `id`, `department_id`, `name`, `archived_at`                                                                                                       | Name is unique among the department's active teams; deleting one sets `archived_at`.                                                                                                                                           |
-| `employees`        | `id`, `team_id`, `surname`, `given_name`, `register_no` (unique), `work_phone`, `roster`, `cycle_start`, `archived_at`, `created_at`, `updated_at` | `roster` is 14/14 (14 site, 14 rest) or 5/4 (35 site, 28 rest) with its `cycle_start`, or both empty. Removing someone sets `archived_at`; their past schedule stays and they can be restored. A register number stays theirs. |
-| `shift_codes`      | `code` (key), `name_mn`, `name_en`, `color` (`#rrggbb`), `sort_order`                                                                              | Renaming a code updates the schedule too.                                                                                                                                                                                      |
-| `schedule_entries` | `employee_id`, `work_date`, `code`, `updated_at`, `updated_by`                                                                                     | One row per filled cell; key is `(employee_id, work_date)`. An empty cell has no row, so any year works.                                                                                                                       |
-| `schema_versions`  | `script`, `applied_at`                                                                                                                             | Made by the migrator: which `0*.sql` files have run.                                                                                                                                                                           |
-
-Rules the database enforces: names can't be blank, colours must be `#rrggbb`, and a
-code that a day still uses can't be deleted. People, teams and departments are never deleted, only
-archived, so old schedules always point at real rows.
-
-## Changing the tables
-
-Add a new numbered file, for example `003_add_notes.sql`. Never edit a file that has
-already run: the migrator skips it, so your change would never reach existing databases.
-Files here are built into `Nomad.Api`, so rebuild the backend after adding one.
+`roster_periods` holds each person's roster history, and `app_users` holds accounts and roles.
+People, teams and departments are archived rather than deleted, so old schedules always point at
+real rows. The app does not use `change_log`; its rows are kept.
