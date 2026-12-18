@@ -42,15 +42,17 @@ public sealed class ChangesRepository(Database database)
         if (wanted.FirstOrDefault(c => !known.Contains(c)) is { } unknown)
             throw new ChangeRefusedException($"Code {unknown} doesn't exist.");
 
-        var current = (await connection.QueryAsync<(int Id, int Day, string Code)>("""
-            SELECT s.employee_id, s.work_date - make_date(@year, 1, 1), s.code
+        var current = (await connection.QueryAsync<(int Id, int Day, string Code, string By, DateTime At)>("""
+            SELECT s.employee_id, s.work_date - make_date(@year, 1, 1), s.code, s.updated_by, s.updated_at
               FROM schedule_entries s
               JOIN unnest(@ids::int[], @days::int[]) AS c(id, day)
                 ON s.employee_id = c.id AND s.work_date = make_date(@year, 1, 1) + c.day
             """, new { year = changes.Year, ids, days }, tx))
-            .ToDictionary(c => (c.Id, c.Day), c => c.Code);
+            .ToDictionary(c => (c.Id, c.Day));
         var conflicts = cells
-            .Select(c => new Conflict(c.EmployeeId, c.Day, c.Before, current.GetValueOrDefault((c.EmployeeId, c.Day), "")))
+            .Select(c => current.TryGetValue((c.EmployeeId, c.Day), out var now)
+                ? new Conflict(c.EmployeeId, c.Day, c.Before, now.Code, now.By, now.At)
+                : new Conflict(c.EmployeeId, c.Day, c.Before, ""))
             .Where(c => c.Expected != c.Actual)
             .ToList();
         if (conflicts.Count > 0) throw new ConflictException(conflicts);
@@ -84,6 +86,8 @@ public sealed class ChangesRepository(Database database)
         }, tx);
 
         var removedCodes = await RemoveCodesAsync(connection, tx, changes.RemovedCodes ?? []);
+        await ChangeLog.WriteAsync(connection, tx, savedBy, changes.Year, cells, changes.Codes ?? [],
+            changes.RemovedCodes ?? [], changes.Roster, newIds);
         await tx.CommitAsync(cancel);
         return new SaveResult(cells.Count, codes, people, removedCodes);
     }

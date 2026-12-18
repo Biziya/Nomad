@@ -53,7 +53,9 @@ public class ChangesRepositoryTests
 
         var e = await Assert.ThrowsAsync<ConflictException>(() => new ChangesRepository(database).SaveAsync(save, "tester"));
 
-        Assert.Equal([new Conflict(altan, 0, "S", "UB")], e.Conflicts);
+        var conflict = Assert.Single(e.Conflicts);
+        Assert.Equal((altan, 0, "S", "UB", "test"), (conflict.EmployeeId, conflict.Day, conflict.Expected, conflict.Actual, conflict.By));
+        Assert.NotNull(conflict.At);
         Assert.Equal(["UB", ""], (await DaysAsync(database, altan))[..2]);
         Assert.DoesNotContain((await new CodeRepository(database).ListAsync()), c => c.Code == "YY");
     }
