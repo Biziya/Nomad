@@ -16,6 +16,6 @@ public static class HealthEndpoints
             return await database.IsReachableAsync(limit.Token)
                 ? Results.NoContent()
                 : Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
-        });
+        }).AllowAnonymous();
     }
 }

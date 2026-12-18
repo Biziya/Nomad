@@ -21,6 +21,7 @@ public static class DatabaseSetup
             builder.Services.AddSingleton<ScheduleRepository>();
             builder.Services.AddSingleton<BrowserImportRepository>();
             builder.Services.AddSingleton<ChangesRepository>();
+            builder.Services.AddSingleton<UserRepository>();
         }
     }
 

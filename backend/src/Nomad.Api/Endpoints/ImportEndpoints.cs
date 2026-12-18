@@ -1,3 +1,4 @@
+using Nomad.Api.Auth;
 using Nomad.Api.Import;
 using Nomad.Data;
 using Nomad.Data.Repositories;
@@ -18,7 +19,7 @@ public static class ImportEndpoints
                 return DatabaseErrors.Unavailable();
             try
             {
-                var by = $"browser import ({Environment.UserDomainName}\\{Environment.UserName})";
+                var by = $"browser import ({context.User.Account()})";
                 return Results.Ok(await import.ImportAsync(data, by, cancel));
             }
             catch (DatabaseNotEmptyException e)
@@ -35,6 +36,6 @@ public static class ImportEndpoints
             {
                 return Results.Problem(title: e.Message, statusCode: StatusCodes.Status400BadRequest);
             }
-        }).WithRequestTimeout(TimeSpan.FromMinutes(1));
+        }).WithRequestTimeout(TimeSpan.FromMinutes(1)).RequireAuthorization(Access.Editors);
     }
 }
