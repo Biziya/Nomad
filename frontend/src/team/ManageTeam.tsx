@@ -1,4 +1,3 @@
-import type { Notify } from '../shared/toasts'
 import type { useWorkerDrag } from './useWorkerDrag'
 
 import { useState, type ReactNode } from 'react'
@@ -16,9 +15,7 @@ export function ManageTeam({
   edit,
   drag,
   controls,
-  notify,
 }: {
-  notify: Notify
   drag: ReturnType<typeof useWorkerDrag>
   controls: ReactNode
   roster: Roster

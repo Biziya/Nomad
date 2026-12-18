@@ -5,7 +5,6 @@ import {
   parseTeam,
   headers,
   renameDepartment,
-  renameTeam,
   removeEmpty,
   moveWorker,
 } from '../src/team/team.ts'

@@ -16,6 +16,16 @@ type Drag = {
   moved: boolean
   last?: Point
 }
+/** The grid cell a pointer event hit, from its data-row and data-col. */
+function point(element: EventTarget) {
+  if (
+    !(element instanceof HTMLButtonElement) ||
+    element.dataset.row === undefined
+  )
+    return null
+  return { row: Number(element.dataset.row), col: Number(element.dataset.col) }
+}
+
 export function useRange(
   rows: Employee[],
   offset: number,
@@ -122,14 +132,6 @@ export function useRange(
   }
 
   // Delegate events so unchanged rows always use the latest selection and edits.
-  function point(target: EventTarget) {
-    if (
-      !(target instanceof HTMLButtonElement) ||
-      target.dataset.row === undefined
-    )
-      return null
-    return { row: Number(target.dataset.row), col: Number(target.dataset.col) }
-  }
   const events = {
     onPointerDown: (e: PointerEvent<HTMLTableElement>) => {
       const p = point(e.target)

@@ -36,6 +36,7 @@ export function useYearSwitch({
     if (next.current === null) return
     setMonth(next.current)
     next.current = null
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- runs once the new year has loaded
   }, [year, setMonth])
 
   function leave(to: Target) {

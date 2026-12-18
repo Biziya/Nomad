@@ -48,11 +48,11 @@ function origins(base: Roster, renames: RenameRecord[]) {
       departments.delete(r.from)
       if (origin) departments.set(r.to, origin)
       teams = new Map(
-        [...teams].map(([key, origin]) => {
+        [...teams].map(([key, teamOrigin]) => {
           const [department, name] = key.split('\u0000')
           return [
             unitKey(department === r.from ? r.to : department, name),
-            origin,
+            teamOrigin,
           ]
         }),
       )

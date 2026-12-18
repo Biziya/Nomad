@@ -201,8 +201,8 @@ function RosterEditor({
         onAccept={() => {
           try {
             apply(removeEmpty(roster, target.name, target.team))
-          } catch (e) {
-            setError((e as Error).message)
+          } catch (problem) {
+            setError((problem as Error).message)
           }
         }}
       >
@@ -284,8 +284,8 @@ function RosterEditor({
                 ],
               })
             }
-          } catch (e) {
-            setError((e as Error).message)
+          } catch (problem) {
+            setError((problem as Error).message)
           }
         }}
       >

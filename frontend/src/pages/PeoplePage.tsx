@@ -4,12 +4,11 @@ import { mergeRoster } from '../team/team'
 
 /** People & teams (managers): departments and teams, add a worker, removed people. */
 export function PeoplePage() {
-  const { roster, team, notify, controls, selected, filter } = useWorkspace()
+  const { roster, team, controls, selected, filter } = useWorkspace()
   return (
     <div className="people-page">
       <ManageTeam
         key={team.revision}
-        notify={notify}
         controls={controls}
         drag={team.drag}
         roster={roster}

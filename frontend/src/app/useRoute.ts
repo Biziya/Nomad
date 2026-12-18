@@ -11,6 +11,7 @@ export function useRoute(
   onNavigate: () => void,
 ): Route {
   const [route, setRoute] = useState(() => routeOf(location.hash))
+  // Listens once; onNavigate only calls state setters, which never change.
   useEffect(() => {
     const navigate = () => {
       onNavigate()
@@ -18,6 +19,7 @@ export function useRoute(
     }
     window.addEventListener('hashchange', navigate)
     return () => window.removeEventListener('hashchange', navigate)
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies, react-hooks/exhaustive-deps -- see above
   }, [])
   return allowed(route, role) ? route : 'schedule'
 }

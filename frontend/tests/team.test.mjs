@@ -94,7 +94,6 @@ test('import trims fields, formats initials first and preserves phone zeros', ()
 })
 
 test('a roster needs a cycle start, and no roster clears it', () => {
-  const worker = roster.workers[0]
   const edit = { updated: worker, next: roster }
   const set = withRoster(edit, '5/4', '2027-01-16')
   assert.deepEqual(

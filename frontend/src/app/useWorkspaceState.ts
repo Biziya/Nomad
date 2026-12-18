@@ -44,7 +44,6 @@ export function useWorkspaceState({
   const [role, setRole] = usePreviewRole(notify)
   const guest = role === 'Guest'
   const manager = role === 'Manager'
-  const route = useRoute({ guest, manager }, () => grid.reset())
   const [help, showHelp] = useState(false)
   const [addingCode, setAddingCode] = useState(false)
   const history = useHistory(role)
@@ -102,6 +101,7 @@ export function useWorkspaceState({
     }
   }
   const grid = useRange(rows, days[0].index, days.length, cells, saveCells)
+  const route = useRoute({ guest, manager }, () => grid.reset())
   const saver = useSave({ unsaved, roster, notify, reload, year, history })
   useSaveShortcut(guest || !unsaved.count, () => void saver.save())
   const years = useYearSwitch({
