@@ -4,6 +4,9 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Warnings fail the build, so they get fixed instead of piling up. -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
     <!-- The test project and the git-ignored backups sit inside this folder; keep them out of the API build. -->
     <DefaultItemExcludes>$(DefaultItemExcludes);tests/**;database/backups/**</DefaultItemExcludes>
   </PropertyGroup>

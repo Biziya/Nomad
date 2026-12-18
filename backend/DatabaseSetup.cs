@@ -32,18 +32,17 @@ public static class DatabaseSetup
         var database = app.Services.GetService<Database>();
         if (database is null)
         {
-            log.LogWarning("ConnectionStrings:Nomad is not set; running without a database. See README.");
+            log.NoDatabase();
             return;
         }
         try
         {
             var applied = await Migrator.MigrateAsync(database);
-            log.LogInformation("Database ready; applied {Count} new script(s): {Scripts}",
-                applied.Count, string.Join(", ", applied));
+            log.DatabaseReady(applied.Count, applied);
         }
         catch (Exception e) when (e is Npgsql.NpgsqlException or TimeoutException)
         {
-            log.LogError(e, "Could not reach or update the database; /api/health will report 503.");
+            log.DatabaseFailed(e);
         }
     }
 }

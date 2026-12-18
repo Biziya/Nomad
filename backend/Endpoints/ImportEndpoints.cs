@@ -26,7 +26,7 @@ public static class ImportEndpoints
             {
                 return Results.Problem(title: e.Message, statusCode: StatusCodes.Status409Conflict);
             }
-            catch (PostgresException e) when (e.SqlState.StartsWith("23"))
+            catch (PostgresException e) when (e.SqlState.StartsWith("23", StringComparison.Ordinal))
             {
                 // Constraint failures: unknown code, duplicate, blank name and the like.
                 return Results.Problem(title: "The database refused the import: " + e.MessageText,

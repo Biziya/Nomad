@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Nomad.Api.Data;
 using Nomad.Api.Data.Repositories;
@@ -34,7 +35,7 @@ public static partial class ChangeCheck
             if (c.Before == c.After) return $"Employee {c.EmployeeId}, day {c.Day + 1}: nothing changes.";
         }
         if (cells.GroupBy(c => (c.EmployeeId, c.NewKey, c.Day)).FirstOrDefault(g => g.Count() > 1) is { } twice)
-            return $"Employee {twice.Key.NewKey ?? twice.Key.EmployeeId.ToString()}, day {twice.Key.Day + 1} is changed twice.";
+            return $"Employee {twice.Key.NewKey ?? twice.Key.EmployeeId.ToString(CultureInfo.InvariantCulture)}, day {twice.Key.Day + 1} is changed twice.";
 
         foreach (var code in codes)
         {

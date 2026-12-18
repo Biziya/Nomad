@@ -145,7 +145,7 @@ internal static class RosterWriter
 
     // Locks the edited or removed people and compares them with what the screen showed.
     private static async Task CheckPeopleAsync(
-        NpgsqlConnection connection, NpgsqlTransaction tx, IReadOnlyList<(int Id, PersonValues Before)> edits)
+        NpgsqlConnection connection, NpgsqlTransaction tx, List<(int Id, PersonValues Before)> edits)
     {
         if (edits.Count == 0) return;
         var rows = (await connection.QueryAsync<Row>("""
