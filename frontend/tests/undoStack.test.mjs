@@ -1,12 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createHistory } from '../src/shared/history.ts'
+import { createUndoStack } from '../src/shared/undoStack.ts'
 
 test('mixed operations undo and redo in order', () => {
-  const history = createHistory()
+  const undoStack = createUndoStack()
   const state = { schedule: 0, team: 0, codes: 0 }
   for (const key of Object.keys(state))
-    history.commit(
+    undoStack.commit(
       key,
       0,
       1,
@@ -17,13 +17,13 @@ test('mixed operations undo and redo in order', () => {
       key === 'team',
       'Manager',
     )
-  for (let i = 0; i < 3; i++) history.travel(false, 'Manager')
+  for (let i = 0; i < 3; i++) undoStack.travel(false, 'Manager')
   assert.deepEqual(state, { schedule: 0, team: 0, codes: 0 })
-  for (let i = 0; i < 3; i++) history.travel(true, 'Manager')
+  for (let i = 0; i < 3; i++) undoStack.travel(true, 'Manager')
   assert.deepEqual(state, { schedule: 1, team: 1, codes: 1 })
 })
 test('only the last 100 entries can be undone', () => {
-  const h = createHistory()
+  const h = createUndoStack()
   let value = 0
   for (let i = 0; i < 110; i++)
     h.commit(
@@ -41,7 +41,7 @@ test('only the last 100 entries can be undone', () => {
   assert.equal(value, 10)
 })
 test('failed save or undo preserves both stacks and successful edits clear redo', () => {
-  const h = createHistory()
+  const h = createUndoStack()
   let ok = true
   h.commit('A', 0, 1, () => ok, false, 'Manager')
   ok = false
@@ -58,7 +58,7 @@ test('failed save or undo preserves both stacks and successful edits clear redo'
   assert.equal(h.redo, undefined)
 })
 test('role changes gate commits, undo and redo', () => {
-  const h = createHistory()
+  const h = createUndoStack()
   h.commit('team', 0, 1, () => true, true, 'Manager')
   assert.equal(h.travel(false, 'Developer'), undefined)
   assert.equal(h.travel(false, 'Guest'), undefined)
@@ -75,14 +75,14 @@ test('role changes gate commits, undo and redo', () => {
 })
 
 test('refresh clears both stacks, including edits hidden by the current role', () => {
-  const history = createHistory()
-  assert.equal(history.hasEntries, false)
-  history.commit('move', 0, 1, () => true, true, 'Manager')
-  history.commit('edit', 1, 2, () => true, false, 'Manager')
-  history.travel(false, 'Manager')
-  assert.equal(history.hasEntries, true)
-  history.clear()
-  assert.equal(history.hasEntries, false)
-  assert.equal(history.travel(false, 'Manager'), undefined)
-  assert.equal(history.travel(true, 'Manager'), undefined)
+  const undoStack = createUndoStack()
+  assert.equal(undoStack.hasEntries, false)
+  undoStack.commit('move', 0, 1, () => true, true, 'Manager')
+  undoStack.commit('edit', 1, 2, () => true, false, 'Manager')
+  undoStack.travel(false, 'Manager')
+  assert.equal(undoStack.hasEntries, true)
+  undoStack.clear()
+  assert.equal(undoStack.hasEntries, false)
+  assert.equal(undoStack.travel(false, 'Manager'), undefined)
+  assert.equal(undoStack.travel(true, 'Manager'), undefined)
 })

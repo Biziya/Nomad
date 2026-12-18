@@ -9,7 +9,7 @@ export function allowed(step: Step | undefined, role: string) {
     ? step
     : undefined
 }
-export function createHistory() {
+export function createUndoStack() {
   const past: Step[] = []
   const future: Step[] = []
   return {

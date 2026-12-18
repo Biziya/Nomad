@@ -14,7 +14,7 @@ const palette = [
   '#ebd8f5',
 ]
 
-export function SettingsPage({
+export function CodeList({
   entries,
   add,
   remove,

@@ -1,8 +1,5 @@
 import { useWorkspace } from '../app/workspace'
-import {
-  SettingsPage as CodeList,
-  AddCodeDialog,
-} from '../settings/SettingsPage'
+import { CodeList, AddCodeDialog } from '../settings/CodeList'
 
 /** Settings: the shift codes, with Add code and delete for non-guests. */
 export function SettingsPage() {

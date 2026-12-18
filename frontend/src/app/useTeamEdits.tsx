@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { TeamDialogs } from '../team/TeamDialogs'
-import type { EditTarget } from '../team/RosterEditor'
+import type { EditTarget } from '../team/RosterDialog'
 import type { Transfer } from '../team/TransferPrompts'
 import { useWorkerDrag } from '../team/useWorkerDrag'
 import type { Roster } from '../team/team'

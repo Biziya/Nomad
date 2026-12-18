@@ -1,4 +1,4 @@
-import { editMessage, RosterDialog, type EditTarget } from './RosterEditor'
+import { editMessage, RosterDialog, type EditTarget } from './RosterDialog'
 import { DropList, TransferDialog, type Transfer } from './TransferPrompts'
 import type { useWorkerDrag } from './useWorkerDrag'
 import { moveWorker, type Roster } from './team'

@@ -79,7 +79,7 @@
   .team-button:focus-visible,
   .primary:focus-visible,
   button.control:focus-visible,
-  .history-controls button:focus-visible {
+  .undo-redo button:focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
   }

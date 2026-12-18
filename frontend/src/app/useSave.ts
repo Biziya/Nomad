@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { api, ApiError, type ChangeSet } from '../shared/api'
 import type { Notify } from '../shared/toasts'
-import type { useHistory } from '../shared/useHistory'
+import type { useUndo } from '../shared/useUndo'
 import { displayName, type Roster } from '../team/team'
 import type { DatabaseView } from './fromDatabase'
 import { conflictSummary } from './pending'
@@ -26,14 +26,14 @@ export function useSave({
   notify,
   reload,
   year,
-  history,
+  undoStack,
 }: {
   unsaved: ReturnType<typeof usePending>
   roster: Roster
   notify: Notify
   reload: (quiet?: boolean) => Promise<DatabaseView | null>
   year: number
-  history: ReturnType<typeof useHistory>
+  undoStack: ReturnType<typeof useUndo>
 }) {
   const [saving, setSaving] = useState(false)
   const [conflicts, setConflicts] = useState<Set<string>>(() => new Set())
@@ -60,7 +60,7 @@ export function useSave({
       await api.saveChanges(body)
       await reload(true)
       unsaved.clear()
-      history.clear()
+      undoStack.clear()
       setConflicts(new Set())
       const count = size(body)
       notify(
@@ -84,7 +84,7 @@ export function useSave({
       const clashed = new Set(found.map((c) => c.employeeId + '-' + c.day))
       unsaved.dropConflicts(clashed, people.length > 0)
       // Undo would bring back an edit that clashes with theirs.
-      history.clear()
+      undoStack.clear()
       setConflicts(clashed)
       const who = [...new Set(found.map((c) => c.by).filter(Boolean))]
       notify(

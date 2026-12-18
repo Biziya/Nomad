@@ -7,7 +7,7 @@ import { months, type monthDays } from './calendar'
 import type { groupWorkers } from './groups'
 import type { useRange } from './useRange'
 import type { useWorkerDrag } from '../team/useWorkerDrag'
-import type { EditTarget } from '../team/RosterEditor'
+import type { EditTarget } from '../team/RosterDialog'
 import type { Entry } from '../data'
 import { codeStyle } from '../components/Badge'
 type Props = {

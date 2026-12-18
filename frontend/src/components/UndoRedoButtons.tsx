@@ -2,7 +2,7 @@ import { Redo2, Undo2 } from 'lucide-react'
 
 type Step = { label: string } | null | undefined
 
-export function HistoryControls({
+export function UndoRedoButtons({
   undo,
   redo,
   travel,
@@ -12,7 +12,7 @@ export function HistoryControls({
   travel: (forward: boolean) => void
 }) {
   return (
-    <div className="history-controls">
+    <div className="undo-redo">
       <button
         type="button"
         disabled={!undo}

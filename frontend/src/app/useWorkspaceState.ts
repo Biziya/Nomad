@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useToast } from '../shared/useToast'
-import { useHistory } from '../shared/useHistory'
+import { useUndo } from '../shared/useUndo'
 import { groupWorkers } from '../schedule/groups'
 import { today, monthDays, daysIn } from '../schedule/calendar'
 import { useRange } from '../schedule/useRange'
@@ -46,8 +46,8 @@ export function useWorkspaceState({
   const manager = role === 'Manager'
   const [help, showHelp] = useState(false)
   const [addingCode, setAddingCode] = useState(false)
-  const history = useHistory(role)
-  const unsaved = usePending(view, history)
+  const undoStack = useUndo(role)
+  const unsaved = usePending(view, undoStack)
   const roster = unsaved.roster
   const [query, search] = useState('')
   const [departmentFilter, filter] = useState<string[] | null>(null)
@@ -102,7 +102,7 @@ export function useWorkspaceState({
   }
   const grid = useRange(rows, days[0].index, days.length, cells, saveCells)
   const route = useRoute({ guest, manager }, () => grid.reset())
-  const saver = useSave({ unsaved, roster, notify, reload, year, history })
+  const saver = useSave({ unsaved, roster, notify, reload, year, undoStack })
   useSaveShortcut(guest || !unsaved.count, () => void saver.save())
   const years = useYearSwitch({
     year,
@@ -110,14 +110,14 @@ export function useWorkspaceState({
     month,
     setMonth,
     unsaved,
-    history,
+    undoStack,
     save: saver.save,
     reset: grid.reset,
   })
   const edits = useEditControls({
     guest,
     busy: grid.editing || addingCode || help || !!years.asking || saver.saving,
-    history,
+    undoStack,
     notify,
     team,
     resetView,

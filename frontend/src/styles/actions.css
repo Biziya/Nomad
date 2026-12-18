@@ -28,10 +28,10 @@
   .team-save {
     @apply mt-[18px] flex flex-wrap items-center justify-end gap-3 border-0 border-t border-solid border-line pt-[14px] text-[13px] text-muted;
   }
-  .history-controls {
+  .undo-redo {
     @apply h-8 overflow-hidden;
   }
-  .history-controls button {
+  .undo-redo button {
     @apply h-full rounded-none;
   }
 }

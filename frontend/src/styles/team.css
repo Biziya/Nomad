@@ -96,20 +96,20 @@
   .team-tools .tabs {
     @apply m-0;
   }
-  .history-controls {
+  .undo-redo {
     @apply flex items-center rounded-lg border border-solid border-line bg-surface shadow-xs;
   }
-  .history-controls button {
+  .undo-redo button {
     @apply h-[30px] gap-1 rounded-lg px-3 text-[13px] font-medium text-primary disabled:text-muted disabled:opacity-60;
   }
-  .history-controls button + button {
+  .undo-redo button + button {
     @apply border-l border-solid border-line rounded-l-none;
   }
-  .history-controls button:enabled:hover,
+  .undo-redo button:enabled:hover,
   .directory-row.unit:hover {
     background: var(--color-primary-soft);
   }
-  .history-controls svg {
+  .undo-redo svg {
     @apply w-4 h-4;
   }
   .organization p {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { useHistory } from '../shared/useHistory'
+import type { useUndo } from '../shared/useUndo'
 import type { usePending } from './usePending'
 
 type Target = { year: number; month: number }
@@ -15,7 +15,7 @@ export function useYearSwitch({
   month,
   setMonth,
   unsaved,
-  history,
+  undoStack,
   save,
   reset,
 }: {
@@ -24,7 +24,7 @@ export function useYearSwitch({
   month: number
   setMonth: (month: number) => void
   unsaved: ReturnType<typeof usePending>
-  history: ReturnType<typeof useHistory>
+  undoStack: ReturnType<typeof useUndo>
   /** Resolves true once nothing is left unsaved. */
   save: () => Promise<boolean>
   reset: () => void
@@ -42,7 +42,7 @@ export function useYearSwitch({
   function leave(to: Target) {
     setAsking(null)
     reset()
-    history.clear()
+    undoStack.clear()
     unsaved.clear()
     next.current = to.month
     setYear(to.year)
