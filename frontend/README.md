@@ -34,13 +34,14 @@ nothing to save it still reads **Save to database** but is greyed out; with chan
 with an amber count.
 
 **Years.** The app opens on today's year. Clicking the month (e.g. **December 2026**) opens a
-panel with the year and its 12 months; the year control (‹ 2026 ›) and the month arrows
+panel with the year (‹ 2026 ›) and its 12 months; it and the month arrows
 (past December or before January) open another year; a year with nothing saved opens empty,
 with the whole team listed. Unsaved changes belong to their year, so leaving a year with
 any asks first: **Save first**, **Discard and open 2027**, or **Stay in 2026**.
 
-> **Hidden for now:** Fill rotation, Fill from rosters and Went to site are switched off with
-> `showFills = false` in `src/schedule/SelectionBar.tsx`; set it to `true` to show them again.
+> **Not in the app for now:** Fill rotation, Fill from rosters and Went to site are no longer
+> wired into the screen. Their dialogs, `app/useRotation.tsx` and `schedule/rotation.ts` stay
+> for the planned roster-based schedule, which reuses their logic.
 
 **Fill rotation** (managers, above the grid) repeats a pattern of codes for chosen people
 from a start day to an end day: ready-made 14/14, 14/14 with travel, 5/4 weeks, 28/28 and 21/7, or your
@@ -141,7 +142,7 @@ frontend/
 | `useCodeEdits.ts`     | Adding and deleting codes as unsaved changes; a code in use on screen can't be deleted.                                                                                   |
 | `useTeamEdits.tsx`    | The manager's team dialogs; each team edit becomes an unsaved change with undo.                                                                                           |
 | `SaveDialog.tsx`      | The Save review window, plus `useSaveFlow`: Save (optionally followed by a next step), Discard (undoable) and Refresh (keeps unsaved edits).                              |
-| `useRotation.tsx`     | Opens Fill rotation, Fill from rosters or Went to site from the grid's selection (its people and first day).                                                              |
+| `useRotation.tsx`     | Not wired in for now. Opens Fill rotation, Fill from rosters or Went to site from the grid's selection (its people and first day).                                                              |
 | `useYearSwitch.tsx`   | Opens a month in any year; leaving a year with unsaved changes asks: save first, discard or stay.                                                                         |
 | `useEditControls.tsx` | Undo/redo and Save/Discard buttons and their shortcuts (Ctrl+Z, Ctrl+Y, Ctrl+S).                                                                                          |
 | `MoveDataDialog.tsx`  | Shown once while the database is empty: lists what this browser holds and moves it into the database on "Move data". The browser copy is left as it was.                  |
@@ -174,9 +175,9 @@ frontend/
 | File                   | What it does                                                                                                                                                                       |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ScheduleTable.tsx`    | The year grid: sticky name columns, month headers, one cell per day; marks unsaved cells and people.                                                                               |
-| `ScheduleToolbar.tsx`  | Search, department filter, month picker and arrows, year control (crossing year ends) and Today above the grid.                                                                    |
+| `ScheduleToolbar.tsx`  | Search, department filter, month picker and arrows (crossing year ends) and Today above the grid.                                                                    |
 | `MonthPicker.tsx`      | The month on screen; opens a panel with the year (‹ 2026 ›) and its 12 months, today's month dotted; arrow keys, Esc and click-outside.                                            |
-| `SelectionBar.tsx`     | The action bar: undo/redo, employee count, Fill rotation and Fill from rosters (managers) and selected-cell actions (Assign code, Went to site, Clear).                            |
+| `SelectionBar.tsx`     | The action bar: undo/redo, employee count and selected-cell actions (Assign code, Clear).                            |
 | `rotation.ts`          | Pure rotation logic: presets, the code on each cycle day, step checks, the cells a fill changes, roster fills counted from each cycle start, and how early or late a trip started. |
 | `RotationDialog.tsx`   | Fill rotation: pattern steps, dates, cycle start, fill empty or overwrite, preview, Apply.                                                                                         |
 | `RosterFillDialog.tsx` | Fill from rosters: people with a roster, dates, fill empty or overwrite, preview, Apply.                                                                                           |

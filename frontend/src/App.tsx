@@ -27,7 +27,6 @@ import { useCodeEdits } from './app/useCodeEdits'
 import { useSettingsPage } from './app/useSettingsPage'
 import { useYearSwitch } from './app/useYearSwitch'
 import { useEditControls } from './app/useEditControls'
-import { useRotation } from './app/useRotation'
 import { touchedPeople } from './app/rosterChanges'
 import type { Changes, Employee } from './schedule/range'
 import { scrollToToday, trimLeadingSpace } from './app/shortcuts'
@@ -170,18 +169,6 @@ function Workspace({
     scheduleChanges,
     saveCells,
   )
-  const rotation = useRotation({
-    roster,
-    daysOf: (id) => view.days.get(id),
-    year,
-    cells: scheduleChanges,
-    entries,
-    lookup,
-    rows,
-    monthStart: days[0].index,
-    range: grid.range,
-    apply: saveCells,
-  })
   const saveFlow = useSaveFlow({
     unsaved,
     roster,
@@ -212,7 +199,6 @@ function Workspace({
       addingCode ||
       help ||
       !!years.dialog ||
-      !!rotation.dialog ||
       (!!moveData && !moveLater),
     history: editHistory,
     notify,
@@ -291,7 +277,6 @@ function Workspace({
               edit={() => grid.edit(true)}
               clear={() => grid.assign('')}
               deselect={grid.reset}
-              fills={manager ? rotation : undefined}
             />
             <ScheduleTable
               frame={frame}
@@ -320,7 +305,6 @@ function Workspace({
         />
       )}
       {years.dialog}
-      {rotation.dialog}
       {saveFlow.dialog}
       {team.dialogs(
         controls,
