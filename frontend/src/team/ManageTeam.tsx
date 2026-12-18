@@ -6,9 +6,8 @@ import { findTeam, headers, parseTeam, type Roster } from './team'
 import { Placement, WorkerFields, type EditTarget } from './RosterEditor'
 import { TeamDirectory } from './TeamDirectory'
 import { RemovedPeople } from './RemovedPeople'
-import { ExcelImport } from './ExcelImport'
 
-const tabs = ['Departments & teams', 'Worker', 'Import Excel', 'Removed people']
+const tabs = ['Departments & teams', 'Worker', 'Removed people']
 
 export function ManageTeam({
   roster,
@@ -18,11 +17,8 @@ export function ManageTeam({
   drag,
   controls,
   notify,
-  excel,
 }: {
   notify: Notify
-  /** Everything the Import Excel tab needs except the team itself. */
-  excel: Omit<Parameters<typeof ExcelImport>[0], 'roster'>
   drag: ReturnType<typeof useWorkerDrag>
   controls: ReactNode
   roster: Roster
@@ -106,9 +102,7 @@ export function ManageTeam({
         }
       >
         <div>
-          {tab === 'Import Excel' ? (
-            <ExcelImport roster={roster} {...excel} />
-          ) : (
+          {
             <form
               key={tab}
               className={directory ? 'create-team' : undefined}
@@ -137,7 +131,10 @@ export function ManageTeam({
                     'Enter a surname, given name and register number.',
                   )
                 setError('')
-                if (check([headers, values]) && directory) {
+                const added = check([headers, values])
+                // The worker form stays open on the People page: empty it for the next one.
+                if (added && !directory) e.currentTarget.reset()
+                if (added && directory) {
                   setLastDepartment(department)
                   requestAnimationFrame(() => {
                     const units = document.querySelectorAll<HTMLElement>(
@@ -173,7 +170,7 @@ export function ManageTeam({
                 {directory ? 'Add team' : 'Add worker'}
               </button>
             </form>
-          )}
+          }
           {problem && <p role="alert">{problem}</p>}
           {directory && (
             <p className="mt-[14px] text-[12px] text-muted">

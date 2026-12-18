@@ -1,23 +1,43 @@
 import { useState, useEffect, type ReactNode } from 'react'
 import {
   CalendarDays,
+  FileUp,
   Settings,
+  Users,
   ChevronsLeft,
   ChevronsRight,
   CircleHelp,
   RefreshCw,
 } from 'lucide-react'
 import { UserCard } from './UserCard'
+import { allowed, type Route } from '../app/route'
+
+const pages: { route: Route; label: string; icon: ReactNode }[] = [
+  { route: 'schedule', label: 'Schedule', icon: <CalendarDays /> },
+  { route: 'people', label: 'People & teams', icon: <Users /> },
+  { route: 'import', label: 'Import', icon: <FileUp /> },
+  { route: 'settings', label: 'Settings', icon: <Settings /> },
+]
+
+/** The header title of each page. */
+export const titles: Record<Route, string> = {
+  schedule: 'Employee schedule',
+  people: 'People & teams',
+  import: 'Import',
+  settings: 'Settings',
+}
 export function Sidebar({
   collapsed,
   toggle,
   guest,
-  settings,
+  manager,
+  route,
 }: {
   collapsed: boolean
   toggle: (v: boolean) => void
   guest: boolean
-  settings: boolean
+  manager: boolean
+  route: Route
 }) {
   return (
     <aside>
@@ -37,24 +57,20 @@ export function Sidebar({
         {collapsed ? <ChevronsRight /> : <ChevronsLeft />}
       </button>
       <nav>
-        <a
-          href="#schedule"
-          aria-label="Schedule"
-          className={!settings ? 'active' : ''}
-        >
-          <CalendarDays />
-          <span>Schedule</span>
-        </a>
-        {!guest && (
-          <a
-            href="#settings"
-            aria-label="Settings"
-            className={settings ? 'active' : ''}
-          >
-            <Settings />
-            <span>Settings</span>
-          </a>
-        )}
+        {pages
+          .filter((p) => allowed(p.route, { guest, manager }))
+          .map((p) => (
+            <a
+              key={p.route}
+              href={'#' + p.route}
+              aria-label={p.label}
+              aria-current={p.route === route ? 'page' : undefined}
+              className={p.route === route ? 'active' : ''}
+            >
+              {p.icon}
+              <span>{p.label}</span>
+            </a>
+          ))}
       </nav>
       <BackendStatus />
       <small className="border-0 text-left text-[11px] text-subtle min-[691px]:border-t min-[691px]:border-solid min-[691px]:border-line min-[691px]:pt-4">
@@ -109,21 +125,21 @@ export function Header({
   setRole,
   refresh,
   showHelp,
-  settings,
+  title,
   save,
 }: {
   refresh: () => void
   role: string
   setRole: (r: string) => void
   showHelp: (v: boolean) => void
-  settings: boolean
+  title: string
   /** Save and Discard; left out for guests. */
   save?: ReactNode
 }) {
   return (
     <header className="line -mx-[26px] h-[76px] flex-none border-0 border-b border-solid border-line px-[26px] max-[981px]:-mx-[14px] max-[981px]:h-[60px] max-[981px]:px-[14px]">
       <h1 className="text-[23px] font-[680] tracking-[-0.75px] max-[691px]:text-[17px]">
-        {settings ? 'Settings' : 'Employee schedule'}
+        {title}
       </h1>
       <div className="actions">
         {save}

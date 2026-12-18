@@ -78,8 +78,16 @@
   form[hidden] {
     @apply hidden;
   }
-  dialog:has(.organization) {
-    width: min(910px, 96vw);
+  /* The People and Import pages scroll on their own below the header. */
+  .people-page,
+  .import-page {
+    @apply min-h-0 overflow-auto pt-[14px];
+  }
+  .import-page {
+    max-width: 960px;
+  }
+  .people-page form:not(.create-team) {
+    max-width: 560px;
   }
   .team-tools {
     @apply flex items-center flex-wrap gap-[5px];

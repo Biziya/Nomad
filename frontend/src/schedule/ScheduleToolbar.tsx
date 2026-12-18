@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Users, Search } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
 import { DepartmentFilter } from './DepartmentFilter'
 import { MonthPicker } from './MonthPicker'
 import {
@@ -16,8 +16,6 @@ type Props = {
   go: (to: { year: number; month: number }) => void
   reset: () => void
   jumpToToday: () => void
-  manager: boolean
-  showTeam: (v: boolean) => void
   query: string
   search: (v: string) => void
   names: string[]
@@ -30,8 +28,6 @@ export function ScheduleToolbar({
   go,
   reset,
   jumpToToday,
-  manager,
-  showTeam,
   query,
   search,
   names,
@@ -75,12 +71,6 @@ export function ScheduleToolbar({
         </button>
       </div>
       <div className="filters">
-        {manager && (
-          <button className="team-button" onClick={() => showTeam(true)}>
-            <Users />
-            People &amp; teams
-          </button>
-        )}
         <label className="control">
           <Search />
           <input
