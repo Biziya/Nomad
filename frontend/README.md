@@ -13,7 +13,6 @@ start ─► useDatabase ─► api.ts ─► GET /api/roster, /api/codes, /api/
         fromDatabase.toView ─► App ─► ScheduleTable (grid), TeamDirectory, SettingsPage
               │
    API down?  └─► StatusScreen: "Can't reach the database" + Retry
-   database empty but this browser has data? ─► MoveDataDialog ─► POST /api/import/browser
 
 edit cells / add code / team edit ─► usePending (memory only, undo/redo) ─► Save to database ─► SaveDialog review
    ─► POST /api/changes ─► saved: reload │ conflict: nothing written, edits stay on screen
@@ -112,7 +111,7 @@ frontend/
 │   ├── components/   reusable pieces: layout, dialogs, toasts, user card
 │   ├── schedule/     the grid: calendar, selection, rules, rendering
 │   ├── settings/     shift code management
-│   ├── shared/       API calls, browser storage, undo history, notifications
+│   ├── shared/       API calls, undo history, notifications
 │   ├── styles/       CSS split by area
 │   └── team/         roster, transfers, removed people, Excel upload
 └── tests/            Node test runner (*.test.mjs)
@@ -126,7 +125,7 @@ frontend/
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `main.tsx`  | Starts React and renders `App`.                                                                                                                   |
 | `App.tsx`   | The whole screen: waits for the database, then wires the schedule, team and settings pages, role preview, undo/redo, toasts and dialogs together. |
-| `data.ts`   | The 28 standard shift codes, the department list and the bundled sample team. The database's `002_seed_shift_codes.sql` is copied from here.      |
+| `data.ts`   | The `Entry` type: a shift code with its Mongolian and English names and its colour. Codes come from the database. |
 | `index.css` | Tailwind setup, the named colours (the colour rules) and shared control styles; imports `styles/*.css`.                                           |
 
 ### src/app/
@@ -134,7 +133,7 @@ frontend/
 | File                  | What it does                                                                                                                                                              |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `useDatabase.ts`      | Loads roster, codes and one year's schedule. Switching years loads quietly (late answers dropped). `reload()` fetches again.                                              |
-| `fromDatabase.ts`     | Turns API answers into what the screen uses (`toView`), and turns this browser's saved data into one import (`toBrowserImport`).                                          |
+| `fromDatabase.ts`     | Turns API answers into what the screen uses (`toView`). |
 | `pending.ts`          | Pure Save logic: which cells really changed, the request body, the review lines ("A. Altan · 3 Mar: S → R"), the conflict message and the Save button and review wording. |
 | `usePending.ts`       | Unsaved cells and codes in memory; warns before the tab closes while anything is unsaved.                                                                                 |
 | `rosterChanges.ts`    | Pure team-diff logic: compares the unsaved team with the database's and finds new departments, teams and people, edits, moves and renames, plus their review lines.       |
@@ -145,7 +144,6 @@ frontend/
 | `useRotation.tsx`     | Not wired in for now. Opens Fill rotation, Fill from rosters or Went to site from the grid's selection (its people and first day).                                                              |
 | `useYearSwitch.tsx`   | Opens a month in any year; leaving a year with unsaved changes asks: save first, discard or stay.                                                                         |
 | `useEditControls.tsx` | Undo/redo and Save/Discard buttons and their shortcuts (Ctrl+Z, Ctrl+Y, Ctrl+S).                                                                                          |
-| `MoveDataDialog.tsx`  | Shown once while the database is empty: lists what this browser holds and moves it into the database on "Move data". The browser copy is left as it was.                  |
 | `account.ts`          | Loads `GET /api/me` once and shares the signed-in account with every caller. |
 | `roles.ts`            | Role order (Guest, Developer, Manager) and which preview a role may use; Guest while unknown. |
 | `usePreviewRole.ts`   | The role from `/api/me`. Development builds can preview a lower role for this tab; the server still checks the real one.                                                                                       |
@@ -186,7 +184,7 @@ frontend/
 | `CodePicker.tsx`       | The list of codes to put in selected cells.                                                                                                                                        |
 | `DepartmentFilter.tsx` | The department filter dropdown.                                                                                                                                                    |
 | `calendar.ts`          | Months, today, the year range, days per year (leap years) and month, stepping across year ends, date-input values and the picker's month grid.                                     |
-| `groups.ts`            | Groups workers by department and team for the grid; `sampleDays` gives the bundled days.                                                                                           |
+| `groups.ts`            | Groups workers by department and team for the grid.                                                                                           |
 | `range.ts`             | Selection maths: which cells a range covers, moving and copying ranges.                                                                                                            |
 | `useRange.ts`          | Mouse and keyboard selection, drag to move, Ctrl-drag to copy.                                                                                                                     |
 | `rules.ts`             | Schedule rules, e.g. no UB on a weekend, travel days must pair up.                                                                                                                 |
@@ -204,8 +202,6 @@ frontend/
 | File            | What it does                                                                                                                                       |
 | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `api.ts`        | Every call to the backend, each with a time limit; a failed call becomes `ApiError` with the API's message (and the conflicts for a refused Save). |
-| `storage.ts`    | Reads and writes browser storage safely (old formats, damaged data, full storage).                                                                 |
-| `useStored.ts`  | A React value kept in browser storage.                                                                                                             |
 | `history.ts`    | The undo/redo stacks (last 100 steps).                                                                                                             |
 | `useHistory.ts` | Undo/redo as a React hook.                                                                                                                         |
 | `toasts.ts`     | The notification queue rules (no duplicates, errors stay).                                                                                         |
@@ -246,13 +242,12 @@ frontend/
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `rosterChanges.test.mjs` | Moves, renames (by position, and renamed twice), new department, team and person with cells, removals, restores, field-by-field review lines.                        |
 | `pending.test.mjs`       | Which cells count as changes, the save request, review lines, date labels, conflict message.                                                                         |
-| `database.test.mjs`      | API answers become the screen's data; browser data becomes a correct import.                                                                                         |
+| `database.test.mjs`      | API answers become the screen's data.                                                                                         |
 | `schedule.test.mjs`      | Schedule rules and bulk assignments.                                                                                                                                 |
 | `boundaries.test.mjs`    | Travel pairs across months and the year end.                                                                                                                         |
 | `range.test.mjs`         | Selection, move and copy maths.                                                                                                                                      |
 | `window.test.mjs`        | Visible rows/days and keyboard reach.                                                                                                                                |
 | `history.test.mjs`       | Undo/redo order, limits, failed saves.                                                                                                                               |
-| `storage.test.mjs`       | Browser storage: old formats, damaged data, full storage.                                                                                                            |
 | `team.test.mjs`          | Roster edits, moves and duplicate checks.                                                                                                                            |
 | `importExcel.test.mjs`   | Roster update plus new people and teams; schedule overwrite, clear and no-op days, and who changed.                                                                  |
 | `toast.test.mjs`         | Notification queue rules.                                                                                                                                            |
@@ -277,9 +272,10 @@ To use another API (for example a test one on a spare port), set `NOMAD_API` fir
 
 ## Rules for changes
 
-- Never clear a manager's browser storage. Use a separate browser profile or a new local port for checks.
+- Check changes against `nomad_test`, never the real `nomad` database.
 - Keep private builds, `.env` files and employee data out of Git. The Excel fixture in `backend/tests` is made up.
-- Keep the storage keys and old data shapes listed in [the review](../docs/frontend-review.md).
+- The app no longer reads browser storage: all data comes from the database. Only the
+  development role preview (`nomad.previewRole`, this tab only) is kept in the browser.
 - Keep surname first, both code descriptions and the current colours.
 - Check all three roles: guests see only Schedule; managers get confirmations.
 - Tailwind for layout; shared tokens and sticky table rules in `index.css`. Keep files under 350 lines.

@@ -1,13 +1,4 @@
-import { departments as sample } from '../data'
 import { type Roster, displayName } from '../team/team'
-const originalDays = new Map(
-  sample.flatMap((g) => g.employees.map((w) => [w.register, w.days] as const)),
-)
-const blankDays = Array<string>(365).fill('')
-
-/** The days this browser shows for a worker before its saved edits. */
-export const sampleDays = (id: string) => originalDays.get(id) ?? blankDays
-
 export function groupWorkers(
   roster: Roster,
   selected: string[],

@@ -4,7 +4,6 @@ import { validateSchedule } from '../src/schedule/rules.ts'
 import {
   parseTeam,
   headers,
-  loadRoster,
   renameDepartment,
   renameTeam,
   removeEmpty,
@@ -54,35 +53,6 @@ test('import reuses existing departments, preserves phone text and rejects dupli
     .slice(0, 5)
     .map((h) => (h === 'Surname' ? 'Parent name' : h))
   assert.equal(parseTeam([legacy, row], [], []).workers[0].surname, 'Test')
-})
-
-test('legacy workers keep their schedule keys after renames', () => {
-  const data = loadRoster(
-    {
-      departments: ['Survey'],
-      workers: [
-        {
-          department: 'Survey',
-          surname: 'S',
-          givenName: 'B',
-          register: 'A',
-          phone: '',
-        },
-      ],
-    },
-    { departments: [], workers: [] },
-  )
-  assert.equal(data.workers[0].team, 'General')
-  const renamed = renameDepartment(data, 'Survey', 'Research')
-  const result = renameTeam(renamed, renamed.teams[0], 'North')
-  assert.equal(result.workers[0].id, 'A')
-  assert.equal(result.workers[0].team, 'North')
-  assert.equal(result.workers[0].department, 'Research')
-  assert.throws(() => removeEmpty(result, 'Research', 'North'), /workers/)
-  const empty = { ...result, workers: [] }
-  assert.throws(() => removeEmpty(empty, 'Research'), /teams/)
-  const noTeams = removeEmpty(empty, 'Research', 'North')
-  assert.deepEqual(removeEmpty(noTeams, 'Research').departments, [])
 })
 
 test('Excel assigns teams per department and reuses matching names', () => {

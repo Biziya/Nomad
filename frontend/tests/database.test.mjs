@@ -1,10 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {
-  toView,
-  toBrowserImport,
-  importSummary,
-} from '../src/app/fromDatabase.ts'
+import { toView } from '../src/app/fromDatabase.ts'
 
 const apiRoster = {
   departments: [
@@ -65,44 +61,4 @@ test('database answers become the roster, codes and days the screen uses', () =>
     { code: 'S', mn: 'Сайт', en: 'Site work', color: '#bcf0cf' },
   ])
   assert.deepEqual(view.days.get('11'), ['S', ''])
-})
-
-test('browser import applies saved edits over the base days', () => {
-  const roster = {
-    departments: ['GEOLOGY'],
-    teams: [{ department: 'GEOLOGY', name: 'General' }],
-    workers: [
-      {
-        id: 'DE1',
-        department: 'GEOLOGY',
-        team: 'General',
-        surname: 'A.',
-        givenName: 'Altan',
-        register: 'DE1',
-        phone: '',
-      },
-    ],
-  }
-  const custom = [{ code: 'XX', mn: 'Туршилт', en: 'Trial', color: '#123456' }]
-  const base = ['UB', 'UB', 'S', '']
-  const data = toBrowserImport(
-    roster,
-    custom,
-    { 'DE1-1': '', 'DE1-3': 'XX' },
-    () => base,
-    2026,
-    5,
-  )
-  assert.deepEqual(data.employees[0].days, ['UB', '', 'S', 'XX', ''])
-  assert.equal(data.employees[0].workPhone, null)
-  assert.deepEqual(data.codes, [
-    { code: 'XX', nameMn: 'Туршилт', nameEn: 'Trial', color: '#123456' },
-  ])
-  assert.deepEqual(importSummary(data), {
-    departments: 1,
-    teams: 1,
-    employees: 1,
-    codes: 1,
-    days: 3,
-  })
 })

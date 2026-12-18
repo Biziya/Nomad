@@ -1,7 +1,5 @@
 import { Toasts } from './components/Toast'
 import { useToast } from './shared/useToast'
-import { useStored } from './shared/useStored'
-import { loadBrowserStore, type BrowserStore } from './shared/storage'
 import { useMemo, useState, useRef, useEffect } from 'react'
 import { Sidebar, Header } from './components/Layout'
 import { SettingsPage, AddCodeDialog } from './settings/SettingsPage'
@@ -18,7 +16,6 @@ import { useRange } from './schedule/useRange'
 import { validateSchedule } from './schedule/rules'
 import { useDatabase } from './app/useDatabase'
 import type { DatabaseView } from './app/fromDatabase'
-import { MoveDataDialog, useMoveData } from './app/MoveDataDialog'
 import { usePreviewRole } from './app/usePreviewRole'
 import { usePending } from './app/usePending'
 import { useSaveFlow } from './app/SaveDialog'
@@ -32,16 +29,8 @@ import type { Changes, Employee } from './schedule/range'
 import { scrollToToday, trimLeadingSpace } from './app/shortcuts'
 
 export default function App() {
-  const [store] = useState(loadBrowserStore)
   const [wanted, setYear] = useState(thisYear)
   const { state, reload } = useDatabase(wanted)
-  if (!store)
-    return (
-      <p role="alert">
-        We couldn’t read the saved schedule. Check browser storage and reload.
-        No data was changed.
-      </p>
-    )
   if (state.status !== 'ready')
     return (
       <StatusScreen
@@ -51,7 +40,6 @@ export default function App() {
     )
   return (
     <Workspace
-      store={store}
       view={state.view}
       year={state.year}
       switching={wanted !== state.year}
@@ -61,14 +49,12 @@ export default function App() {
   )
 }
 function Workspace({
-  store,
   view,
   year,
   switching,
   setYear,
   reload,
 }: {
-  store: BrowserStore
   view: DatabaseView
   reload: (quiet?: boolean) => Promise<boolean>
   /** The year on screen; switching is true while another one loads. */
@@ -83,12 +69,9 @@ function Workspace({
   const settings = useSettingsPage(guest, () => grid.reset())
   const [collapsed, toggle] = useState(false)
   const [help, showHelp] = useState(false)
-  const { records } = useStored(store, notify)
   const unsaved = usePending(view)
   const scheduleChanges = unsaved.pending.cells
   const roster = unsaved.roster
-  const [moveLater, setMoveLater] = useState(false)
-  const moveData = useMoveData(view, records)
   const editHistory = useHistory(role)
   const team = useTeamEdits({
     manager,
@@ -194,12 +177,7 @@ function Workspace({
 
   const { saveButtons, controls } = useEditControls({
     guest,
-    busy:
-      grid.editing ||
-      addingCode ||
-      help ||
-      !!years.dialog ||
-      (!!moveData && !moveLater),
+    busy: grid.editing || addingCode || help || !!years.dialog,
     history: editHistory,
     notify,
     unsaved,
@@ -296,14 +274,6 @@ function Workspace({
           </>
         )}
       </main>
-      {moveData && !guest && !moveLater && (
-        <MoveDataDialog
-          data={moveData}
-          notify={notify}
-          later={() => setMoveLater(true)}
-          moved={() => reload(true)}
-        />
-      )}
       {years.dialog}
       {saveFlow.dialog}
       {team.dialogs(

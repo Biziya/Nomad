@@ -44,21 +44,6 @@ export type ApiCode = {
 }
 export type ApiSchedule = { year: number; days: Record<string, string[]> }
 
-export type BrowserImport = {
-  year: number
-  departments: string[]
-  teams: { department: string; name: string }[]
-  employees: {
-    department: string
-    team: string
-    surname: string
-    givenName: string
-    registerNo: string
-    workPhone: string | null
-    days: string[]
-  }[]
-  codes: { code: string; nameMn: string; nameEn: string; color: string }[]
-}
 export type PersonValues = {
   department: string
   team: string
@@ -128,14 +113,6 @@ export type Conflict = {
   actual: string
 }
 
-export type ImportResult = {
-  departments: number
-  teams: number
-  employees: number
-  codes: number
-  days: number
-}
-
 /** A failed call, with the API's own explanation when it sent one. */
 export class ApiError extends Error {
   constructor(
@@ -185,16 +162,6 @@ export const api = {
   codes: () => request<ApiCode[]>('/api/codes'),
   schedule: (year: number) =>
     request<ApiSchedule>('/api/schedule?year=' + year),
-  importBrowser: (body: BrowserImport) =>
-    request<ImportResult>(
-      '/api/import/browser',
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      },
-      60,
-    ),
   /** Reads a roster workbook on the server; nothing is saved. */
   readRoster: (file: File) =>
     request<{ rows: RosterRow[] }>(
