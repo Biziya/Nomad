@@ -82,7 +82,7 @@ export function ScheduleTable({
               Employee name
             </th>
             <th rowSpan={3} className="reg">
-              Register no.
+              Worker ID
             </th>
             <th rowSpan={3} className="phone">
               Phone number
@@ -212,7 +212,7 @@ export function ScheduleTable({
                     </small>
                   )}
                 </th>
-                <td className="reg">{employee.register}</td>
+                <td className="reg">{employee.workerId}</td>
                 <td className="phone" title={employee.phone}>
                   {employee.phone || '—'}
                 </td>

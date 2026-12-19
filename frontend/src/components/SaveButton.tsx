@@ -1,32 +1,42 @@
 import { Save } from 'lucide-react'
 
-const label = (count: number) =>
+const label = (count: number, importing: boolean) =>
   'Save to database, ' +
   (count > 0
     ? count + (count === 1 ? ' unsaved change' : ' unsaved changes')
-    : 'nothing to save')
+    : importing
+      ? 'the timesheet in the preview'
+      : 'nothing to save')
 
-/** "Save to database (3)": greyed out with nothing to save, blue with changes. */
+/**
+ * The one "Save to database", top right on every page: grey with nothing to
+ * save, blue once there is something (unsaved changes, with their count, or
+ * on the Import page a timesheet ready to save).
+ */
 export function SaveButton({
   count,
+  ready = count > 0,
+  importing = false,
   saving,
   save,
 }: {
   count: number
+  ready?: boolean
+  importing?: boolean
   saving: boolean
   save: () => void
 }) {
   return (
     <button
-      className={
-        'action-button save-button' + (count > 0 ? ' has-changes' : '')
-      }
-      aria-label={saving ? 'Saving to database' : label(count)}
-      disabled={count === 0 || saving}
+      className={'action-button save-button' + (ready ? ' has-changes' : '')}
+      aria-label={saving ? 'Saving to database' : label(count, importing)}
+      disabled={!ready || saving}
       title={
-        count > 0
-          ? 'Save every change to the database (Ctrl+S)'
-          : 'Nothing to save'
+        importing
+          ? 'Save the timesheet to the database (Ctrl+S)'
+          : ready
+            ? 'Save every change to the database (Ctrl+S)'
+            : 'Nothing to save'
       }
       onClick={save}
     >

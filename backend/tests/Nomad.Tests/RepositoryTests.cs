@@ -24,9 +24,9 @@ public class RepositoryTests
         var roster = await new RosterRepository(database).GetAsync();
         Assert.Equal(["GEOLOGY", "GEOPHYSIC"], roster.Departments.Select(d => d.Name));
         Assert.Equal(3, roster.Teams.Count);
-        var altan = Assert.Single(roster.Employees, e => e.RegisterNo == "DE26010001");
+        var altan = Assert.Single(roster.Employees, e => e.WorkerId == "DE26010001");
         Assert.Equal("99112233", altan.WorkPhone);
-        Assert.Null(roster.Employees.Single(e => e.RegisterNo == "DE26010002").WorkPhone);
+        Assert.Null(roster.Employees.Single(e => e.WorkerId == "DE26010002").WorkPhone);
 
         var codes = await new CodeRepository(database).ListAsync();
         Assert.Equal(29, codes.Count);

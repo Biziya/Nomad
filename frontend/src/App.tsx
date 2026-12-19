@@ -53,7 +53,7 @@ function Gate({ access, retry }: ReturnType<typeof useAccessCheck>) {
       error={
         screen === 'checking'
           ? undefined
-          : 'Nomad could not check your Windows account.'
+          : 'Team Planning could not check your Windows account.'
       }
       title="Can’t verify your Windows account"
       hint="Check that you’re on the company network and signed in to Windows, then try again."
@@ -116,9 +116,11 @@ function Workspace(props: WorkspaceProps) {
             save={
               !w.guest && (
                 <SaveButton
-                  count={w.unsaved.count}
-                  saving={w.saver.saving}
-                  save={() => void w.saver.save()}
+                  count={w.headerSave.count}
+                  ready={w.headerSave.ready}
+                  importing={w.headerSave.importing}
+                  saving={w.headerSave.saving}
+                  save={w.headerSave.save}
                 />
               )
             }

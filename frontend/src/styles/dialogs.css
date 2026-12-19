@@ -93,18 +93,11 @@
       @apply p-0 h-[46px] text-[19px];
     }
     nav span,
-    .brand svg:last-child,
-    .compact .brand svg:last-child {
+    .brand svg {
       @apply hidden;
-    }
-    .compact .brand svg:first-child {
-      @apply block;
     }
     .brand {
       @apply gap-1;
-    }
-    .brand svg {
-      @apply w-[25px];
     }
     #account {
       top: 105px;

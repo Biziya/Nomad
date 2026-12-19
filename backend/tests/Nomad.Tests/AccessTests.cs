@@ -27,7 +27,7 @@ public class AccessTests
         await Migrator.MigrateAsync(database);
         await new BrowserImportRepository(database).ImportAsync(Sample.Import(), "test");
         var roster = await new RosterRepository(database).GetAsync();
-        return (database, new TestApi(database, groups), roster.Employees.Single(e => e.RegisterNo == "DE26010001").Id);
+        return (database, new TestApi(database, groups), roster.Employees.Single(e => e.WorkerId == "DE26010001").Id);
     }
 
     // Request, account (null = anonymous), the groups it carries, then the answer with AccessGroups empty and set.

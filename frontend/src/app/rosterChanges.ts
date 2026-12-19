@@ -71,11 +71,12 @@ const values = (w: Worker): PersonValues => ({
   team: w.team,
   surname: w.surname,
   givenName: w.givenName,
-  registerNo: w.register,
+  workerId: w.workerId,
   workPhone: w.phone || null,
   roster: w.roster || null,
   cycleStart: w.cycleStart || null,
   jobTitle: w.jobTitle || null,
+  registerNo: w.registerNo || null,
 })
 
 /** The team part of a Save: what differs between the database's roster and the screen's. */
@@ -155,12 +156,13 @@ export function rosterChanges(
         unit?.department !== was.department || unit.name !== was.team
       const same =
         !moved &&
-        (['surname', 'givenName', 'register', 'phone'] as const).every(
+        (['surname', 'givenName', 'workerId', 'phone'] as const).every(
           (k) => w[k] === was[k],
         ) &&
         (w.roster || '') === (was.roster || '') &&
         (w.cycleStart || '') === (was.cycleStart || '') &&
-        (w.jobTitle || '') === (was.jobTitle || '')
+        (w.jobTitle || '') === (was.jobTitle || '') &&
+        (w.registerNo || '') === (was.registerNo || '')
       return same
         ? []
         : [{ id: Number(w.id), before: values(was), after: values(w) }]

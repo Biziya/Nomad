@@ -18,6 +18,9 @@ import { useEditControls } from './useEditControls'
 import { touchedPeople } from './rosterChanges'
 import { useSaveShortcut } from './shortcuts'
 
+/** The Import page hands the header its Save: ready once the preview can be saved. */
+export type ImportSave = { ready: boolean; saving: boolean; save: () => void }
+
 export type WorkspaceProps = {
   view: DatabaseView
   reload: (quiet?: boolean) => Promise<DatabaseView | null>
@@ -103,7 +106,22 @@ export function useWorkspaceState({
   const grid = useRange(rows, days[0].index, days.length, cells, saveCells)
   const route = useRoute({ guest, manager }, () => grid.reset())
   const saver = useSave({ unsaved, roster, notify, reload, year, undoStack })
-  useSaveShortcut(guest || !unsaved.count, () => void saver.save())
+  // The one Save to database (header, Ctrl+S): unsaved edits first; on the
+  // Import page, once there are none, the timesheet in the preview.
+  const [importSave, setImportSave] = useState<ImportSave | null>(null)
+  const importReady = route === 'import' && !!importSave?.ready
+  const headerSave = {
+    count: unsaved.count,
+    ready: unsaved.count > 0 || importReady,
+    saving: saver.saving || (route === 'import' && !!importSave?.saving),
+    importing: unsaved.count === 0 && importReady,
+    save: () =>
+      unsaved.count > 0 ? void saver.save() : importReady && importSave?.save(),
+  }
+  useSaveShortcut(
+    guest || !headerSave.ready || headerSave.saving,
+    headerSave.save,
+  )
   const years = useYearSwitch({
     year,
     setYear,
@@ -160,6 +178,8 @@ export function useWorkspaceState({
     grid,
     team,
     saver,
+    headerSave,
+    setImportSave,
     years,
     controls: edits.controls,
   }

@@ -7,20 +7,34 @@
     border-right: 1px solid var(--color-line);
   }
   .brand {
-    @apply h-19 flex-none justify-start rounded-[9px] flex items-center gap-[9px] text-[23px];
+    @apply h-19 flex-none justify-start rounded-[9px] flex items-center gap-[9px] text-[20px] whitespace-nowrap;
     padding-left: 9px;
     font-weight: 750;
-    letter-spacing: -0.9px;
+    letter-spacing: -0.6px;
+    color: #00542b;
   }
-  .brand svg {
-    @apply w-[33px] h-[33px];
+  /* Shown only when the sidebar is collapsed: a white T in a green square. */
+  .brand-mark {
+    @apply hidden size-[34px] place-items-center rounded-[8px] text-[19px] font-extrabold text-white;
+    background: #00542b;
+    letter-spacing: 0;
+  }
+  .compact .brand-mark {
+    @apply grid;
+  }
+  /* Online or Offline on the left, the version on the right, one row at the bottom. */
+  .sidebar-foot {
+    @apply flex flex-none items-center justify-between gap-2 py-3;
+  }
+  .compact .sidebar-foot {
+    @apply justify-center;
   }
   nav a {
     @apply gap-3 rounded-[8px] mb-[5px];
     justify-content: start;
     padding: 12px 14px;
     color: var(--color-muted);
-    font-weight: 520;
+    font-weight: 650;
   }
   nav a:hover,
   .brand:hover,
@@ -31,7 +45,7 @@
   .active:hover {
     @apply text-primary;
     background: var(--color-primary-tint);
-    font-weight: 650;
+    font-weight: 750;
   }
   @media (min-width: 691px) {
     aside {
@@ -42,6 +56,9 @@
       border-top: 1px solid var(--color-line);
       padding-block: 19px;
     }
+    .sidebar-foot {
+      border-top: 1px solid var(--color-line);
+    }
   }
 
   .brand svg:last-child {
@@ -51,11 +68,8 @@
   .compact .brand {
     @apply p-0 justify-center;
   }
-  .compact .brand svg:first-child {
+  .compact .brand svg {
     @apply hidden;
-  }
-  .compact .brand svg:last-child {
-    @apply m-0;
   }
 
   /* Account and selection controls */

@@ -14,7 +14,7 @@ export function HelpDialog({
         <b>{guest ? 'Find a shift' : 'Change a shift'}</b>
         {guest ? (
           <p>
-            Search by name, register number or phone. Hover over a code to see
+            Search by name, worker ID, Register No or phone. Hover over a code to see
             what it means.
           </p>
         ) : (
@@ -46,7 +46,7 @@ export function HelpDialog({
             <details>
               <summary>Why can’t I save a shift?</summary>
               <p>
-                Use UB on weekdays only. Between R+T and S+T, Nomad fills blank
+                Use UB on weekdays only. Between R+T and S+T, Team Planning fills blank
                 days with S. Clear any other codes first.
               </p>
             </details>

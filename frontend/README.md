@@ -89,17 +89,26 @@ the staff, every day's code and the code legend from it and answers with a previ
 the problems (click one to jump to its cell) and a grid coloured by kind of day. Click a code,
 name, job title or day to correct it there (edited cells get a blue corner and "Reset to file
 value"); every change is checked again at once. The upload, edits and department stay while you
-visit other pages or reload the tab, until you save, remove it or upload another file. **Save to
-database** there writes it all at once, straight to the database, and is off while the file has
-errors or you have unsaved edits elsewhere. The latest import can be undone until someone edits
+visit other pages or reload the tab, until you save, remove it or upload another file. The one **Save to
+database** button (top right, on every page) saves your unsaved edits first; once there are none
+and the file has no errors, it saves the timesheet, all at once, straight to the database. The latest import can be undone until someone edits
 its days. Details: [backend/Timesheet/README.md](../backend/Timesheet/README.md).
 
-**Schedule columns.** Department, Team, Job title, Employee name, Register no. and Phone number
+**Schedule columns.** Department, Team, Job title, Employee name, Worker ID and Phone number
 stay fixed on the left while the days scroll. Names are short: the surname's initial, then the
 given name in full (`B.Munkh-Erdene`, `shortName` in `src/team/team.ts`); the full name is in
 the tooltip. The job title comes from the timesheet import or the Edit worker dialog. A phone,
 when given, is exactly 8 digits; older numbers stay as they are until someone edits them.
 Weekend columns use `--color-weekend-fill`, darker than the grid lines.
+
+**Worker ID and Register No.** The Worker ID is the company code (AMNS062, INTERN-0001), required
+and unique. Register No is optional: 10 capitals and digits (like УБ90010112), unique when given.
+
+**People & teams.** Departments & teams has a checkbox per worker and per team; the bar above the
+list moves the ticked people to another department / team or removes them, each with one review.
+All workers lists everyone in one table with the same bar. Removed people (red) restores ticked
+people to their old team or a team you pick, or deletes them for good: that deletes them and
+their past schedule straight away and can't be undone. Back up the database before using it.
 
 **Colours.** Every colour comes from the named colours in `src/index.css`, so the app stays
 consistent; don't add new hex values. Green is the main action and the selection, red removes

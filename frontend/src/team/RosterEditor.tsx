@@ -101,10 +101,11 @@ export function RosterEditor({
                 'department',
                 'surname',
                 'givenName',
-                'register',
+                'workerId',
                 'phone',
                 'team',
                 'jobTitle',
+                'registerNo',
               ] as const
               const changes = [
                 ...fields.map((key, i) => ({
@@ -115,7 +116,8 @@ export function RosterEditor({
                 ...rosterFieldChanges(worker, updated),
               ].filter((c) => c.before !== c.after)
               if (!changes.length) throw Error('Nothing changed.')
-              confirm({ roster: next, changes })
+              // Save applies a worker edit straight away; Save to database stores it.
+              apply(next)
             } else if (target.kind === 'department' || target.kind === 'team') {
               const name = get('name')
               if (name === original) throw Error('Enter a different name.')
@@ -169,14 +171,14 @@ export function RosterEditor({
           <button type="button" className="control" onClick={close}>
             Cancel
           </button>
-          <button className="primary">Review changes</button>
+          <button className="primary">{worker ? 'Save' : 'Review changes'}</button>
         </div>
       </form>
       {pending && (
         <Review
           changes={pending.changes}
           cancel="Back"
-          action={worker ? 'Apply changes' : 'Rename ' + target.kind}
+          action={'Rename ' + target.kind}
           onCancel={() => confirm(null)}
           onAccept={() => apply(pending.roster)}
         />

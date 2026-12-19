@@ -7,14 +7,20 @@ import { Placement } from './Placement'
 import { WorkerFields } from './WorkerFields'
 import { TeamDirectory } from './TeamDirectory'
 import { RemovedPeople } from './RemovedPeople'
+import { AllWorkers } from './AllWorkers'
+import { useWorkerSelection } from './useWorkerSelection'
 
-const tabs = ['Departments & teams', 'Worker', 'Removed people']
+const adding = 'Add new worker'
+const tabs = ['Departments & teams', adding, 'All workers', 'Removed people']
+
+/** People & teams: the team list, a new worker, every worker, and removed people. */
 
 export function ManageTeam({
   roster,
   current,
   apply,
   edit,
+  update,
   drag,
   controls,
 }: {
@@ -24,9 +30,13 @@ export function ManageTeam({
   current: string
   apply: (batch: Roster, message: string) => boolean
   edit: (target: EditTarget) => void
+  /** One team change (a move or removal of ticked people), waiting for Save to database. */
+  update: (next: Roster, message: string) => boolean
 }) {
   const names = roster.departments
-  const registers = roster.workers.map((w) => w.register)
+  const registers = roster.workers.map((w) => w.workerId)
+  const registerNos = roster.workers.map((w) => w.registerNo ?? '')
+  const selection = useWorkerSelection(roster, update)
   const [tab, setTab] = useState('Departments & teams')
   const [problem, setError] = useState('')
   const [lastDepartment, setLastDepartment] = useState(current)
@@ -34,7 +44,7 @@ export function ManageTeam({
   const directory = tab === 'Departments & teams'
   function check(data: string[][]) {
     try {
-      const parsed = parseTeam(data, names, registers, roster.teams)
+      const parsed = parseTeam(data, names, registers, roster.teams, registerNos)
       return apply(
         parsed,
         parsed.workers.length
@@ -59,6 +69,7 @@ export function ManageTeam({
               onClick={() => {
                 setTab(t)
                 setError('')
+                selection.clear()
               }}
             >
               {t}
@@ -70,30 +81,17 @@ export function ManageTeam({
       {tab === 'Removed people' && (
         <RemovedPeople
           roster={roster}
-          restore={(p, unit) =>
-            apply(
-              {
-                departments: [],
-                teams: [],
-                workers: [
-                  {
-                    id: String(p.id),
-                    department: unit.department,
-                    team: unit.name,
-                    surname: p.surname,
-                    givenName: p.givenName,
-                    register: p.registerNo,
-                    phone: p.workPhone ?? '',
-                  },
-                ],
-              },
-              'Person restored.',
-            )
+          restore={(workers, message) =>
+            apply({ departments: [], teams: [], workers }, message)
           }
         />
       )}
+      {tab === 'All workers' && (
+        <AllWorkers roster={roster} selection={selection} edit={edit} />
+      )}
+      {selection.dialog}
       <div
-        hidden={tab === 'Removed people'}
+        hidden={tab === 'Removed people' || tab === 'All workers'}
         className={
           directory
             ? 'organization grid grid-cols-[minmax(210px,1fr)_minmax(0,1.7fr)] gap-[24px] max-[721px]:block'
@@ -125,10 +123,8 @@ export function ManageTeam({
                   findTeam(roster.teams, department, team)
                 )
                   return setError('This team already exists.')
-                if (tab === 'Worker' && (!surname || !givenName || !id))
-                  return setError(
-                    'Enter a surname, given name and register number.',
-                  )
+                if (tab === adding && (!surname || !givenName || !id))
+                  return setError('Enter a surname, given name and worker ID.')
                 setError('')
                 const added = check([headers, values])
                 // The worker form stays open on the People page: empty it for the next one.
@@ -164,7 +160,7 @@ export function ManageTeam({
                 }
                 mode={directory ? 'Team' : 'Worker'}
               />
-              {tab === 'Worker' && <WorkerFields />}
+              {tab === adding && <WorkerFields />}
               <button className="primary">
                 {directory ? 'Add team' : 'Add worker'}
               </button>
@@ -178,7 +174,14 @@ export function ManageTeam({
             </p>
           )}
         </div>
-        {directory && <TeamDirectory roster={roster} edit={edit} drag={drag} />}
+        {directory && (
+          <TeamDirectory
+            roster={roster}
+            edit={edit}
+            drag={drag}
+            selection={selection}
+          />
+        )}
       </div>
     </>
   )

@@ -10,6 +10,7 @@
 @import './styles/dropdown.css';
 @import './styles/actions.css';
 @import './styles/preview.css';
+@import './styles/people.css';
 
 @source not './shifts.json';
 

@@ -21,11 +21,12 @@ export type ApiRoster = {
     teamId: number
     surname: string
     givenName: string
-    registerNo: string
+    workerId: string
     workPhone: string | null
     roster: string | null
     cycleStart: string | null
     jobTitle?: string | null
+    registerNo?: string | null
   }[]
 }
 export type ApiCode = {
@@ -50,11 +51,12 @@ export type PersonValues = {
   team: string
   surname: string
   givenName: string
-  registerNo: string
+  workerId: string
   workPhone: string | null
   roster?: string | null
   cycleStart?: string | null
   jobTitle?: string | null
+  registerNo?: string | null
 }
 /** The team part of a Save; names are as they will be after it. */
 export type RosterChangeSet = {
@@ -78,12 +80,14 @@ export type RemovedPerson = {
   id: number
   surname: string
   givenName: string
-  registerNo: string
+  workerId: string
   workPhone: string | null
   department: string
   team: string
   teamActive: boolean
   removedAt: string
+  jobTitle?: string | null
+  registerNo?: string | null
 }
 /**
  * One Save: changed cells (day 0 = 1 January), new codes and team changes.
@@ -164,6 +168,17 @@ async function request<T>(
 export const api = {
   roster: () => request<ApiRoster>('/api/roster'),
   removed: () => request<RemovedPerson[]>('/api/roster/removed'),
+  /** Removed people → Delete for good: them and their past schedule, straight away. */
+  deleteRemoved: (ids: number[]) =>
+    request<{ deleted: number }>(
+      '/api/roster/removed/delete',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids }),
+      },
+      60,
+    ),
   codes: () => request<ApiCode[]>('/api/codes'),
   schedule: (year: number) =>
     request<ApiSchedule>('/api/schedule?year=' + year),

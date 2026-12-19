@@ -15,11 +15,11 @@ internal static class RosterWriter
     private sealed record Owner(string Name, bool Removed);
 
     private sealed record Row(
-        int Id, string Department, string Team, string Surname, string GivenName, string RegisterNo, string? WorkPhone,
-        string? Roster, string? CycleStart, string? JobTitle)
+        int Id, string Department, string Team, string Surname, string GivenName, string WorkerId, string? WorkPhone,
+        string? Roster, string? CycleStart, string? JobTitle, string? RegisterNo)
     {
         public PersonValues Values =>
-            new(Department, Team, Surname, GivenName, RegisterNo, WorkPhone, Roster, CycleStart, JobTitle);
+            new(Department, Team, Surname, GivenName, WorkerId, WorkPhone, Roster, CycleStart, JobTitle, RegisterNo);
     }
 
     /// <summary>Returns the new people's ids by their screen key, and how many people changed.</summary>
@@ -83,11 +83,13 @@ internal static class RosterWriter
         foreach (var person in roster.NewEmployees ?? [])
         {
             var v = person.Values;
-            await RefuseRegisterAsync(connection, tx, v.RegisterNo, 0);
+            await RefuseRegisterAsync(connection, tx, v.WorkerId, 0);
+            await RefuseRegisterNoAsync(connection, tx, v.RegisterNo, 0);
             var id = await connection.ExecuteScalarAsync<int?>("""
-                INSERT INTO employees (team_id, surname, given_name, register_no, work_phone, roster, cycle_start, job_title)
-                SELECT t.id, @Surname, @GivenName, @RegisterNo, NULLIF(btrim(@WorkPhone), ''),
-                       NULLIF(@Roster, ''), NULLIF(@CycleStart, '')::date, NULLIF(btrim(@JobTitle), '')
+                INSERT INTO employees (team_id, surname, given_name, worker_id, work_phone, roster, cycle_start, job_title, register_no)
+                SELECT t.id, @Surname, @GivenName, @WorkerId, NULLIF(btrim(@WorkPhone), ''),
+                       NULLIF(@Roster, ''), NULLIF(@CycleStart, '')::date, NULLIF(btrim(@JobTitle), ''),
+                       NULLIF(upper(btrim(@RegisterNo)), '')
                   FROM teams t JOIN departments d ON d.id = t.department_id
                  WHERE d.name = @Department AND t.name = @Team AND t.archived_at IS NULL AND d.archived_at IS NULL
                 RETURNING id
@@ -99,11 +101,13 @@ internal static class RosterWriter
         foreach (var edit in edits)
         {
             var v = edit.After;
-            await RefuseRegisterAsync(connection, tx, v.RegisterNo, edit.Id);
+            await RefuseRegisterAsync(connection, tx, v.WorkerId, edit.Id);
+            await RefuseRegisterNoAsync(connection, tx, v.RegisterNo, edit.Id);
             var updated = await connection.ExecuteAsync("""
                 UPDATE employees e
-                   SET team_id = t.id, surname = @Surname, given_name = @GivenName, register_no = @RegisterNo,
+                   SET team_id = t.id, surname = @Surname, given_name = @GivenName, worker_id = @WorkerId,
                        work_phone = NULLIF(btrim(@WorkPhone), ''), job_title = NULLIF(btrim(@JobTitle), ''),
+                       register_no = NULLIF(upper(btrim(@RegisterNo)), ''),
                        roster = NULLIF(@Roster, ''), cycle_start = NULLIF(@CycleStart, '')::date, updated_at = now()
                   FROM teams t JOIN departments d ON d.id = t.department_id
                  WHERE e.id = @Id AND d.name = @Department AND t.name = @Team
@@ -115,11 +119,12 @@ internal static class RosterWriter
                 v.Team,
                 v.Surname,
                 v.GivenName,
-                v.RegisterNo,
+                v.WorkerId,
                 v.WorkPhone,
                 v.Roster,
                 v.CycleStart,
-                v.JobTitle
+                v.JobTitle,
+                v.RegisterNo
             }, tx);
             if (updated == 0) throw new ChangeRefusedException($"Team {v.Department} / {v.Team} doesn't exist.");
             if (Norm(v.Roster) != Norm(edit.Before.Roster) || Norm(v.CycleStart) != Norm(edit.Before.CycleStart))
@@ -131,17 +136,30 @@ internal static class RosterWriter
 
     private static string Norm(string? value) => value ?? "";
 
-    // A register number can't be reused, not even one of a removed person.
+    // A worker ID can't be reused, not even one of a removed person.
     private static async Task RefuseRegisterAsync(NpgsqlConnection connection, NpgsqlTransaction tx, string register, int id)
     {
         var owner = await connection.QueryFirstOrDefaultAsync<Owner>("""
             SELECT surname || ' ' || given_name AS name, archived_at IS NOT NULL AS removed
-              FROM employees WHERE register_no = @register AND id <> @id
+              FROM employees WHERE worker_id = @register AND id <> @id
             """, new { register, id }, tx);
         if (owner is { } o)
             throw new ChangeRefusedException(o.Removed
-                ? $"Register number {register} belongs to removed person {o.Name}. Restore them instead."
-                : $"Register number {register} is already used.");
+                ? $"Worker ID {register} belongs to removed person {o.Name}. Restore them instead."
+                : $"Worker ID {register} is already used.");
+    }
+
+    // A register number is unique too, removed people included; empty is fine.
+    private static async Task RefuseRegisterNoAsync(NpgsqlConnection connection, NpgsqlTransaction tx, string? registerNo, int id)
+    {
+        var number = registerNo?.Trim().ToUpperInvariant() ?? "";
+        if (number == "") return;
+        var owner = await connection.QueryFirstOrDefaultAsync<Owner>("""
+            SELECT btrim(surname || ' ' || given_name) AS name, archived_at IS NOT NULL AS removed
+              FROM employees WHERE register_no = @number AND id <> @id
+            """, new { number, id }, tx);
+        if (owner is { } o)
+            throw new ChangeRefusedException($"Register No {number} already belongs to {(o.Removed ? "removed person " : "")}{o.Name}.");
     }
 
     // Locks the edited or removed people and compares them with what the screen showed.
@@ -151,8 +169,9 @@ internal static class RosterWriter
         if (edits.Count == 0) return;
         var rows = (await connection.QueryAsync<Row>("""
             SELECT e.id, d.name AS department, t.name AS team, e.surname, e.given_name AS givenname,
-                   e.register_no AS registerno, e.work_phone AS workphone,
-                   e.roster, to_char(e.cycle_start, 'YYYY-MM-DD') AS cyclestart, e.job_title AS jobtitle
+                   e.worker_id AS workerid, e.work_phone AS workphone,
+                   e.roster, to_char(e.cycle_start, 'YYYY-MM-DD') AS cyclestart, e.job_title AS jobtitle,
+                   e.register_no AS registerno
               FROM employees e
               JOIN teams t ON t.id = e.team_id
               JOIN departments d ON d.id = t.department_id
@@ -171,7 +190,8 @@ internal static class RosterWriter
     private static bool Same(PersonValues a, PersonValues b) => Plain(a) == Plain(b);
 
     private static PersonValues Plain(PersonValues v) =>
-        v with { WorkPhone = Text(v.WorkPhone), Roster = Text(v.Roster), CycleStart = Text(v.CycleStart), JobTitle = Text(v.JobTitle) };
+        v with { WorkPhone = Text(v.WorkPhone), Roster = Text(v.Roster), CycleStart = Text(v.CycleStart), JobTitle = Text(v.JobTitle),
+            RegisterNo = Text(v.RegisterNo).ToUpperInvariant() };
 
     private static string Text(string? value) => value?.Trim() ?? "";
 

@@ -1,0 +1,147 @@
+/* People & teams: ticked workers, the bar above a list, All workers and Removed people */
+@layer components {
+  /* "3 selected | Move to [department] [team] | Move | Remove | Clear" */
+  .people-bar {
+    @apply sticky top-0 z-[3] mb-[10px] min-h-[46px] gap-2 py-[6px];
+  }
+  .people-hint {
+    @apply flex items-center rounded-xl border border-dashed border-line pl-3 text-[13px] text-muted;
+  }
+  /* The team list is narrow: smaller pickers, no "Move to" label. */
+  .directory .team-picker > * {
+    @apply w-[112px];
+  }
+  .directory .people-bar > .text-muted {
+    @apply hidden;
+  }
+  .people-bar.danger {
+    @apply border-danger-line bg-danger-soft;
+  }
+  .people-bar.danger .selection-count {
+    @apply text-danger;
+  }
+  .people-bar button.control {
+    @apply h-8 gap-[6px] px-[10px] text-[13px];
+  }
+  .people-bar svg {
+    @apply size-4;
+  }
+  .team-picker {
+    @apply inline-flex flex-wrap gap-[6px];
+  }
+
+  /* Departments & teams: a checkbox per worker and per team. */
+  .directory input[type='checkbox'] {
+    @apply size-4 flex-none cursor-pointer accent-primary;
+  }
+  .directory-row .team-tick {
+    @apply mr-[6px];
+  }
+  .directory-row .team-tick + span {
+    @apply mr-auto;
+  }
+  .worker-row {
+    @apply flex items-center gap-[8px] pl-[26px] hover:bg-primary-soft;
+  }
+  .worker-row.ticked {
+    @apply bg-primary-tint;
+  }
+  .worker-button {
+    @apply grid min-w-0 flex-1 cursor-grab items-center justify-start gap-[10px] py-[8px] pr-[12px] text-left;
+    grid-template-columns: 15px minmax(0, 1.3fr) minmax(0, 1fr) 72px;
+  }
+  .worker-name {
+    @apply wrap-anywhere;
+  }
+  .directory .worker-title {
+    @apply overflow-hidden text-ellipsis;
+  }
+  .directory .worker-phone {
+    @apply text-right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* All workers and Removed people */
+  .people-list {
+    @apply flex min-h-0 flex-col;
+  }
+  .people-head {
+    @apply mb-[10px] flex flex-wrap items-center gap-3;
+  }
+  .people-head small {
+    @apply text-[12px] text-muted;
+  }
+  .people-search {
+    @apply relative;
+  }
+  .people-search svg {
+    @apply pointer-events-none absolute top-1/2 left-[10px] size-4 -translate-y-1/2 text-muted;
+  }
+  .people-search input {
+    @apply h-[34px] w-[290px] max-w-full pl-[32px] text-[13px];
+  }
+  .select-all {
+    @apply ml-auto flex gap-1;
+  }
+  .select-all button {
+    @apply h-8 rounded-[7px] border border-solid border-line bg-white px-[10px] text-[13px] font-semibold text-primary;
+  }
+  .select-all button:enabled:hover {
+    @apply bg-primary-soft;
+  }
+  .people-table {
+    @apply max-h-[64vh] overflow-auto rounded-[10px] border border-solid border-line bg-white;
+  }
+  .people-table table {
+    @apply text-[13px];
+  }
+  .people-table th,
+  .people-table td {
+    @apply px-[10px] py-[8px] whitespace-nowrap;
+  }
+  .people-table thead th {
+    @apply text-[12.5px] font-bold;
+    color: var(--color-ink);
+  }
+  .people-table .tick {
+    @apply w-[38px] text-center;
+  }
+  .people-table input[type='checkbox'] {
+    @apply size-4 cursor-pointer align-middle accent-primary;
+  }
+  .people-table tbody tr:hover {
+    background: var(--color-hover);
+  }
+  .people-table tr.ticked {
+    @apply bg-primary-tint;
+  }
+  .people-table tr.openable {
+    @apply cursor-pointer;
+  }
+  .people-table small {
+    @apply text-muted;
+  }
+  .people-empty {
+    @apply text-center text-muted;
+  }
+  .person-link {
+    @apply p-0 text-left font-semibold text-ink;
+  }
+  .person-link:hover {
+    @apply text-primary underline;
+  }
+
+  /* Removed people: a light red box. */
+  .removed-box {
+    @apply rounded-[12px] border border-solid border-danger-line bg-danger-soft p-[14px];
+  }
+  .removed-box .people-table {
+    @apply border-danger-line;
+  }
+  .removed-box tr.ticked {
+    @apply bg-[#ffd9da];
+  }
+  .removed-box input[type='checkbox'] {
+    @apply accent-danger;
+  }
+}

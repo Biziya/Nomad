@@ -19,7 +19,7 @@ public class RemovalTests
         return (database, await new RosterRepository(database).GetAsync());
     }
 
-    private static int Id(Roster roster, string register) => roster.Employees.Single(e => e.RegisterNo == register).Id;
+    private static int Id(Roster roster, string register) => roster.Employees.Single(e => e.WorkerId == register).Id;
 
     private static Task<SaveResult> SaveAsync(Database database, RosterChanges roster, IReadOnlyList<string>? codes = null) =>
         new ChangesRepository(database).SaveAsync(new ChangeSet(2026, [], [], roster, codes), "tester");
@@ -84,7 +84,7 @@ public class RemovalTests
 
         var reuse = await Assert.ThrowsAsync<ChangeRefusedException>(() => SaveAsync(database,
             new RosterChanges(NewEmployees: [new("k", Altan with { Surname = "Z." })])));
-        Assert.Equal("Register number DE26010001 belongs to removed person A. Altan. Restore them instead.", reuse.Message);
+        Assert.Equal("Worker ID DE26010001 belongs to removed person A. Altan. Restore them instead.", reuse.Message);
 
         await SaveAsync(database, new RosterChanges(RestoredEmployees: [new(altan, "GEOLOGY", "Drilling")]));
         var back = (await new RosterRepository(database).GetAsync()).Employees.Single(e => e.Id == altan);

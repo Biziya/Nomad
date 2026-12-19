@@ -37,5 +37,21 @@ public static class ChangeEndpoints
                     statusCode: StatusCodes.Status400BadRequest);
             }
         }).WithRequestTimeout(TimeSpan.FromMinutes(1)).RequireAuthorization(Access.Editors);
+
+        // Removed people → Delete for good: the people and their past schedule, straight away.
+        app.MapPost("/api/roster/removed/delete", async (DeleteRequest request, HttpContext context, CancellationToken cancel) =>
+        {
+            if (DatabaseErrors.Get<PeopleDeletion>(context) is not { } deletion) return DatabaseErrors.Unavailable();
+            try
+            {
+                return Results.Ok(new { deleted = await deletion.DeleteAsync(request.Ids ?? [], context.User.Account(), cancel) });
+            }
+            catch (ChangeRefusedException e)
+            {
+                return Results.Problem(title: e.Message, statusCode: StatusCodes.Status409Conflict);
+            }
+        }).WithRequestTimeout(TimeSpan.FromMinutes(1)).RequireAuthorization(Access.Editors);
     }
+
+    public sealed record DeleteRequest(IReadOnlyList<int>? Ids);
 }
