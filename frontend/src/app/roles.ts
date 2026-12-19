@@ -2,12 +2,13 @@
 const roles = ['Guest', 'Developer', 'Manager']
 
 /**
- * The roles a development preview may show. A Developer may preview every
- * role, to check what each one sees; anyone else only their own and those below.
+ * The roles a development preview may show. Only a Developer gets the
+ * switch, to check what each role sees; it changes only the screen, as the
+ * server still decides with the real role. Anyone else has just their own.
  */
 export function previewRoles(real: string | undefined) {
   if (real === 'Developer') return roles
-  return roles.slice(0, roles.indexOf(real ?? '') + 1)
+  return roles.includes(real ?? '') ? [real as string] : ['Guest']
 }
 
 /**

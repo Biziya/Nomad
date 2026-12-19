@@ -1,14 +1,14 @@
-import { useEffect, useRef } from 'react'
 import { Dropdown } from './Dropdown'
-import { reloadMe, useMe } from '../app/account'
+import { useMe } from '../app/account'
 import { previewRoles } from '../app/roles'
 
 const initials = (name?: string) =>
   name ? name.trim().slice(0, 2).toUpperCase() : '?'
 
 /**
- * Who is signed in, with their role. Development builds can preview a
- * lower role; other builds only show the real one.
+ * Who is signed in, with their role, from the shared /api/me answer
+ * (refreshed every minute). Development builds let a Developer preview
+ * another role; the server still decides with the real one.
  */
 export function UserCard({
   role,
@@ -18,15 +18,6 @@ export function UserCard({
   setRole: (r: string) => void
 }) {
   const me = useMe()
-  const card = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const element = card.current
-    const onToggle = (event: Event) => {
-      if ((event as ToggleEvent).newState === 'open') void reloadMe()
-    }
-    element?.addEventListener('toggle', onToggle)
-    return () => element?.removeEventListener('toggle', onToggle)
-  })
   const verified = me
     ? new Date(me.verifiedAt).toLocaleString()
     : 'Not signed in'
@@ -43,7 +34,7 @@ export function UserCard({
       >
         {initials(me?.name)}
       </button>
-      <div popover="auto" id="account" ref={card}>
+      <div popover="auto" id="account">
         <div className="user-head">
           <span aria-hidden="true" className="user-avatar">
             {initials(me?.name)}

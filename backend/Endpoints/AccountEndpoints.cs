@@ -8,7 +8,8 @@ namespace Nomad.Api.Endpoints;
 public static class AccountEndpoints
 {
     public record CurrentUser(
-        string Name, string Account, string Domain, string Role, DateTimeOffset VerifiedAt, bool IsAuthorized);
+        string Name, string Account, string Domain, string Role, DateTimeOffset VerifiedAt, bool IsAuthorized,
+        string AccessGroup);
 
     public static void MapAccountEndpoints(this WebApplication app)
     {
@@ -33,7 +34,7 @@ public static class AccountEndpoints
             }
             var slash = account.LastIndexOf('\\');
             return Results.Ok(new CurrentUser(user.DisplayName(), account, slash > 0 ? account[..slash] : "",
-                user.Role(), DateTimeOffset.UtcNow, isAuthorized));
+                user.Role(), DateTimeOffset.UtcNow, isAuthorized, groups.Access.FirstOrDefault() ?? ""));
         }).RequireAuthorization(Access.SignedIn);
     }
 }

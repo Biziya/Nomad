@@ -90,6 +90,9 @@ public class AccessTests
         var me = await api.As(Person, Outsider).GetFromJsonAsync<Me>("/api/me");
 
         Assert.Equal(new Me("Boss.Manager", Person, "CORP", "", false), me);
+        // The warning window names the group to ask for.
+        var body = await api.As(Person, Outsider).GetStringAsync("/api/me");
+        Assert.Contains("\"accessGroup\":\"CORP\\\\Nomad_Users\"", body, StringComparison.Ordinal);
         Assert.Equal(0, await CountUsers(database));
     }
 
