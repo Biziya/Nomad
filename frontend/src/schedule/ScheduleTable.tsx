@@ -75,6 +75,9 @@ export function ScheduleTable({
             <th rowSpan={3} className="dept team-col">
               Team
             </th>
+            <th rowSpan={3} className="title">
+              Job title
+            </th>
             <th rowSpan={3} className="name">
               Employee name
             </th>
@@ -174,6 +177,9 @@ export function ScheduleTable({
                     </span>
                   </th>
                 )}
+                <td className="title" title={employee.jobTitle || undefined}>
+                  {employee.jobTitle || '—'}
+                </td>
                 <th
                   className="name"
                   title={employee.name}
@@ -191,11 +197,11 @@ export function ScheduleTable({
                         })
                       }
                     >
-                      <span>{employee.name}</span>
+                      <span>{employee.short}</span>
                       <Pencil />
                     </button>
                   ) : (
-                    employee.name
+                    <span aria-label={employee.name}>{employee.short}</span>
                   )}
                   {employee.worker.roster && (
                     <small

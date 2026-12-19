@@ -30,11 +30,11 @@ public sealed record Rename(string Kind, string Department, string From, string 
 
 /// <summary>
 /// Everything about a person that a manager can edit. Roster and CycleStart
-/// ("yyyy-MM-dd") are both set or both empty.
+/// ("yyyy-MM-dd") are both set or both empty. WorkPhone, when set, is 8 digits.
 /// </summary>
 public sealed record PersonValues(
     string Department, string Team, string Surname, string GivenName, string RegisterNo, string? WorkPhone,
-    string? Roster = null, string? CycleStart = null);
+    string? Roster = null, string? CycleStart = null, string? JobTitle = null);
 
 /// <summary>Key is the screen's temporary id; cells for this person use it as NewKey.</summary>
 public sealed record NewEmployee(string Key, PersonValues Values);

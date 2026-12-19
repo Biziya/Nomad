@@ -22,10 +22,12 @@ public static class RosterCheck
         }
 
         // A timesheet may bring a name with no surname (TimesheetNames); an edit may keep it that way.
-        var people = (roster.NewEmployees ?? []).Select(p => (Values: p.Values, NoSurname: false))
-            .Concat((roster.EmployeeEdits ?? []).Select(e => (Values: e.After, NoSurname: string.IsNullOrWhiteSpace(e.Before.Surname))))
+        // A phone is checked when it is new or changed, so older numbers can stay until someone edits them.
+        var people = (roster.NewEmployees ?? []).Select(p => (Values: p.Values, NoSurname: false, Phone: true))
+            .Concat((roster.EmployeeEdits ?? []).Select(e => (Values: e.After, NoSurname: string.IsNullOrWhiteSpace(e.Before.Surname),
+                Phone: (e.Before.WorkPhone ?? "").Trim() != (e.After.WorkPhone ?? "").Trim())))
             .ToList();
-        foreach (var (p, noSurname) in people)
+        foreach (var (p, noSurname, phone) in people)
         {
             var who = $"{p.Surname} {p.GivenName}".Trim();
             if ((string.IsNullOrWhiteSpace(p.Surname) && !noSurname) || string.IsNullOrWhiteSpace(p.GivenName))
@@ -33,6 +35,7 @@ public static class RosterCheck
             if (string.IsNullOrWhiteSpace(p.RegisterNo)) return $"{who} has no register number.";
             if (string.IsNullOrWhiteSpace(p.Department) || string.IsNullOrWhiteSpace(p.Team)) return $"{who} needs a team.";
             if (RosterProblem(p.Roster, p.CycleStart) is { } problem) return $"{who}: {problem}";
+            if (phone && PhoneProblem(p.WorkPhone) is { } wrong) return $"{who}: {wrong}";
         }
         if (people.Select(p => p.Values).GroupBy(p => p.RegisterNo).FirstOrDefault(g => g.Count() > 1) is { } twice)
             return $"Register number {twice.Key} is used twice.";
@@ -63,6 +66,15 @@ public static class RosterCheck
         if (cells.FirstOrDefault(c => c.NewKey is { } k && !known.Contains(k)) is { } orphan)
             return $"A cell names new person \"{orphan.NewKey}\", who isn't in this save.";
         return null;
+    }
+
+    /// <summary>A work phone is empty or exactly 8 digits.</summary>
+    public static string? PhoneProblem(string? phone)
+    {
+        var text = phone?.Trim() ?? "";
+        return text == "" || (text.Length == 8 && text.All(char.IsAsciiDigit))
+            ? null
+            : $"phone {text} isn't 8 digits.";
     }
 
     /// <summary>A roster is 14/14 or 5/4 with a cycle start date; no roster has no date.</summary>

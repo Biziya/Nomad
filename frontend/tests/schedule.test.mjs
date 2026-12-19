@@ -36,14 +36,14 @@ test('unrelated edits leave legacy conflicts intact', () => {
 })
 
 test('import reuses existing departments, preserves phone text and rejects duplicates', () => {
-  const row = ['Geology', 'Test', 'One', 'A1', '001']
+  const row = ['Geology', 'Test', 'One', 'A1', '00112233']
   const team = parseTeam(
     [headers, row, ['New', 'Test', 'Two', 'B2']],
     ['GEOLOGY'],
     [],
   )
   assert.deepEqual(team.departments, ['New'])
-  assert.equal(team.workers[0].phone, '001')
+  assert.equal(team.workers[0].phone, '00112233')
   assert.equal(team.workers[1].phone, '')
   assert.throws(() => parseTeam([headers, row, row], [], []), /duplicate/)
   assert.throws(() => parseTeam([headers, row], [], ['a1']), /duplicate/)

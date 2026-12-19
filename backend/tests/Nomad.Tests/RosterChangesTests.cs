@@ -131,4 +131,46 @@ public class RosterChangesTests
         var cleared = (await new RosterRepository(database).GetAsync()).Employees.Single(e => e.Id == altan.Id);
         Assert.Equal((null, null), (cleared.Roster, cleared.CycleStart));
     }
+
+    [DatabaseFact]
+    public async Task Job_title_is_saved_and_cleared_with_an_edit()
+    {
+        var (database, altan) = await ImportedAsync();
+        await using var _db = database;
+        var titled = Altan with { JobTitle = "Chief geologist" };
+        await SaveAsync(database, new RosterChanges(EmployeeEdits: [new(altan.Id, Altan, titled)]));
+        Assert.Equal("Chief geologist", (await new RosterRepository(database).GetAsync()).Employees.Single(e => e.Id == altan.Id).JobTitle);
+
+        // The screen showed no title, but there is one now: someone edited first.
+        await Assert.ThrowsAsync<ConflictException>(() =>
+            SaveAsync(database, new RosterChanges(EmployeeEdits: [new(altan.Id, Altan, Altan with { GivenName = "Alt" })])));
+
+        await SaveAsync(database, new RosterChanges(EmployeeEdits: [new(altan.Id, titled, titled with { JobTitle = " " })]));
+        Assert.Null((await new RosterRepository(database).GetAsync()).Employees.Single(e => e.Id == altan.Id).JobTitle);
+    }
+
+    [Theory]
+    [InlineData("9911223", false)]
+    [InlineData("991122334", false)]
+    [InlineData("9911-223", false)]
+    [InlineData("99112233", true)]
+    [InlineData("", true)]
+    [InlineData(null, true)]
+    public void A_new_or_changed_phone_must_be_8_digits(string? phone, bool fine)
+    {
+        var person = Altan with { WorkPhone = phone };
+        var problem = Nomad.Api.Changes.RosterCheck.Problem(new RosterChanges(NewEmployees: [new("n", person)]), []);
+        Assert.Equal(fine, problem is null);
+        if (!fine) Assert.Equal($"A. Altan: phone {phone} isn't 8 digits.", problem);
+    }
+
+    [Fact]
+    public void An_older_phone_left_as_it_is_does_not_block_an_edit()
+    {
+        var old = Altan with { WorkPhone = "976-99112233" };
+        Assert.Null(Nomad.Api.Changes.RosterCheck.Problem(
+            new RosterChanges(EmployeeEdits: [new(1, old, old with { JobTitle = "Driller" })]), []));
+        Assert.NotNull(Nomad.Api.Changes.RosterCheck.Problem(
+            new RosterChanges(EmployeeEdits: [new(1, old, old with { WorkPhone = "976-9911" })]), []));
+    }
 }

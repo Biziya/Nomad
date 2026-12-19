@@ -47,6 +47,8 @@
   --color-surface: #fff;
   --color-canvas: #f9fbfc;
   --color-weekend: #ce4a51;
+  /* Weekend columns: clearly darker than the grid lines (--color-line). */
+  --color-weekend-fill: #d5dce3;
   /* Notices (toasts) */
   --color-success: #00785f;
   --color-error: #b33137;
@@ -66,9 +68,11 @@
     color: var(--color-ink);
     --dept: 32px;
     --team: 36px;
-    --name: 117px;
-    --reg: 91px;
-    --phone: 101px;
+    /* Sized for "Senior geologist", "B.Munkh-Erdene", "INTERN-0001" and 8 digits. */
+    --title: 128px;
+    --name: 140px;
+    --reg: 96px;
+    --phone: 78px;
   }
   body,
   h1,

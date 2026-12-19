@@ -16,10 +16,10 @@ internal static class RosterWriter
 
     private sealed record Row(
         int Id, string Department, string Team, string Surname, string GivenName, string RegisterNo, string? WorkPhone,
-        string? Roster, string? CycleStart)
+        string? Roster, string? CycleStart, string? JobTitle)
     {
         public PersonValues Values =>
-            new(Department, Team, Surname, GivenName, RegisterNo, WorkPhone, Roster, CycleStart);
+            new(Department, Team, Surname, GivenName, RegisterNo, WorkPhone, Roster, CycleStart, JobTitle);
     }
 
     /// <summary>Returns the new people's ids by their screen key, and how many people changed.</summary>
@@ -85,9 +85,9 @@ internal static class RosterWriter
             var v = person.Values;
             await RefuseRegisterAsync(connection, tx, v.RegisterNo, 0);
             var id = await connection.ExecuteScalarAsync<int?>("""
-                INSERT INTO employees (team_id, surname, given_name, register_no, work_phone, roster, cycle_start)
+                INSERT INTO employees (team_id, surname, given_name, register_no, work_phone, roster, cycle_start, job_title)
                 SELECT t.id, @Surname, @GivenName, @RegisterNo, NULLIF(btrim(@WorkPhone), ''),
-                       NULLIF(@Roster, ''), NULLIF(@CycleStart, '')::date
+                       NULLIF(@Roster, ''), NULLIF(@CycleStart, '')::date, NULLIF(btrim(@JobTitle), '')
                   FROM teams t JOIN departments d ON d.id = t.department_id
                  WHERE d.name = @Department AND t.name = @Team AND t.archived_at IS NULL AND d.archived_at IS NULL
                 RETURNING id
@@ -103,7 +103,7 @@ internal static class RosterWriter
             var updated = await connection.ExecuteAsync("""
                 UPDATE employees e
                    SET team_id = t.id, surname = @Surname, given_name = @GivenName, register_no = @RegisterNo,
-                       work_phone = NULLIF(btrim(@WorkPhone), ''),
+                       work_phone = NULLIF(btrim(@WorkPhone), ''), job_title = NULLIF(btrim(@JobTitle), ''),
                        roster = NULLIF(@Roster, ''), cycle_start = NULLIF(@CycleStart, '')::date, updated_at = now()
                   FROM teams t JOIN departments d ON d.id = t.department_id
                  WHERE e.id = @Id AND d.name = @Department AND t.name = @Team
@@ -118,7 +118,8 @@ internal static class RosterWriter
                 v.RegisterNo,
                 v.WorkPhone,
                 v.Roster,
-                v.CycleStart
+                v.CycleStart,
+                v.JobTitle
             }, tx);
             if (updated == 0) throw new ChangeRefusedException($"Team {v.Department} / {v.Team} doesn't exist.");
             if (Norm(v.Roster) != Norm(edit.Before.Roster) || Norm(v.CycleStart) != Norm(edit.Before.CycleStart))
@@ -151,7 +152,7 @@ internal static class RosterWriter
         var rows = (await connection.QueryAsync<Row>("""
             SELECT e.id, d.name AS department, t.name AS team, e.surname, e.given_name AS givenname,
                    e.register_no AS registerno, e.work_phone AS workphone,
-                   e.roster, to_char(e.cycle_start, 'YYYY-MM-DD') AS cyclestart
+                   e.roster, to_char(e.cycle_start, 'YYYY-MM-DD') AS cyclestart, e.job_title AS jobtitle
               FROM employees e
               JOIN teams t ON t.id = e.team_id
               JOIN departments d ON d.id = t.department_id
@@ -166,11 +167,11 @@ internal static class RosterWriter
         if (stale.Count > 0) throw new ConflictException([], stale);
     }
 
-    // Empty and missing mean the same for the phone, roster and cycle start.
+    // Empty and missing mean the same for the phone, roster, cycle start and job title.
     private static bool Same(PersonValues a, PersonValues b) => Plain(a) == Plain(b);
 
     private static PersonValues Plain(PersonValues v) =>
-        v with { WorkPhone = Text(v.WorkPhone), Roster = Text(v.Roster), CycleStart = Text(v.CycleStart) };
+        v with { WorkPhone = Text(v.WorkPhone), Roster = Text(v.Roster), CycleStart = Text(v.CycleStart), JobTitle = Text(v.JobTitle) };
 
     private static string Text(string? value) => value?.Trim() ?? "";
 

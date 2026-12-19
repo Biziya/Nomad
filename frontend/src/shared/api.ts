@@ -25,6 +25,7 @@ export type ApiRoster = {
     workPhone: string | null
     roster: string | null
     cycleStart: string | null
+    jobTitle?: string | null
   }[]
 }
 export type ApiCode = {
@@ -53,6 +54,7 @@ export type PersonValues = {
   workPhone: string | null
   roster?: string | null
   cycleStart?: string | null
+  jobTitle?: string | null
 }
 /** The team part of a Save; names are as they will be after it. */
 export type RosterChangeSet = {
