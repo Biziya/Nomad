@@ -38,10 +38,10 @@ public static partial class TimesheetReader
         if (!problems.Any(p => p.Level == TimesheetProblem.Error)) Weekdays(layout, dates, problems);
         FileNamePeriod(fileName, dates[0], dates[^1], sheet, problems);
 
-        var rows = TimesheetRows.Read(layout, rules, problems);
+        var rows = TimesheetRows.Read(layout, rules);
         if (rows.Count == 0) problems.Add(new(TimesheetProblem.Error, NoStaff, sheet, layout.DayRow + 1));
         return new TimesheetFile(fileName, sheet, dates[0], dates[^1], counted, days, rows,
-            CodeLegend.Read(book, layout.Sheet), DepartmentFrom(fileName), problems);
+            CodeLegend.Read(book, layout.Sheet), DepartmentFrom(fileName), problems, layout.Letter(layout.CodeColumn));
     }
 
     /// <summary>

@@ -1,16 +1,18 @@
 import { useEffect, useMemo } from 'react'
+import { GridCell } from './GridCell'
 import {
-  codeColor,
-  type NameFixes,
-  type PreviewPerson,
-  type TimesheetPreview,
-} from './timesheet'
+  editedValue,
+  resetEdit,
+  setEdit,
+  type EditField,
+  type Edits,
+} from './edits'
+import { codeColor, type PreviewPerson, type TimesheetPreview } from './timesheet'
 
 const statusText: Record<PreviewPerson['status'], string> = {
   new: 'New',
   update: 'Update',
   same: '',
-  skip: 'Not imported',
   error: 'Error',
 }
 
@@ -18,24 +20,31 @@ const statusText: Record<PreviewPerson['status'], string> = {
 export type Focus = { row: number; column: string | null } | null
 
 /**
- * One row per person: code, name and job title stay put while the days
- * scroll sideways. Day cells are coloured by the kind of day, weekends are
- * shaded, and the app's allowance totals sit at the end with the file's own
- * value where they differ. "Check name" rows let you fix the split.
+ * One row per person: No., code, name and job title stay put while the
+ * days scroll sideways. Click a code, name, title or day to change it; the
+ * change is checked again at once and saved instead of the file's value.
+ * Day cells are coloured by the kind of day, weekends are shaded, and the
+ * app's allowance totals sit at the end with the file's own value where
+ * they differ.
  */
 export function TimesheetGrid({
   preview,
-  fixes,
-  onFix,
+  edits,
+  onEdit,
   focus,
 }: {
   preview: TimesheetPreview
-  fixes: NameFixes
-  onFix: (code: string, givenName: string, surname: string) => void
+  edits: Edits
+  onEdit: (next: Edits) => void
   focus: Focus
 }) {
   const codes = useMemo(
     () => new Map(preview.codes.map((c) => [c.code, c])),
+    [preview.codes],
+  )
+  // Codes a day can be set to: every code the app or the file's legend knows.
+  const choices = useMemo(
+    () => preview.codes.filter((c) => c.status !== 'unknown').map((c) => c.code),
     [preview.codes],
   )
   const marked = useMemo(() => {
@@ -60,11 +69,23 @@ export function TimesheetGrid({
     })
   }, [focus])
 
+  // What a cell shows and starts editing from: the edit, else the file's value.
+  const cell = (p: PreviewPerson, field: EditField, fileValue: string) => {
+    const edit = editedValue(edits, p.row, field)
+    return {
+      value: edit ?? fileValue,
+      edited: edit !== undefined,
+      onCommit: (v: string) => onEdit(setEdit(edits, p.row, field, v)),
+      onReset: () => onEdit(resetEdit(edits, p.row, field)),
+    }
+  }
+
   return (
     <div className="timesheet-grid" role="region" aria-label="Timesheet preview" tabIndex={0}>
       <table>
         <thead>
           <tr>
+            <th className="frozen no-col">No.</th>
             <th className="frozen code-col">Code</th>
             <th className="frozen name-col">Name</th>
             <th className="frozen title-col">Job title</th>
@@ -88,7 +109,9 @@ export function TimesheetGrid({
         <tbody>
           {preview.people.map((p) => {
             const rowFocus = focus?.row === p.row
-            const fix = fixes[p.employeeCode]
+            const code = cell(p, 'employeeCode', p.intern ? '' : p.employeeCode)
+            const name = cell(p, 'name', p.fullName)
+            const title = cell(p, 'jobTitle', p.jobTitle)
             return (
               <tr
                 key={p.row}
@@ -99,59 +122,59 @@ export function TimesheetGrid({
                   (rowFocus ? ' focused' : '')
                 }
               >
-                <th className="frozen code-col" scope="row">
-                  {p.employeeCode || '—'}
+                <td className="frozen no-col">{p.number}</td>
+                <GridCell
+                  as="th"
+                  className="frozen code-col"
+                  label={'Employee code, row ' + p.row}
+                  title={
+                    p.intern && !code.value
+                      ? 'No employee code in the file. Saved as ' +
+                        p.employeeCode +
+                        ' until a real code is added.'
+                      : undefined
+                  }
+                  {...code}
+                >
+                  {code.value || <span className="no-code">No code</span>}
                   <small>
                     Row {p.row}
                     {statusText[p.status] && ' · ' + statusText[p.status]}
                   </small>
-                </th>
-                <td className="frozen name-col" title={p.changes.join('\n') || undefined}>
-                  {p.checkName && p.employeeCode ? (
-                    <span className="check-name">
-                      <b>Check name</b> {p.fullName}
-                      <input
-                        aria-label={'Given name for ' + p.fullName}
-                        placeholder="Given name"
-                        value={fix?.givenName ?? p.givenName}
-                        onChange={(e) =>
-                          onFix(p.employeeCode, e.target.value, fix?.surname ?? p.surname)
-                        }
-                      />
-                      <input
-                        aria-label={'Surname for ' + p.fullName}
-                        placeholder="Surname"
-                        value={fix?.surname ?? p.surname}
-                        onChange={(e) =>
-                          onFix(p.employeeCode, fix?.givenName ?? p.givenName, e.target.value)
-                        }
-                      />
-                    </span>
-                  ) : (
-                    <>
-                      {p.fullName}
-                      {p.changes.length > 0 && <small>{p.changes.join(' ')}</small>}
-                    </>
-                  )}
-                </td>
-                <td className="frozen title-col">{p.jobTitle}</td>
-                {p.codes.map((code, i) => {
+                </GridCell>
+                <GridCell
+                  className="frozen name-col"
+                  label={'Name, row ' + p.row}
+                  title={p.changes.join('\n') || undefined}
+                  {...name}
+                >
+                  {name.value}
+                  {p.changes.length > 0 && <small>{p.changes.join(' ')}</small>}
+                </GridCell>
+                <GridCell className="frozen title-col" label={'Job title, row ' + p.row} {...title}>
+                  {title.value}
+                </GridCell>
+                {p.codes.map((fileCode, i) => {
                   const day = preview.days[i]
                   const here = rowFocus && focus?.column === day.column
+                  const d = cell(p, { day: day.column }, fileCode)
                   return (
-                    <td
+                    <GridCell
                       key={day.column}
                       id={'ts-' + p.row + '-' + day.column}
                       className={
                         (day.weekend ? 'weekend' : '') +
                         (here ? ' focused' : '') +
-                        (codes.get(code)?.status === 'unknown' ? ' unknown' : '')
+                        (codes.get(d.value)?.status === 'unknown' ? ' unknown' : '')
                       }
-                      style={{ background: codeColor(code, codes) }}
-                      title={code ? code + ' · ' + (codes.get(code)?.nameEn ?? '') : undefined}
+                      style={{ backgroundColor: codeColor(d.value, codes) }}
+                      title={d.value ? d.value + ' · ' + (codes.get(d.value)?.nameEn ?? '') : undefined}
+                      label={p.fullName + ', ' + day.date}
+                      options={choices}
+                      {...d}
                     >
-                      {code}
-                    </td>
+                      {d.value}
+                    </GridCell>
                   )
                 })}
                 {p.appTotals.map((n, i) => {

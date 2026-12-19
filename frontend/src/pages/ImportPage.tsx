@@ -1,22 +1,21 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Database, Download } from 'lucide-react'
+import { Database, Download, Loader2, RotateCcw, X } from 'lucide-react'
 import { useWorkspace } from '../app/workspace'
-import { api, ApiError } from '../shared/api'
+import { api } from '../shared/api'
 import { Dropdown } from '../components/Dropdown'
 import { DropZone } from '../import/DropZone'
-import { ImportInfo, listCodes } from '../import/ImportInfo'
 import { ImportProblems } from '../import/ImportProblems'
 import { LastImport } from '../import/LastImport'
 import { TimesheetGrid, type Focus } from '../import/TimesheetGrid'
+import { editCount } from '../import/edits'
+import { getDraft } from '../import/importDraft'
+import { useTimesheetImport } from '../import/useTimesheetImport'
 import {
   blockingErrors,
-  cleanFixes,
   problemTarget,
   savedMessage,
   summaryLine,
-  type NameFixes,
   type TimesheetImportInfo,
-  type TimesheetPreview,
 } from '../import/timesheet'
 
 const steps = [
@@ -28,19 +27,16 @@ const steps = [
 
 /**
  * Import (managers): one department timesheet. The server reads staff,
- * every day's code and the code legend from the file and shows a preview;
- * Save to database writes it all in one transaction. The file itself is
- * only read, never changed.
+ * every day's code and the code legend from the file and shows a preview,
+ * where any cell can be corrected; Save to database writes it all, with the
+ * corrections, in one transaction. The file itself is only read, never
+ * changed. The upload is kept while you visit other pages.
  */
 export function ImportPage() {
   const w = useWorkspace()
   const { notify, reload } = w
-  const [file, setFile] = useState<File | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [preview, setPreview] = useState<TimesheetPreview | null>(null)
-  const [failure, setFailure] = useState<string[]>([])
-  const [department, setDepartment] = useState('')
-  const [fixes, setFixes] = useState<NameFixes>({})
+  const t = useTimesheetImport()
+  const { preview, department } = t
   const [focus, setFocus] = useState<Focus>(null)
   const [last, setLast] = useState<TimesheetImportInfo | null>(null)
 
@@ -54,49 +50,29 @@ export function ImportPage() {
   )
   useEffect(() => void loadLast(), [loadLast])
 
-  function fail(error: unknown) {
-    const list = error instanceof ApiError ? error.problems : []
-    setFailure([(error as Error).message, ...list])
-  }
-
-  async function read(picked: File) {
-    setFile(picked)
-    setBusy(true)
-    setFailure([])
-    setPreview(null)
-    setFocus(null)
-    try {
-      const next = await api.previewTimesheet(picked)
-      setPreview(next)
-      setDepartment(next.department ?? '')
-      setFixes({})
-    } catch (error) {
-      fail(error)
-    } finally {
-      setBusy(false)
-    }
-  }
+  // Leaving the page keeps the upload; say so. (A remount on #import is not leaving.)
+  useEffect(
+    () => () => {
+      if (getDraft() && location.hash !== '#import')
+        notify(
+          'warning',
+          'It stays on the Import page until you save it or remove it.',
+          'You have an unsaved import',
+        )
+    },
+    [notify],
+  )
 
   async function save() {
-    if (!file || !preview) return
-    setBusy(true)
-    setFailure([])
-    try {
-      const result = await api.saveTimesheet(file, department, cleanFixes(fixes))
-      notify('success', savedMessage(result), 'Saved')
-      setPreview(null)
-      setFile(null)
-      await reload(true)
-      await loadLast()
-    } catch (error) {
-      fail(error)
-    } finally {
-      setBusy(false)
-    }
+    const result = await t.save()
+    if (!result) return
+    notify('success', savedMessage(result), 'Saved')
+    setFocus(null)
+    await reload(true)
+    await loadLast()
   }
 
   async function undo(id: number) {
-    setBusy(true)
     try {
       await api.undoTimesheet(id)
       notify('success', 'The last timesheet import was undone.', 'Undone')
@@ -104,15 +80,15 @@ export function ImportPage() {
       await loadLast()
     } catch (error) {
       notify('error', (error as Error).message, 'Not undone')
-    } finally {
-      setBusy(false)
     }
   }
 
-  const errors = preview ? blockingErrors(preview, fixes) : []
+  const busy = t.busy
+  const errors = preview ? blockingErrors(preview) : []
   const imported = preview ? preview.counts.days > 0 : false
   const unsaved = w.unsaved.count
-  const step = preview ? 3 : file ? 2 : 1
+  const edited = editCount(t.edits)
+  const step = preview ? 3 : t.file ? 2 : 1
   const departments = preview
     ? [
         ...preview.departments,
@@ -125,11 +101,13 @@ export function ImportPage() {
     ? 'Choose the department for new people.'
     : unsaved > 0
       ? 'Save or undo your unsaved changes on the other pages first.'
-      : errors.length > 0
-        ? 'Fix the errors in the file and upload it again.'
-        : !imported
-          ? 'Nobody in the file can be imported.'
-          : ''
+      : t.checking
+        ? 'Checking your changes…'
+        : errors.length > 0
+          ? 'Fix the errors: click a cell in the preview to change it.'
+          : !imported
+            ? 'Nobody in the file can be imported.'
+            : ''
 
   return (
     <div className="import-page timesheet-import">
@@ -140,37 +118,31 @@ export function ImportPage() {
           </li>
         ))}
       </ol>
-      <div className="import-start">
-        <div className="import-actions">
-          <a className="file-label inline-flex" href={api.timesheetTemplateUrl} download>
-            <Download /> Download blank timesheet
-          </a>
-          <DropZone
-            file={file}
-            busy={busy}
-            onFile={(f) => void read(f)}
-            onRefused={(message) => {
-              setFailure([message])
-              setPreview(null)
-            }}
-          />
-        </div>
-        <ImportInfo
-          codes={
-            preview
-              ? preview.codes
-                  .filter((c) => c.status !== 'kept')
-                  .map((c) => ({ code: c.code, mn: c.nameMn, en: c.nameEn }))
-              : listCodes(w.entries)
-          }
+      <div className="import-actions">
+        <a className="file-label inline-flex" href={api.timesheetTemplateUrl} download>
+          <Download /> Download blank timesheet
+        </a>
+        <DropZone
+          file={t.file}
+          busy={busy}
+          onFile={(f) => {
+            setFocus(null)
+            void t.read(f)
+          }}
+          onRefused={(message) => t.setFailure([message])}
         />
+        {t.file && (
+          <button type="button" className="inline-flex" disabled={busy} onClick={t.remove}>
+            <X /> Remove
+          </button>
+        )}
       </div>
-      {failure.length > 0 && (
+      {t.failure.length > 0 && (
         <div role="alert" className="import-failure">
-          <strong>{failure[0]}</strong>
-          {failure.length > 1 && (
+          <strong>{t.failure[0]}</strong>
+          {t.failure.length > 1 && (
             <ul>
-              {failure.slice(1).map((p, i) => (
+              {t.failure.slice(1).map((p, i) => (
                 <li key={i}>{p}</li>
               ))}
             </ul>
@@ -198,7 +170,7 @@ export function ImportPage() {
                   label: preview.departments.includes(d) ? d : d + ' (new)',
                   text: d,
                 }))}
-                onChange={setDepartment}
+                onChange={t.setDepartment}
               />
             </label>
             <button
@@ -216,14 +188,20 @@ export function ImportPage() {
             problems={preview.problems}
             onPick={(p) => setFocus(problemTarget(p))}
           />
-          <TimesheetGrid
-            preview={preview}
-            fixes={fixes}
-            focus={focus}
-            onFix={(code, givenName, surname) =>
-              setFixes((f) => ({ ...f, [code]: { givenName, surname } }))
-            }
-          />
+          <div className="import-edits">
+            <span>Click a cell to change it. Your changes are saved instead of the file’s values.</span>
+            {t.checking && (
+              <span className="inline-flex items-center gap-1">
+                <Loader2 className="size-3.5 animate-spin" /> Checking…
+              </span>
+            )}
+            {edited > 0 && (
+              <button type="button" className="inline-flex" onClick={() => t.edit({})}>
+                <RotateCcw /> Reset all {edited === 1 ? '1 change' : edited + ' changes'}
+              </button>
+            )}
+          </div>
+          <TimesheetGrid preview={preview} edits={t.edits} focus={focus} onEdit={t.edit} />
         </section>
       )}
       <LastImport last={last} busy={busy} onUndo={(id) => void undo(id)} />

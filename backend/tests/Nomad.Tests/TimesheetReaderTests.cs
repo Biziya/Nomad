@@ -35,6 +35,10 @@ public class TimesheetReaderTests
 
     private static TimesheetRow Row(TimesheetFile file, string code) => file.Rows.Single(r => r.EmployeeCode == code);
 
+    // The preview against an empty database, with any edits over the file.
+    public static TimesheetPreview Check(TimesheetFile file, IReadOnlyDictionary<int, RowEdit>? edits = null) =>
+        TimesheetCheck.Build(TimesheetEdits.Apply(file, edits), new TimesheetDatabase([], [], []), Rules, null);
+
     [Fact]
     public void Finds_the_main_sheet_period_and_staff_rows_and_ignores_the_footer()
     {
@@ -55,20 +59,57 @@ public class TimesheetReaderTests
     public void A_code_used_twice_is_an_error_naming_both_rows()
     {
         using var book = TimesheetSample.Book();
-        var problem = Assert.Single(Read(book).Problems, p => p.Level == TimesheetProblem.Error);
+        var problem = Assert.Single(Check(Read(book)).Problems, p => p.Level == TimesheetProblem.Error);
         Assert.Equal("Row 17 (Sarankhuu MUNKHDORJ): employee code AMNS146 is also used on row 13.", problem.Message);
-        Assert.Equal((17, 13, "Nov-Dec"), (problem.Row, problem.OtherRow, problem.Sheet));
+        Assert.Equal((17, 13, "Nov-Dec", "E"), (problem.Row, problem.OtherRow, problem.Sheet, problem.Column));
     }
 
     [Fact]
-    public void A_row_without_a_code_is_a_warning_and_is_skipped()
+    public void Editing_the_code_in_the_preview_clears_the_duplicate()
     {
         using var book = TimesheetSample.Book();
         var file = Read(book);
-        var row = Assert.Single(file.Rows, r => r.EmployeeCode == "");
-        Assert.Equal(16, row.Row);
-        Assert.Contains(file.Problems, p => p is { Level: TimesheetProblem.Warning, Row: 16 }
-            && p.Message == "Row 16 (Ganjiguur AMARSAIKHAN): no employee code, so this person is not imported.");
+
+        var preview = Check(file, new Dictionary<int, RowEdit> { [17] = new(EmployeeCode: " amns 147 ") });
+
+        Assert.Equal(0, preview.Counts.Errors);
+        Assert.Equal(("AMNS147", "new"), (preview.People.Single(p => p.Row == 17).EmployeeCode, preview.People.Single(p => p.Row == 17).Status));
+        Assert.Equal("AMNS146", file.Rows.Single(r => r.Row == 17).EmployeeCode);
+    }
+
+    [Fact]
+    public void Edited_names_titles_and_days_are_used()
+    {
+        using var book = TimesheetSample.Book(TimesheetSample.People(duplicate: false));
+        var preview = Check(Read(book), new Dictionary<int, RowEdit>
+        {
+            [13] = new(Name: "Altan  ALTANGEREL", JobTitle: " Driller ", Days: new() { ["G"] = "ub", ["H"] = "" }),
+            [16] = new(Name: ""),
+        });
+        var altan = preview.People.Single(p => p.Row == 13);
+        Assert.Equal(("Altan ALTANGEREL", "Altan", "ALTANGEREL", "Driller"), (altan.FullName, altan.GivenName, altan.Surname, altan.JobTitle));
+        Assert.Equal(["UB", "", "S+T"], altan.Codes[..3]);
+        Assert.Equal("Row 16: enter a name.", Assert.Single(preview.Problems, p => p.Level == TimesheetProblem.Error).Message);
+    }
+
+    [Fact]
+    public void A_row_without_a_code_is_an_intern_with_an_internal_id_and_no_warning()
+    {
+        using var book = TimesheetSample.Book();
+        var preview = Check(Read(book));
+        var intern = preview.People.Single(p => p.Row == 16);
+        Assert.Equal(("INTERN-0001", true, "new", "5"), (intern.EmployeeCode, intern.Intern, intern.Status, intern.Number));
+        Assert.DoesNotContain(preview.Problems, p => p.Row == 16);
+        Assert.Equal(0, preview.Counts.Skipped);
+    }
+
+    [Fact]
+    public void Names_never_warn()
+    {
+        using var book = TimesheetSample.Book(TimesheetSample.People(duplicate: false));
+        var preview = Check(Read(book));
+        Assert.DoesNotContain(preview.Problems, p => p.Message.Contains("name", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(("Nurbolat.S", ""), (preview.People.Single(p => p.Row == 15).GivenName, preview.People.Single(p => p.Row == 15).Surname));
     }
 
     [Fact]
@@ -78,20 +119,21 @@ public class TimesheetReaderTests
         var file = Read(book);
         Assert.Equal("Bayandulam Narankhuu", Row(file, "AMNS058").FullName);
         var altan = file.Rows[1];
-        Assert.Equal(("Altan DORJ", "Altan", "DORJ", false), (altan.FullName, altan.GivenName, altan.Surname, altan.CheckName));
+        Assert.Equal(("Altan DORJ", "Altan", "DORJ", "2"), (altan.FullName, altan.GivenName, altan.Surname, altan.Number));
         Assert.Equal(["S", "UB", "S+T", ""], altan.Codes[..4]);
     }
 
     [Theory]
-    [InlineData("Munkh-Erdene BATBAATAR", "Munkh-Erdene", "BATBAATAR", false)]
-    [InlineData("  Usukhbayar   BATJARGAL ", "Usukhbayar", "BATJARGAL", false)]
-    [InlineData("BATJARGAL Usukhbayar", "Usukhbayar", "BATJARGAL", false)]
-    [InlineData("Bayandulam Narankhuu", "Bayandulam", "Narankhuu", true)]
-    [InlineData("Nurbolat.S", "Nurbolat", "S", true)]
-    [InlineData("Munkh-Erdene Odsuren", "Munkh-Erdene", "Odsuren", true)]
-    [InlineData("Bold", "Bold", "", true)]
-    public void Names_split_on_the_capitals(string full, string given, string surname, bool check) =>
-        Assert.Equal((given, surname, check), TimesheetNames.Split(full));
+    [InlineData("Munkh-Erdene BATBAATAR", "Munkh-Erdene", "BATBAATAR")]
+    [InlineData("  Usukhbayar   BATJARGAL ", "Usukhbayar", "BATJARGAL")]
+    [InlineData("BATJARGAL Usukhbayar", "Usukhbayar", "BATJARGAL")]
+    [InlineData("Bayandulam Narankhuu", "Bayandulam Narankhuu", "")]
+    [InlineData("Nurbolat.S", "Nurbolat.S", "")]
+    [InlineData("BAT ERDENE", "BAT ERDENE", "")]
+    [InlineData("Bat ERDENE Bold", "Bat ERDENE Bold", "")]
+    [InlineData("Bold", "Bold", "")]
+    public void Names_split_on_the_capitals_or_stay_whole(string full, string given, string surname) =>
+        Assert.Equal((given, surname), TimesheetNames.Split(full));
 
     [Fact]
     public void The_legend_sheet_gives_the_codes()
@@ -205,8 +247,12 @@ public class TimesheetReaderTests
         Assert.Equal([10, 10, 3, 1, 1, 0], chief.FileTotals.Select(t => t ?? -1));
         Assert.Equal([10, 10, 3, 1, 1, 0], Allowances.Count(Rules, chief.Codes, 30));
         Assert.Contains(file.Rows, r => r.EmployeeCode == "AMNS058");
-        Assert.Contains(file.Problems, p => p is { Level: TimesheetProblem.Error, Row: 22, OtherRow: 18 });
-        Assert.Contains(file.Problems, p => p is { Level: TimesheetProblem.Warning, Row: 50 });
+        var preview = Check(file);
+        Assert.Contains(preview.Problems, p => p is { Level: TimesheetProblem.Error, Row: 22, OtherRow: 18 });
+        Assert.DoesNotContain(preview.Problems, p => p.Row == 50);
+        Assert.True(preview.People.Single(p => p.Row == 50).Intern);
+        Assert.Equal("1", file.Rows[0].Number);
+        Assert.Equal(0, Check(file, new Dictionary<int, RowEdit> { [22] = new(EmployeeCode: "AMNS147") }).Counts.Errors);
         // Every person's totals match the file's own formulas.
         Assert.All(file.Rows, r => Assert.Equal(r.FileTotals.Select(t => t ?? -1), Allowances.Count(Rules, r.Codes, 30)));
     }

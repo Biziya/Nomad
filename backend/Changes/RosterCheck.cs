@@ -21,18 +21,20 @@ public static class RosterCheck
             if (r.From == r.To) return $"Renaming {r.From} to the same name changes nothing.";
         }
 
-        var people = (roster.NewEmployees ?? []).Select(p => p.Values)
-            .Concat((roster.EmployeeEdits ?? []).Select(e => e.After)).ToList();
-        foreach (var p in people)
+        // A timesheet may bring a name with no surname (TimesheetNames); an edit may keep it that way.
+        var people = (roster.NewEmployees ?? []).Select(p => (Values: p.Values, NoSurname: false))
+            .Concat((roster.EmployeeEdits ?? []).Select(e => (Values: e.After, NoSurname: string.IsNullOrWhiteSpace(e.Before.Surname))))
+            .ToList();
+        foreach (var (p, noSurname) in people)
         {
             var who = $"{p.Surname} {p.GivenName}".Trim();
-            if (string.IsNullOrWhiteSpace(p.Surname) || string.IsNullOrWhiteSpace(p.GivenName))
+            if ((string.IsNullOrWhiteSpace(p.Surname) && !noSurname) || string.IsNullOrWhiteSpace(p.GivenName))
                 return $"Person {p.RegisterNo} needs a surname and given name.";
             if (string.IsNullOrWhiteSpace(p.RegisterNo)) return $"{who} has no register number.";
             if (string.IsNullOrWhiteSpace(p.Department) || string.IsNullOrWhiteSpace(p.Team)) return $"{who} needs a team.";
             if (RosterProblem(p.Roster, p.CycleStart) is { } problem) return $"{who}: {problem}";
         }
-        if (people.GroupBy(p => p.RegisterNo).FirstOrDefault(g => g.Count() > 1) is { } twice)
+        if (people.Select(p => p.Values).GroupBy(p => p.RegisterNo).FirstOrDefault(g => g.Count() > 1) is { } twice)
             return $"Register number {twice.Key} is used twice.";
 
         var edits = roster.EmployeeEdits ?? [];

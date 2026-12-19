@@ -93,8 +93,7 @@ It is on only when **all** of these hold:
   `dotnet run -- --Auth:DevAuthRole=Guest`, or `$env:Auth__DevAuthRole = "Guest"`. Any other
   value stops the API at startup. A Developer can also preview other roles' screens in the user
   card, but that changes only the screen.
-- **The orange bar.** Every page shows "LOCAL DEVELOPMENT MODE — signed in as Local Developer
-  (…) · AD login bypassed" while it is on.
+- **How you can tell.** The user card at the top right says "Local Developer"; there is no banner.
 - **Startup log.** "DEV AUTH BYPASS ENABLED — do not use outside local development."
 - **Safety.** With `DevAuthBypass` true and any environment other than `Development` (Staging,
   Production, Testing), the API **refuses to start** and says why. `DevBypassTests` and
@@ -204,7 +203,6 @@ It is on only when **all** of these hold:
 - TestServer can't run Negotiate, so check the `WWW-Authenticate: Negotiate` header live with
   `curl -i http://localhost:5240/api/roster`.
 - `npm run check` in `frontend/` runs `tests/access.test.mjs`: member, non-member, offline with
-  and without a saved answer, Check again, credentials and a missing `isAuthorized`; and
-  `tests/devMode.test.mjs`: the orange bar's text.
+  and without a saved answer, Check again, credentials and a missing `isAuthorized`.
 - Live, as in Acquire: the launch profiles `backend-group-member` (`BUILTIN\Users`) and
   `backend-not-member` (`BUILTIN\Backup Operators`) in `.claude/launch.json`.

@@ -10,12 +10,14 @@ public sealed record KnownPerson(
 public sealed record KnownCode(string Code, string NameMn, string NameEn, string Color);
 
 /// <summary>
-/// One person in the preview. Status: new, update, same, skip (no employee
-/// code) or error. Changes says in words what an update changes. AppTotals
-/// are the app's allowance counts; FileTotals the file's own (null if absent).
+/// One person in the preview. Status: new, update, same or error (skip is no
+/// longer given: people without a code are imported as interns). Intern means
+/// the file has no employee code, so EmployeeCode is the internal ID
+/// (INTERN-0001). Changes says in words what an update changes. AppTotals are
+/// the app's allowance counts; FileTotals the file's own (null if absent).
 /// </summary>
 public sealed record PreviewPerson(
-    int Row, string EmployeeCode, string FullName, string GivenName, string Surname, bool CheckName, string JobTitle,
+    int Row, string Number, string EmployeeCode, bool Intern, string FullName, string GivenName, string Surname, string JobTitle,
     string Status, int? Id, IReadOnlyList<string> Changes, string[] Codes, int[] AppTotals, int?[] FileTotals,
     string? Department, string? Team)
 {
@@ -57,7 +59,7 @@ public sealed record TimesheetImportInfo(
 
 /// <summary>The timesheet has errors, so nothing was saved.</summary>
 public sealed class TimesheetRefusedException(IReadOnlyList<TimesheetProblem> problems)
-    : InvalidOperationException("The timesheet has errors, so nothing was saved. Fix them in the file and upload it again.")
+    : InvalidOperationException("The timesheet has errors, so nothing was saved. Fix them in the preview, or in the file and upload it again.")
 {
     public IReadOnlyList<TimesheetProblem> Problems { get; } = problems;
 }

@@ -7,7 +7,6 @@ import { HelpDialog } from './components/HelpDialog'
 import { LeaveYearDialog } from './components/LeaveYearDialog'
 import { StatusScreen } from './components/StatusScreen'
 import { AccessDenied } from './components/AccessDenied'
-import { DevModeBanner } from './components/DevModeBanner'
 import { useAccessCheck } from './app/useAccessCheck'
 import { accessScreen } from './app/websiteAccess'
 import { SaveButton } from './components/SaveButton'
@@ -30,14 +29,13 @@ const pages = {
 
 /**
  * The access check first (backend/Auth/README.md): only a member gets the
- * app and its data calls; a non-member sees the warning window. The orange
- * bar shows above every screen while the local developer sign-in is on.
+ * app and its data calls; a non-member sees the warning window. The local
+ * developer sign-in shows only as the "Local Developer" name at the top right.
  */
 export default function App() {
   const { access, retry } = useAccessCheck()
   return (
     <div className="flex h-dvh flex-col">
-      <DevModeBanner me={access?.me} />
       <div className="min-h-0 flex-1">
         <Gate access={access} retry={retry} />
       </div>

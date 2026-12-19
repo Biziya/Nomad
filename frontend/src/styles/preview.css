@@ -1,4 +1,4 @@
-/* Import page: steps, drop box, info box, timesheet preview grid */
+/* Import page: steps, drop box, timesheet preview grid with editable cells */
 @layer components {
   .import-page.timesheet-import {
     max-width: none;
@@ -21,23 +21,21 @@
   .import-flow li.done span {
     @apply bg-primary text-white;
   }
-  .import-start {
-    @apply grid gap-[14px];
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  .import-actions {
+    @apply grid items-center gap-[10px];
+    grid-template-columns: auto minmax(0, 1fr) auto;
   }
-  @media (max-width: 900px) {
-    .import-start {
+  @media (max-width: 760px) {
+    .import-actions {
       grid-template-columns: minmax(0, 1fr);
     }
   }
-  .import-actions {
-    @apply grid content-start gap-[10px];
-  }
-  .import-actions .file-label {
+  .import-actions .file-label,
+  .import-actions > button {
     @apply justify-self-start;
   }
   .drop-zone {
-    @apply grid min-h-[130px] place-items-center content-center gap-1 rounded-[10px] border-2 border-dashed border-line-strong bg-panel p-4 text-center text-muted;
+    @apply grid min-h-[96px] w-full place-items-center content-center gap-1 rounded-[10px] border-2 border-dashed border-line-strong bg-panel p-4 text-center text-muted;
   }
   .drop-zone:enabled:hover,
   .drop-zone.over {
@@ -52,36 +50,6 @@
   .drop-zone small {
     @apply text-[12px];
   }
-  .import-info {
-    @apply rounded-[10px] border border-solid border-line bg-surface px-4 py-3;
-    line-height: 1.5;
-  }
-  .import-info h3 {
-    @apply flex items-center gap-2 text-[14px];
-  }
-  .import-info h3 svg {
-    @apply size-[16px] text-info;
-  }
-  .import-info ul {
-    @apply my-2 pl-5;
-  }
-  .import-info summary {
-    @apply cursor-pointer font-semibold text-primary;
-  }
-  .import-codes {
-    @apply m-0 mt-2 grid max-h-[220px] gap-x-4 overflow-auto;
-    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  }
-  .import-codes div {
-    @apply flex gap-2 border-b border-solid border-line py-1;
-  }
-  .import-codes dt {
-    @apply w-[52px] shrink-0 font-semibold;
-  }
-  .import-codes dd {
-    @apply m-0 grid;
-  }
-  .import-codes small,
   .import-summary small,
   .import-problems small {
     @apply block text-[12px] text-muted;
@@ -132,7 +100,7 @@
 
   /* The grid: code, name and title stay put; the days scroll sideways. */
   .timesheet-grid {
-    @apply max-h-[60vh] overflow-auto rounded-[10px] border border-solid border-line;
+    @apply max-h-[68vh] overflow-auto rounded-[10px] border border-solid border-line;
   }
   .timesheet-grid table {
     @apply border-separate;
@@ -163,14 +131,17 @@
   .timesheet-grid thead .frozen {
     @apply z-[3];
   }
+  .timesheet-grid .no-col {
+    @apply left-0 w-[40px] min-w-[40px] text-center text-muted;
+  }
   .timesheet-grid .code-col {
-    @apply left-0 w-[92px] min-w-[92px] font-semibold;
+    @apply left-[40px] w-[100px] min-w-[100px] font-semibold;
   }
   .timesheet-grid .name-col {
-    @apply left-[92px] w-[210px] min-w-[210px] max-w-[210px] overflow-hidden text-ellipsis;
+    @apply left-[140px] w-[210px] min-w-[210px] max-w-[210px] overflow-hidden text-ellipsis;
   }
   .timesheet-grid .title-col {
-    @apply left-[302px] w-[130px] min-w-[130px] max-w-[130px] overflow-hidden text-ellipsis;
+    @apply left-[350px] w-[130px] min-w-[130px] max-w-[130px] overflow-hidden text-ellipsis;
     box-shadow: 2px 0 0 var(--color-line-strong);
   }
   .timesheet-grid tbody th small,
@@ -180,8 +151,8 @@
   .timesheet-grid tr.new .code-col small {
     @apply text-primary;
   }
-  .timesheet-grid tr.skip > * {
-    @apply text-subtle;
+  .no-code {
+    @apply inline-block rounded-full bg-hover px-[6px] text-[10px] font-semibold text-muted;
   }
   .timesheet-grid tr.marked > .frozen {
     background-color: var(--color-danger-soft);
@@ -201,14 +172,42 @@
   .timesheet-grid td.total.differs {
     @apply font-semibold text-warning;
   }
-  .check-name {
-    @apply grid gap-[2px] whitespace-normal py-1;
+  /* Editing: click a cell; edited cells get a blue corner. */
+  .timesheet-grid .editable {
+    @apply cursor-pointer;
   }
-  .check-name b {
-    @apply text-[10px] text-warning;
+  .timesheet-grid .editable:hover {
+    outline: 1px solid var(--color-primary-line);
+    outline-offset: -1px;
   }
-  .check-name input {
-    @apply h-[22px] w-full rounded-[4px] border border-solid border-line px-1 text-[11px];
+  .timesheet-grid .edited {
+    background-image: linear-gradient(225deg, var(--color-primary) 7px, transparent 7px);
+  }
+  .timesheet-grid td.editing:not(.frozen) {
+    @apply relative;
+  }
+  .timesheet-grid .editing {
+    @apply z-[4] overflow-visible p-0;
+  }
+  .timesheet-grid .editing input,
+  .timesheet-grid .editing select {
+    @apply h-[27px] w-full min-w-[60px] rounded-none border-2 border-solid border-primary bg-surface px-1 text-[11px];
+  }
+  .cell-editor {
+    @apply absolute top-full left-0 z-[5] mt-[2px] rounded-[6px] border border-solid border-line bg-surface p-1 shadow-md;
+  }
+  .cell-reset {
+    @apply items-center gap-1 rounded-[4px] px-2 py-1 text-[11px] font-semibold whitespace-nowrap text-primary;
+  }
+  .cell-reset svg,
+  .import-edits svg {
+    @apply size-[13px];
+  }
+  .import-edits {
+    @apply flex flex-wrap items-center gap-3 text-[12px] text-muted;
+  }
+  .import-edits button {
+    @apply items-center gap-1 text-[12px] font-semibold text-primary;
   }
   .last-import {
     @apply m-0 flex flex-wrap items-center gap-3 text-muted;

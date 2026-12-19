@@ -19,7 +19,9 @@ internal static class TimesheetUndo
         public int? Team { get; set; } = Team;
     }
 
-    public sealed record Person(int Id, string GivenName, string Surname, string? JobTitle, string NewGiven, string NewSurname, string? NewTitle);
+    /// <summary>A person before and after; the codes are null in imports saved before interns came in (code unchanged).</summary>
+    public sealed record Person(int Id, string GivenName, string Surname, string? JobTitle, string NewGiven, string NewSurname,
+        string? NewTitle, string? RegisterNo = null, string? NewRegisterNo = null);
 
     /// <summary>A day's stored value before and after: null is no stored row, "" a day left empty on purpose.</summary>
     public sealed record Day(int Id, string Date, string? Before, string? After);
@@ -70,7 +72,8 @@ internal static class TimesheetUndo
         await connection.ExecuteAsync("DELETE FROM employees WHERE id = ANY(@added)", new { added }, tx);
         foreach (var p in data.Updated)
             await connection.ExecuteAsync("""
-                UPDATE employees SET given_name = @GivenName, surname = @Surname, job_title = @JobTitle, updated_at = now()
+                UPDATE employees SET given_name = @GivenName, surname = @Surname, job_title = @JobTitle,
+                       register_no = coalesce(@RegisterNo, register_no), updated_at = now()
                  WHERE id = @Id
                 """, p, tx);
 
@@ -112,16 +115,16 @@ internal static class TimesheetUndo
 
         foreach (var p in data.Updated)
         {
-            var current = await connection.QueryFirstAsync<(string Given, string Surname, string? Title)>(
-                "SELECT given_name, surname, job_title FROM employees WHERE id = @Id", p, tx);
-            if (current != (p.NewGiven, p.NewSurname, p.NewTitle))
-                throw new ChangeRefusedException($"{p.NewGiven} {p.NewSurname} was edited after this import, so it can't be undone.");
+            var current = await connection.QueryFirstAsync<(string Given, string Surname, string? Title, string Code)>(
+                "SELECT given_name, surname, job_title, register_no FROM employees WHERE id = @Id", p, tx);
+            if (current != (p.NewGiven, p.NewSurname, p.NewTitle, p.NewRegisterNo ?? current.Code))
+                throw new ChangeRefusedException($"{(p.NewGiven + " " + p.NewSurname).Trim()} was edited after this import, so it can't be undone.");
         }
 
         // People the import added may only hold days from the import itself.
         var added = data.Added.ToArray();
         var since = await connection.QueryFirstOrDefaultAsync<string>("""
-            SELECT e.given_name || ' ' || e.surname FROM employees e
+            SELECT btrim(e.given_name || ' ' || e.surname) FROM employees e
              WHERE e.id = ANY(@added)
                AND (e.archived_at IS NOT NULL
                     OR EXISTS (SELECT 1 FROM roster_periods r WHERE r.employee_id = e.id)

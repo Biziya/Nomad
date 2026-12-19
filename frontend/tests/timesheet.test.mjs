@@ -2,7 +2,6 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   blockingErrors,
-  cleanFixes,
   period,
   savedMessage,
   showDate,
@@ -38,7 +37,7 @@ const preview = (over = {}) => ({
     new: 5,
     update: 10,
     same: 40,
-    skipped: 1,
+    skipped: 0,
     errors: 1,
     warnings: 3,
     days: 55 * 41,
@@ -55,7 +54,7 @@ test('dates and periods read like 21 Nov – 31 Dec 2026', () => {
 test('the summary line counts people, days, warnings and errors', () => {
   assert.equal(
     summaryLine(preview(), 'GEOS'),
-    'GEOS · 21 Nov – 31 Dec 2026 (41 days) · 57 people (50 update, 5 new, 1 skipped, 1 with errors) · 3 warnings · 1 error',
+    'GEOS · 21 Nov – 31 Dec 2026 (41 days) · 57 people (50 update, 5 new, 2 with errors) · 3 warnings · 1 error',
   )
 })
 
@@ -66,28 +65,16 @@ test('the saved message gives the period, people and day entries', () => {
   )
 })
 
-test('a duplicate code blocks the save; a fixed missing surname no longer does', () => {
-  const nameless = {
-    row: 15,
-    employeeCode: 'AMNS070',
-    givenName: 'Bold',
-    surname: '',
-  }
+test('only errors block the save', () => {
   const p = preview({
-    people: [nameless],
     problems: [
       problem('error', 17, 'Row 17: employee code AMNS146 is also used on row 13.', 13),
-      problem('error', 15, 'Row 15 (Bold): enter both a given name and a surname.'),
-      problem('warning', 16, 'Row 16: no employee code.'),
+      problem('warning', 16, 'Row 16: the file says 3, the app counts 2.'),
     ],
   })
-  assert.equal(blockingErrors(p, {}).length, 2)
-  const fixes = { AMNS070: { givenName: 'Bold', surname: ' BAATAR ' } }
   assert.deepEqual(
-    blockingErrors(p, fixes).map((x) => x.row),
+    blockingErrors(p).map((x) => x.row),
     [17],
   )
-  assert.deepEqual(cleanFixes({ ...fixes, AMNS071: { givenName: 'A', surname: ' ' } }), {
-    AMNS070: { givenName: 'Bold', surname: 'BAATAR' },
-  })
+  assert.equal(blockingErrors(preview()).length, 0)
 })

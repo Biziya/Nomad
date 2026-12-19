@@ -1,7 +1,7 @@
 /**
  * The department timesheet import, as the API answers it, and the plain
  * helpers the Import page uses: the summary line, the saved message, colours
- * by code type and whether Save to database is allowed.
+ * by code type and the errors that block Save to database.
  */
 
 export type TimesheetProblem = {
@@ -25,15 +25,18 @@ export type TimesheetDay = {
   counted: boolean
 }
 
-export type PersonStatus = 'new' | 'update' | 'same' | 'skip' | 'error'
+export type PersonStatus = 'new' | 'update' | 'same' | 'error'
 
 export type PreviewPerson = {
   row: number
+  /** The file's № value. */
+  number: string
+  /** For an intern (no code in the file), the internal ID such as INTERN-0001. */
   employeeCode: string
+  intern: boolean
   fullName: string
   givenName: string
   surname: string
-  checkName: boolean
   jobTitle: string
   status: PersonStatus
   id: number | null
@@ -103,9 +106,6 @@ export type TimesheetImportInfo = TimesheetSaveResult & {
   canUndo: boolean
 }
 
-/** A "Check name" row's split, by employee code. */
-export type NameFixes = Record<string, { givenName: string; surname: string }>
-
 const months = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')
 
 function parts(iso: string) {
@@ -133,7 +133,7 @@ export function period(first: string, last: string) {
 const plural = (n: number, one: string, many = one + 's') =>
   n.toLocaleString('en-US') + ' ' + (n === 1 ? one : many)
 
-/** "GEOS · 21 Nov – 31 Dec 2026 (41 days) · 57 people (50 update, 5 new, 2 skipped) · 3 warnings · 1 error". */
+/** "GEOS · 21 Nov – 31 Dec 2026 (41 days) · 57 people (50 update, 6 new, 1 with errors) · 3 warnings · 1 error". */
 export function summaryLine(p: TimesheetPreview, department: string) {
   const c = p.counts
   const existing = c.update + c.same
@@ -166,42 +166,9 @@ export function savedMessage(r: TimesheetSaveResult) {
   )
 }
 
-/** A name fix counts once both parts are filled in. */
-const fixed = (fixes: NameFixes, code: string) =>
-  !!fixes[code]?.givenName.trim() && !!fixes[code]?.surname.trim()
-
-/**
- * The errors that still block Save to database: all of them, except a
- * missing given name or surname the user has now typed in the preview.
- */
-export function blockingErrors(p: TimesheetPreview, fixes: NameFixes) {
-  const nameOnly = new Set(
-    p.people
-      .filter(
-        (x) =>
-          (!x.givenName || !x.surname) &&
-          x.employeeCode &&
-          fixed(fixes, x.employeeCode),
-      )
-      .map((x) => x.row),
-  )
-  return p.problems.filter(
-    (x) =>
-      x.level === 'error' &&
-      !(x.row !== null && nameOnly.has(x.row) && x.otherRow === null),
-  )
-}
-
-/** The fixes worth sending: complete ones, trimmed. */
-export function cleanFixes(fixes: NameFixes): NameFixes {
-  return Object.fromEntries(
-    Object.entries(fixes)
-      .filter(([code]) => fixed(fixes, code))
-      .map(([code, f]) => [
-        code,
-        { givenName: f.givenName.trim(), surname: f.surname.trim() },
-      ]),
-  )
+/** The errors that block Save to database. */
+export function blockingErrors(p: TimesheetPreview) {
+  return p.problems.filter((x) => x.level === 'error')
 }
 
 /** The cell a problem points at, so the grid can scroll to it and mark it. */

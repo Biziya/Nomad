@@ -53,7 +53,7 @@ added to a group.
 
 On your own PC, `appsettings.Local.json` copied from the example turns on the **local developer
 sign-in**: in Development, requests from this PC only are signed in as Local Developer with full
-Developer rights, and an orange bar says so on every page. Set `Auth:DevAuthRole` to `Manager`,
+Developer rights; the user card at the top right says "Local Developer". Set `Auth:DevAuthRole` to `Manager`,
 `Guest` or `None` to test other roles. Without it you sign in with Windows, and the group check is
 off locally, so you are a Guest. `GET /api/me` says which mode you are in (`authMode`). The API
 refuses to start if the bypass is set anywhere but Development. The group table, server settings
