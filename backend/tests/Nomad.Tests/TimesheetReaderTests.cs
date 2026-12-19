@@ -12,13 +12,23 @@ public class TimesheetReaderTests
 
     private static List<AllowanceRule> LoadRules()
     {
-        var folder = new DirectoryInfo(AppContext.BaseDirectory);
-        while (folder is not null && !File.Exists(Path.Combine(folder.FullName, "Nomad.Api.csproj"))) folder = folder.Parent;
+        // The API folder above the test output, or above this source file.
+        static DirectoryInfo? Up(string start)
+        {
+            var folder = new DirectoryInfo(start);
+            while (folder is not null && !File.Exists(Path.Combine(folder.FullName, "Nomad.Api.csproj"))) folder = folder.Parent;
+            return folder;
+        }
+        var api = Up(AppContext.BaseDirectory) ?? Up(Path.GetDirectoryName(SourceFile())!)
+            ?? throw new InvalidOperationException("Nomad.Api.csproj not found above the tests.");
         var options = new TimesheetOptions();
-        new ConfigurationBuilder().AddJsonFile(Path.Combine(folder!.FullName, "appsettings.json")).Build()
+        new ConfigurationBuilder().AddJsonFile(Path.Combine(api.FullName, "appsettings.json")).Build()
             .GetSection(TimesheetOptions.Section).Bind(options);
         return options.Allowances;
     }
+
+    // This file's path when it was compiled, for test runs whose output sits outside the repository.
+    private static string SourceFile([System.Runtime.CompilerServices.CallerFilePath] string path = "") => path;
 
     public static TimesheetFile Read(XLWorkbook book, string name = TimesheetSample.FileName) =>
         TimesheetReader.Read(book, name, Rules);

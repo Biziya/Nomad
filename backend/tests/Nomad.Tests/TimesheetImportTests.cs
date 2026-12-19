@@ -135,7 +135,7 @@ public class TimesheetImportTests
         Assert.Equal("GEOS", preview.Department);
         Assert.Contains("GEOLOGY", preview.Departments);
         var altan = preview.People.Single(p => p.EmployeeCode == "DE26010001");
-        Assert.Equal(["Name will be updated from Altan A. to Altan ALTANGEREL."], altan.Changes);
+        Assert.Equal(["Name will be updated from Altan A. to Altan ALTANGEREL.", "Job title will be set to Geologist."], altan.Changes);
         Assert.Contains(preview.Problems, p => p.Message.Contains("code XYZ isn't in the code list", StringComparison.Ordinal));
         Assert.Equal("new", preview.Codes.Single(c => c.Code == "GEO").Status);
         Assert.Equal("unknown", preview.Codes.Single(c => c.Code == "XYZ").Status);

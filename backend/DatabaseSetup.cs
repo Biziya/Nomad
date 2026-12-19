@@ -1,5 +1,7 @@
+using Microsoft.Extensions.Options;
 using Nomad.Api.Data;
 using Nomad.Api.Data.Repositories;
+using Nomad.Api.Timesheet;
 
 namespace Nomad.Api;
 
@@ -22,6 +24,8 @@ public static class DatabaseSetup
             builder.Services.AddSingleton<BrowserImportRepository>();
             builder.Services.AddSingleton<ChangesRepository>();
             builder.Services.AddSingleton<UserRepository>();
+            builder.Services.AddSingleton(services => new TimesheetImportRepository(services.GetRequiredService<Database>(),
+                services.GetRequiredService<IOptions<TimesheetOptions>>().Value.Allowances));
         }
     }
 
