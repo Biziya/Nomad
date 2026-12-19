@@ -43,14 +43,11 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:5173. You sign in with your Windows account and start as a Guest, who can
-only look. To edit, open a third PowerShell window in this folder and give yourself a role:
-
-```powershell
-.\backend\database\nomad-db.ps1 set-role 'DOMAIN\name' Manager
-```
-
-Use your own account, as the user card in the app shows it.
+Open http://localhost:5173. You sign in with your Windows account. Who may use Nomad, and with
+which role, comes from AD groups; on your PC the check is off and you are a Guest, who can only
+look. To edit locally, copy the `Auth` block from `backend/appsettings.Local.example.json` into
+`backend/appsettings.Local.json` and restart the backend. See
+[backend/Auth/README.md](backend/Auth/README.md).
 
 ## How it fits together
 
