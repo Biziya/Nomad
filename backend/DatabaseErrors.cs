@@ -27,7 +27,7 @@ public static class DatabaseErrors
     });
 
     // Connection, login and "database missing" failures; not bad data.
-    private static bool IsUnavailable(Exception e) => e switch
+    internal static bool IsUnavailable(Exception e) => e switch
     {
         PostgresException p => p.SqlState.StartsWith("08", StringComparison.Ordinal) || p.SqlState is "57P03" or "28P01" or "3D000",
         NpgsqlException or TimeoutException => true,

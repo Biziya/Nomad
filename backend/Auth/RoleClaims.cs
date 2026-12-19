@@ -1,29 +1,27 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
-using Nomad.Api.Data.Repositories;
 
 namespace Nomad.Api.Auth;
 
 /// <summary>
-/// After Windows sign-in, looks the account up in app_users (adding it as
-/// Guest on the first visit) and attaches its role as a claim.
+/// After Windows sign-in, works out the Nomad role from the AD groups only
+/// (no database call) and attaches it, with the name to show, as claims.
+/// A non-member gets no role claim. The claim is nomad:role, never
+/// ClaimTypes.Role, so IsInRole keeps meaning AD groups only.
 /// </summary>
-public sealed class RoleClaims(IServiceProvider services) : IClaimsTransformation
+public sealed class RoleClaims(AuthGroups groups) : IClaimsTransformation
 {
     private const string Kind = "Nomad";
 
-    public async Task<ClaimsPrincipal> TransformAsync(ClaimsPrincipal principal)
+    public Task<ClaimsPrincipal> TransformAsync(ClaimsPrincipal principal)
     {
         if (principal.Identity is not { IsAuthenticated: true, Name: { Length: > 0 } account }
             || principal.Identities.Any(identity => identity.AuthenticationType == Kind))
-            return principal;
-        // No database configured: signed in, but with no role, so nothing can be changed.
-        if (services.GetService<UserRepository>() is not { } users)
-            return principal;
+            return Task.FromResult(principal);
 
-        var user = await users.SignInAsync(account, Access.ShortName(account));
-        principal.AddIdentity(new ClaimsIdentity(
-            [new Claim(Access.RoleClaim, user.Role), new Claim(Access.NameClaim, user.DisplayName)], Kind));
-        return principal;
+        List<Claim> claims = [new(Access.NameClaim, Access.ShortName(account))];
+        if (groups.RoleOf(principal) is { } role) claims.Add(new(Access.RoleClaim, role));
+        principal.AddIdentity(new ClaimsIdentity(claims, Kind));
+        return Task.FromResult(principal);
     }
 }

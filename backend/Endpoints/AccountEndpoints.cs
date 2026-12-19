@@ -1,21 +1,39 @@
 using Nomad.Api.Auth;
+using Nomad.Api.Data;
+using Nomad.Api.Data.Repositories;
 
 namespace Nomad.Api.Endpoints;
 
-/// <summary>Who is signed in, and their role, for the header and the user card.</summary>
+/// <summary>Who is signed in, whether they may use Nomad, and their role, for the access check and the user card.</summary>
 public static class AccountEndpoints
 {
-    public record CurrentUser(string Name, string Account, string Domain, string Role, DateTimeOffset VerifiedAt);
+    public record CurrentUser(
+        string Name, string Account, string Domain, string Role, DateTimeOffset VerifiedAt, bool IsAuthorized);
 
     public static void MapAccountEndpoints(this WebApplication app)
     {
-        app.MapGet("/api/me", (HttpContext context) =>
+        // Signed in only, without the AD group check: a refused user still learns who they are.
+        app.MapGet("/api/me", async (HttpContext context, AuthGroups groups, CancellationToken cancel) =>
         {
             var user = context.User;
             var account = user.Account();
+            var isAuthorized = groups.IsMember(user);
+            // Members only, once per call: the name and last_seen. The role is never read back.
+            // The access answer needs no database, so Postgres being down doesn't hide it.
+            if (isAuthorized && DatabaseErrors.Get<UserRepository>(context) is { } users)
+            {
+                try
+                {
+                    await users.SeenAsync(account, user.DisplayName(), cancel);
+                }
+                catch (Exception e) when (DatabaseErrors.IsUnavailable(e))
+                {
+                    app.Logger.DatabaseUnavailable(e, context.Request.Path);
+                }
+            }
             var slash = account.LastIndexOf('\\');
             return Results.Ok(new CurrentUser(user.DisplayName(), account, slash > 0 ? account[..slash] : "",
-                user.Role(), DateTimeOffset.UtcNow));
-        });
+                user.Role(), DateTimeOffset.UtcNow, isAuthorized));
+        }).RequireAuthorization(Access.SignedIn);
     }
 }

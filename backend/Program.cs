@@ -12,11 +12,12 @@ builder.Services.AddRequestTimeouts();
 builder.AddNomadSignIn();
 
 var app = builder.Build();
+app.LogAccessGroups();
 await app.MigrateNomadDatabaseAsync();
 
 app.UseDatabaseErrors();
 app.UseRequestTimeouts();
-// After UseDatabaseErrors, so a role lookup that cannot reach Postgres answers 503.
+// Windows sign-in, then the AD group check and role (backend/Auth/README.md).
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapHealthEndpoints();

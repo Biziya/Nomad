@@ -17,4 +17,27 @@ internal static partial class Log
     [LoggerMessage(Level = LogLevel.Error,
         Message = "Could not reach or update the database; /api/health will report 503.")]
     public static partial void DatabaseFailed(this ILogger logger, Exception error);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "{User} is not in any allowed group ({AllowedGroups}).")]
+    public static partial void NotInAllowedGroup(this ILogger logger, string? user, string allowedGroups);
+
+    [LoggerMessage(Level = LogLevel.Warning,
+        Message = "Group {Group} could not be resolved by Windows ({Error}). Check its name and domain.")]
+    public static partial void GroupNotResolved(this ILogger logger, string group, string error);
+
+    [LoggerMessage(Level = LogLevel.Information,
+        Message = "Nomad access limited to AD groups: access {Access}; Developer {Developer}; Manager {Manager}")]
+    public static partial void AccessGroups(this ILogger logger,
+        IReadOnlyList<string> access, IReadOnlyList<string> developer, IReadOnlyList<string> manager);
+
+    [LoggerMessage(Level = LogLevel.Warning,
+        Message = "Auth:AccessGroups is empty: the AD group access check is off. Developer {Developer}; Manager {Manager}")]
+    public static partial void AccessCheckOffInDevelopment(this ILogger logger,
+        IReadOnlyList<string> developer, IReadOnlyList<string> manager);
+
+    [LoggerMessage(Level = LogLevel.Error,
+        Message = "Auth:AccessGroups is empty: the AD group access check is OFF, so anyone signed in to Windows can use Nomad. "
+            + "Set Auth__AccessGroups__0 (see backend/Auth/README.md). Developer {Developer}; Manager {Manager}")]
+    public static partial void AccessCheckOff(this ILogger logger,
+        IReadOnlyList<string> developer, IReadOnlyList<string> manager);
 }
