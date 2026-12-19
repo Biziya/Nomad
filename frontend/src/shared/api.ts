@@ -1,25 +1,17 @@
 /** Typed calls to the Nomad API. Every call has a time limit. */
-function upload(file: File) {
+import type {
+  NameFixes,
+  TimesheetImportInfo,
+  TimesheetPreview,
+  TimesheetSaveResult,
+} from '../import/timesheet'
+
+function upload(file: File, fields: Record<string, string> = {}) {
   const form = new FormData()
   form.append('file', file)
+  for (const [name, value] of Object.entries(fields)) form.append(name, value)
   return form
 }
-
-/** A roster row the backend read from a workbook. */
-export type RosterRow = {
-  row: number
-  department: string
-  team: string
-  surname: string
-  givenName: string
-  registerNo: string
-  workPhone: string
-  /** null when the file leaves them out: the person keeps theirs. */
-  roster: string | null
-  cycleStart: string | null
-}
-/** A schedule day the backend read; code "" clears the day. */
-export type ScheduleCell = { registerNo: string; day: number; code: string }
 
 export type ApiRoster = {
   departments: { id: number; name: string; sortOrder: number }[]
@@ -173,48 +165,33 @@ export const api = {
   codes: () => request<ApiCode[]>('/api/codes'),
   schedule: (year: number) =>
     request<ApiSchedule>('/api/schedule?year=' + year),
-  /** Reads a roster workbook on the server; nothing is saved. */
-  readRoster: (file: File) =>
-    request<{ rows: RosterRow[] }>(
-      '/api/import/excel/roster',
+  /** Reads a department timesheet on the server and compares it with the database; nothing is saved. */
+  previewTimesheet: (file: File) =>
+    request<TimesheetPreview>(
+      '/api/import/timesheet/preview',
       { method: 'POST', body: upload(file) },
       60,
     ),
-  /** The sheets of a workbook and the month (1–12) each name looks like. */
-  excelSheets: (file: File) =>
-    request<{ sheets: { name: string; month: number | null }[] }>(
-      '/api/import/excel/sheets',
-      { method: 'POST', body: upload(file) },
+  /** Saves the timesheet in one transaction; the server reads the file again. */
+  saveTimesheet: (file: File, department: string, names: NameFixes) =>
+    request<TimesheetSaveResult>(
+      '/api/import/timesheet',
+      {
+        method: 'POST',
+        body: upload(file, { department, names: JSON.stringify(names) }),
+      },
+      90,
+    ),
+  lastTimesheet: () =>
+    request<{ last: TimesheetImportInfo | null }>('/api/import/timesheet/last'),
+  undoTimesheet: (id: number) =>
+    request<{ undone: number }>(
+      '/api/import/timesheet/' + id + '/undo',
+      { method: 'POST' },
       60,
     ),
-  /**
-   * Reads one sheet of a schedule workbook as the chosen month (0–11), or,
-   * without a sheet, every month sheet. Nothing is saved.
-   */
-  readSchedule: (
-    file: File,
-    year: number,
-    pick?: { month: number; sheet: string },
-  ) =>
-    request<{ cells: ScheduleCell[]; skipped: string[] }>(
-      '/api/import/excel/schedule?year=' +
-        year +
-        (pick
-          ? '&month=' +
-            (pick.month + 1) +
-            '&sheet=' +
-            encodeURIComponent(pick.sheet)
-          : ''),
-      { method: 'POST', body: upload(file) },
-      60,
-    ),
-  /** A template; for a schedule with month (0–11), only that month's sheet. */
-  templateUrl: (kind: 'roster' | 'schedule', year: number, month?: number) =>
-    '/api/import/excel/template?kind=' +
-    kind +
-    '&year=' +
-    year +
-    (month === undefined ? '' : '&month=' + (month + 1)),
+  /** The blank timesheet, starting on the coming 21st. */
+  timesheetTemplateUrl: '/api/import/timesheet/template',
   saveChanges: (body: ChangeSet) =>
     request<SaveResult>(
       '/api/changes',

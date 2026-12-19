@@ -20,6 +20,12 @@
       "port": 5299
     },
     {
+      "name": "backend-dev-manager",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": ["-NoProfile", "-Command", "$env:ASPNETCORE_ENVIRONMENT = 'Development'; $env:ConnectionStrings__Nomad = (Get-Content backend/appsettings.Local.json -Raw | ConvertFrom-Json).ConnectionStrings.NomadTest; dotnet run --project backend --no-launch-profile --artifacts-path \"$env:TEMP/nomad-live-check\" -- --urls http://localhost:5299 '--Auth:DevAuthBypass=true' '--Auth:DevAuthRole=Manager' '--Auth:AccessGroups:0=BUILTIN\\Backup Operators'"],
+      "port": 5299
+    },
+    {
       "name": "frontend-test-api",
       "runtimeExecutable": "powershell",
       "runtimeArgs": ["-NoProfile", "-Command", "$env:NOMAD_API = 'http://localhost:5299'; npm --prefix frontend run dev -- --port 5188 --strictPort --bypass-lock"],

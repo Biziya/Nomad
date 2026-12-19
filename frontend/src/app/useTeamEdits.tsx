@@ -47,16 +47,6 @@ export function useTeamEdits({
     return true
   }
 
-  /** An Excel schedule import: one undoable step of unsaved cells. */
-  function importCells(cells: Record<string, string>, message: string) {
-    const done = unsaved.commit('Excel import', { ...unsaved.pending, cells })
-    if (done) {
-      added(message)
-      changed()
-    }
-    return done
-  }
-
   function added(message: string) {
     notify('success', message + ' Save to database to keep it.', 'Added')
   }
@@ -66,7 +56,6 @@ export function useTeamEdits({
     target,
     setTarget,
     updateRoster,
-    importCells,
     /** Changes after an undone team step, so the People page redraws. */
     revision,
     refreshDirectory: () => refreshDirectory((n) => n + 1),

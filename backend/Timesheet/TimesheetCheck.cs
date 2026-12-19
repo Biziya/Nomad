@@ -144,11 +144,11 @@ public static class TimesheetCheck
                 return new PreviewCode(l.Code, l.NameMn, l.NameEn, type, PreviewCode.New, ColorOf(type));
             var changed = (l.NameMn != "" && l.NameMn != db.NameMn) || (l.NameEn != "" && l.NameEn != db.NameEn);
             return new PreviewCode(db.Code, l.NameMn == "" ? db.NameMn : l.NameMn, l.NameEn == "" ? db.NameEn : l.NameEn,
-                type, changed ? PreviewCode.Updated : PreviewCode.Same, db.Color);
+                type, changed ? PreviewCode.Updated : PreviewCode.Same, ColorOf(type));
         }).ToList();
         var inLegend = legend.Select(l => l.Code).ToHashSet(StringComparer.Ordinal);
         list.AddRange(codes.Where(c => !inLegend.Contains(c.Code.ToUpperInvariant()))
-            .Select(c => new PreviewCode(c.Code, c.NameMn, c.NameEn, TypeOf(c.Code), PreviewCode.Kept, c.Color)));
+            .Select(c => new PreviewCode(c.Code, c.NameMn, c.NameEn, TypeOf(c.Code), PreviewCode.Kept, ColorOf(TypeOf(c.Code)))));
         list.AddRange(unknown.Select(c => new PreviewCode(c, UnknownNameMn, UnknownName, "unknown", PreviewCode.Unknown, ColorOf("unknown"))));
         return list;
     }

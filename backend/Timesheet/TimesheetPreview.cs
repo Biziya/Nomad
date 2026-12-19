@@ -27,7 +27,8 @@ public sealed record PreviewPerson(
 /// <summary>
 /// A code the preview knows: from the legend (new, updated, same), only in
 /// the app (kept), or only in the day cells (unknown). Type is one of work,
-/// site, leave, sick, travel or unknown, for the colours.
+/// site, leave, sick, travel or unknown; Color is that type's colour, for the
+/// preview grid and for codes the import adds (Settings colours stay as they are).
 /// </summary>
 public sealed record PreviewCode(string Code, string NameMn, string NameEn, string Type, string Status, string Color)
 {

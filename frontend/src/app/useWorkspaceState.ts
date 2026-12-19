@@ -125,6 +125,8 @@ export function useWorkspaceState({
 
   return {
     view,
+    /** Loads everything again from the database, as after a timesheet import. */
+    reload,
     year,
     month,
     toast,

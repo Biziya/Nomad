@@ -1,0 +1,59 @@
+# Timesheet import
+
+The Import page takes one department timesheet (.xlsx), the file each department fills in for a
+period such as `20261121-20261231_GEOS_.xlsx`, and saves the staff, every day's code and the code
+legend from it. Nothing is found by position; everything is found by its header text.
+
+## How the file is read
+
+| Step | Code | What happens |
+| ---- | ---- | ------------ |
+| Main sheet | `TimesheetLayout` | The first sheet with a header row (rows 1–20) holding both **Name/Нэр** and **Employee Code/Ажилтны код**, in Latin or Mongolian, any case. Job title and № are optional. Merged header cells count as one column. |
+| Days | `TimesheetLayout`, `TimesheetReader` | Under the header, the longest run of day numbers 1–31. The first date in the header row (G8) dates the first column; each next column is a day on, so 30 → 1 moves to the next month. Weekday letters above the numbers must match. A later header date (Q8) ends the part the allowances count; otherwise a month from the start, less a day. |
+| Staff | `TimesheetRows`, `TimesheetNames` | From under the day numbers to the first row with no name or a footer line (Daily Manhours, НЭМЭЛТ ТАЙЛБАР, Prepared/Checked/Approved by). Values are trimmed, codes are upper case without spaces. The part of a name in CAPITALS is the surname; anything less clear is marked **Check name**. |
+| Legend | `CodeLegend` | The sheet named Тайлбар (or any other sheet with a **Code** header): code, Mongolian meaning, English description. |
+| File name | `TimesheetReader` | `YYYYMMDD-YYYYMMDD` is the period (a warning if the sheet differs); the word after it is the department. |
+| Database | `TimesheetCheck` | Who is new, updated or unchanged, what changes, and every problem. |
+
+Not imported: the Мэдээлэл sheet, the legend printed at the top of the main sheet, notes,
+signatures, the footer and the allowance columns themselves.
+
+**Errors** block the save: no Name and Employee Code columns, no day numbers, dates or weekdays
+that don't fit, an employee code used twice, a code belonging to a removed person, a name with
+no surname. **Warnings** don't: no employee code (that person is skipped), a code not in any
+list (saved as an "unknown code"), a name or job title that changes, allowance totals that
+differ from the file's, a file name period that differs.
+
+## Allowance rules
+
+`appsettings.json` → `Timesheet:Allowances`, one rule per allowance column, copied from the
+COUNTIF formulas in the department files:
+
+```json
+{ "Name": "UB meal", "Header": [ "UB meal allowance" ], "Codes": [ "UB", "UB+T", "WW+T", "D", "D+T" ] }
+```
+
+`Codes` are the day codes the rule counts over the counted part of the period (21 Nov – 20 Dec in
+the example). `Header` lists words that must all appear in the file's column header, so the
+preview can show the file's own value next to the app's and warn when they differ. Change a rule
+here and restart the API; the formulas in the template follow the same rules.
+
+## What a save does
+
+One transaction (`Data/Repositories/TimesheetImportRepository.cs`): new legend codes are added and
+changed descriptions updated (no code is deleted); the chosen department and its General team are
+made if missing; people are matched by employee code (existing: name and job title updated, team
+kept; new: the chosen department, team General); every day of the file's range is saved for every
+person in it, an empty cell clearing that day, while other dates and other people are untouched.
+A day equal to the person's roster stores nothing, as with every other save. Last, a row in
+`timesheet_imports` records the file, who, when, the counts and what changed.
+
+**Undo** (`TimesheetUndo.cs`) puts back the latest import's days, people, codes and any
+department or team it made. It is refused, and nothing changes, once anyone has edited one of
+its days or people since.
+
+## Tests
+
+`tests/Nomad.Tests/TimesheetSample.cs` builds a workbook in the department layout with made-up
+people. To also run the checks on a real file, which is never committed, point
+`NOMAD_TIMESHEET_SAMPLE` at it before `dotnet test`.
