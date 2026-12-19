@@ -1,0 +1,23 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "backend-group-member",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": ["-NoProfile", "-Command", "$env:ASPNETCORE_ENVIRONMENT = 'Development'; $env:ConnectionStrings__Nomad = (Get-Content backend/appsettings.Local.json -Raw | ConvertFrom-Json).ConnectionStrings.NomadTest; dotnet run --project backend --no-launch-profile -- --urls http://localhost:5299 '--Auth:AccessGroups:0=BUILTIN\\Users' '--Auth:DeveloperGroups:0=BUILTIN\\Users'"],
+      "port": 5299
+    },
+    {
+      "name": "backend-not-member",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": ["-NoProfile", "-Command", "$env:ASPNETCORE_ENVIRONMENT = 'Development'; $env:ConnectionStrings__Nomad = (Get-Content backend/appsettings.Local.json -Raw | ConvertFrom-Json).ConnectionStrings.NomadTest; dotnet run --project backend --no-launch-profile -- --urls http://localhost:5299 '--Auth:AccessGroups:0=BUILTIN\\Backup Operators'"],
+      "port": 5299
+    },
+    {
+      "name": "frontend-test-api",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": ["-NoProfile", "-Command", "$env:NOMAD_API = 'http://localhost:5299'; npm --prefix frontend run dev -- --port 5188 --strictPort --bypass-lock"],
+      "port": 5188
+    }
+  ]
+}

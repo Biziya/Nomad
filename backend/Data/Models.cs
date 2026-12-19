@@ -37,8 +37,8 @@ public sealed record Roster(
 public sealed record YearSchedule(
     int Year, IReadOnlyDictionary<int, string[]> Days, IReadOnlyDictionary<int, int[]> Exceptions);
 
-/// <summary>A signed-in person: DOMAIN\name, a name to show, and Guest, Developer or Manager.</summary>
-public sealed record AppUser(string Account, string DisplayName, string Role)
+/// <summary>The Nomad roles, from AD groups: Guest reads, Developer and Manager also change data.</summary>
+public static class AppUser
 {
     public const string Guest = "Guest", Developer = "Developer", Manager = "Manager";
 }

@@ -73,22 +73,17 @@ Fix a mistake with a new script instead.
 The scripts are built into the API, so a new one needs a rebuild; `dotnet watch` does that for
 you.
 
-## Give someone a role
+## Roles
 
-Everyone who opens the app starts as a Guest, who can only look. Give a person a role with:
-
-```powershell
-.\backend\database\nomad-db.ps1 set-role 'DOMAIN\name' Manager
-```
-
-The roles are Guest, Developer and Manager. The change applies from their next request. See who has
-signed in, and their roles:
+Roles (Guest, Developer, Manager) and who may use Nomad come from AD groups, not from this
+database: see [../Auth/README.md](../Auth/README.md). The old `set-role` command is gone. See who
+has used Nomad, and when they were last seen:
 
 ```powershell
 .\backend\database\nomad-db.ps1 users
 ```
 
-Add `-Test` to either command to work on `nomad_test` instead.
+Add `-Test` to work on `nomad_test` instead.
 
 ## More details
 
@@ -110,6 +105,7 @@ year works without setting it up first.
 departments 1─* teams 1─* employees 1─* schedule_entries *─1 shift_codes
 ```
 
-`roster_periods` holds each person's roster history, and `app_users` holds accounts and roles.
+`roster_periods` holds each person's roster history, and `app_users` holds accounts, names and
+`last_seen` (its `role` column is no longer read).
 People, teams and departments are archived rather than deleted, so old schedules always point at
 real rows. The app does not use `change_log`; its rows are kept.

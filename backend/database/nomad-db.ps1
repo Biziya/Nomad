@@ -7,26 +7,22 @@
     .\backend\database\nomad-db.ps1 shell        open psql on nomad (add -Test for nomad_test)
     .\backend\database\nomad-db.ps1 backup       save nomad to backend\database\backups\ (git-ignored)
     .\backend\database\nomad-db.ps1 reset-test   empty nomad_test; never touches nomad
-    .\backend\database\nomad-db.ps1 users        who has signed in, and their role (add -Test for nomad_test)
-    .\backend\database\nomad-db.ps1 set-role 'DOMAIN\name' Manager
-                                         give an account a role: Guest, Developer or Manager
-                                         (add -Test for nomad_test; the API must have started once)
+    .\backend\database\nomad-db.ps1 users        who has used Nomad, and when they were last seen (add -Test for nomad_test)
     .\backend\database\nomad-db.ps1 compact-rosters
                                          count stored days that equal the person's roster (changes nothing);
                                          add -Apply to delete them, -Test for nomad_test
 
   The nomad_app password lives in backend\appsettings.Local.json
   (git-ignored). This script never prints it.
+
+  Roles (Guest, Developer, Manager) and who may use Nomad come from AD
+  groups, not from this database: see backend\Auth\README.md. The old
+  set-role command is gone; the app_users role column is no longer read.
 #>
 param(
     [Parameter(Position = 0)]
     [ValidateSet('setup', 'status', 'shell', 'backup', 'reset-test', 'users', 'set-role', 'compact-rosters')]
     [string]$Command = 'status',
-    [Parameter(Position = 1)]
-    [string]$Account,
-    [Parameter(Position = 2)]
-    [ValidateSet('Guest', 'Developer', 'Manager')]
-    [string]$Role,
     [switch]$Test,
     [switch]$Apply
 )
@@ -190,22 +186,12 @@ function Invoke-Users {
     $s = Get-Target
     Write-Host "Accounts in $($s['Database']):"
     Invoke-Psql $s['Username'] $s['Password'] $s['Database'] @('-c',
-        "SELECT account, role, to_char(last_seen, 'YYYY-MM-DD HH24:MI') AS last_seen FROM app_users ORDER BY lower(account)")
+        "SELECT account, display_name, to_char(last_seen, 'YYYY-MM-DD HH24:MI') AS last_seen FROM app_users ORDER BY lower(account)")
 }
 
-# The account and role reach psql as variables, never pasted into the SQL text.
+# Kept only to explain where roles went.
 function Invoke-SetRole {
-    if (-not $Account -or -not $Role) {
-        throw "Usage: .\backend\database\nomad-db.ps1 set-role 'DOMAIN\name' Manager   (Guest, Developer or Manager)"
-    }
-    $s = Get-Target
-    $sql = @"
-INSERT INTO app_users (account, display_name, role)
-VALUES (:'account', regexp_replace(:'account', '^.*\\', ''), :'role')
-ON CONFLICT ((lower(account))) DO UPDATE SET role = EXCLUDED.role;
-"@
-    Invoke-Psql $s['Username'] $s['Password'] $s['Database'] @('-v', "account=$Account", '-v', "role=$Role") $sql
-    Write-Host "$Account is now $Role in $($s['Database']). It applies on their next request." -ForegroundColor Green
+    throw "set-role is gone: roles now come from AD groups (Auth:DeveloperGroups, Auth:ManagerGroups). See backend\Auth\README.md."
 }
 
 # Stored days that equal the roster's code are not exceptions: the schedule

@@ -53,13 +53,14 @@ only ever touch `nomad_test`, and they refuse any database whose name doesn't en
 ## Endpoints
 
 Everything except `/api/health` needs Windows sign-in; the browser does it by itself on the
-company network. Every `POST` also needs the Developer or Manager role, and a save records who
-made it.
+company network. Using Nomad needs one of its AD groups, and every `POST` also needs the
+Developer or Manager role, both from AD groups. A save records who made it. See
+[Auth/README.md](Auth/README.md) for groups, settings and the decision table.
 
 | Method | Path                         | What it does                                                  |
 | ------ | ---------------------------- | ------------------------------------------------------------- |
 | GET    | `/api/health`                | 204 when the API and the database answer, 503 when not        |
-| GET    | `/api/me`                    | The signed-in account and its role                            |
+| GET    | `/api/me`                    | The signed-in account, its role and `isAuthorized`            |
 | GET    | `/api/roster`                | Departments, teams and current people                         |
 | GET    | `/api/roster/removed`        | People removed earlier, who can be restored                   |
 | GET    | `/api/codes`                 | The shift codes                                               |
@@ -97,8 +98,8 @@ window, then start `dotnet watch` again.
 
 **Folders.** `Endpoints/` maps each route and stays short: check the input, call a repository,
 return the result. `Data/` is the only code that writes SQL. `Changes/` checks a save before it
-reaches the database. `Excel/` reads and writes workbooks. `Auth/` handles Windows sign-in and
-roles. `tests/Nomad.Tests/` is the xUnit test project.
+reaches the database. `Excel/` reads and writes workbooks. `Auth/` handles Windows sign-in, the AD
+group check and roles ([Auth/README.md](Auth/README.md)). `tests/Nomad.Tests/` is the xUnit test project.
 
 **Conflicts.** `POST /api/changes` sends, for each day, the value the screen showed. If the
 database holds something else, someone saved first: nothing is written, and the answer is 409

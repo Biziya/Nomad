@@ -6,6 +6,9 @@ import { titles } from './app/route'
 import { HelpDialog } from './components/HelpDialog'
 import { LeaveYearDialog } from './components/LeaveYearDialog'
 import { StatusScreen } from './components/StatusScreen'
+import { AccessDenied } from './components/AccessDenied'
+import { useAccessCheck } from './app/useAccessCheck'
+import { accessScreen } from './app/websiteAccess'
 import { SaveButton } from './components/SaveButton'
 import { thisYear } from './schedule/calendar'
 import { useDatabase } from './app/useDatabase'
@@ -24,8 +27,34 @@ const pages = {
   settings: SettingsPage,
 }
 
-/** Loads the year asked for, then shows the workspace; the API being down shows Retry. */
+/**
+ * The access check first (backend/Auth/README.md): only a member gets the
+ * app and its data calls; a non-member sees the warning window.
+ */
 export default function App() {
+  const { access, retry } = useAccessCheck()
+  const screen = accessScreen(access)
+  if (screen === 'app') return <Loaded />
+  if (screen === 'denied' && access?.me)
+    return <AccessDenied me={access.me} retry={retry} />
+  return (
+    <StatusScreen
+      error={
+        screen === 'checking'
+          ? undefined
+          : 'Nomad could not check your Windows account.'
+      }
+      title="Can’t verify your Windows account"
+      hint="Check that you’re on the company network and signed in to Windows, then try again."
+      retryLabel="Check again"
+      loading="Checking your Windows account…"
+      retry={retry}
+    />
+  )
+}
+
+/** Loads the year asked for, then shows the workspace; the API being down shows Retry. */
+function Loaded() {
   const [wanted, setYear] = useState(thisYear)
   const { state, reload } = useDatabase(wanted)
   if (state.status !== 'ready')

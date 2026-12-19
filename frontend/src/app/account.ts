@@ -1,35 +1,24 @@
-import { useEffect, useSyncExternalStore } from 'react'
+import { useSyncExternalStore } from 'react'
+import { checkWebsiteAccess, type Me, type WebsiteAccess } from './websiteAccess'
 
-/** GET /api/me: the signed-in Windows account and its role in Nomad. */
-type Me = {
-  name: string
-  account: string
-  domain: string
-  role: string
-  verifiedAt: string
-}
+export type { Me, WebsiteAccess }
 
-let me: Me | null = null
-let loading: Promise<void> | null = null
+/*
+ * The one shared answer of GET /api/me: the access check, the header's user
+ * card and the role logic all read it from here. useAccessCheck refreshes it.
+ */
+let access: WebsiteAccess | null = null
+let loading: Promise<WebsiteAccess> | null = null
 const listeners = new Set<() => void>()
 
-/** Asks the API who is signed in. Null while unknown, offline or signed out. */
-export function reloadMe() {
-  loading ??= (async () => {
-    try {
-      const response = await fetch('/api/me', {
-        cache: 'no-store',
-        redirect: 'error',
-        signal: AbortSignal.timeout(4000),
-      })
-      if (!response.ok) throw new Error(String(response.status))
-      me = (await response.json()) as Me
-    } catch {
-      me = null
-    }
+/** Asks the API again; callers at the same time share one request. */
+export function refreshAccess() {
+  loading ??= checkWebsiteAccess().then((result) => {
+    access = result
     loading = null
     listeners.forEach((listener) => listener())
-  })()
+    return result
+  })
   return loading
 }
 
@@ -38,10 +27,12 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener)
 }
 
-/** The signed-in account, shared by every caller; loads once on first use. */
+/** The access answer; null until the first check has finished. */
+export function useAccess() {
+  return useSyncExternalStore(subscribe, () => access)
+}
+
+/** The signed-in account (live, or the saved one while offline); null while unknown. */
 export function useMe() {
-  useEffect(() => {
-    if (!me) void reloadMe()
-  }, [])
-  return useSyncExternalStore(subscribe, () => me)
+  return useAccess()?.me ?? null
 }
