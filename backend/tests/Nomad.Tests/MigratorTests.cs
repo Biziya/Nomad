@@ -12,7 +12,8 @@ public class MigratorTests
     {
         Assert.Equal(
             ["001_create_tables.sql", "002_seed_shift_codes.sql", "003_archive_teams.sql", "004_employee_rosters.sql",
-             "005_app_users.sql", "006_change_log.sql", "007_roster_periods.sql"],
+             "005_app_users.sql", "006_change_log.sql", "007_roster_periods.sql",
+             "008_timesheet_imports.sql"],
             Migrator.Scripts());
     }
 
@@ -34,7 +35,7 @@ public class MigratorTests
         var tables = await connection.QueryAsync<string>(
             "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY 1");
         Assert.Equal(
-            ["app_users", "change_log", "departments", "employees", "roster_periods", "schedule_entries", "schema_versions", "shift_codes", "teams"],
+            ["app_users", "change_log", "departments", "employees", "roster_periods", "schedule_entries", "schema_versions", "shift_codes", "teams", "timesheet_imports"],
             tables);
         Assert.Equal(28, await connection.ExecuteScalarAsync<int>("SELECT count(*) FROM shift_codes"));
     }

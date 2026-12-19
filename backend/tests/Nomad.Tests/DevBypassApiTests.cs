@@ -125,7 +125,7 @@ public class DevBypassApiTests
 
         Assert.Equal(200, (await guest.SendAsync("GET", "/api/roster", IPAddress.Loopback)).Status);
         Assert.Equal(403, (await guest.SendAsync("POST", "/api/changes", IPAddress.Loopback, "{}")).Status);
-        Assert.Equal(403, (await guest.SendAsync("POST", "/api/import/excel/sheets", IPAddress.Loopback)).Status);
+        Assert.Equal(403, (await guest.SendAsync("POST", "/api/import/timesheet/preview", IPAddress.Loopback)).Status);
 
         var (status, body) = await none.SendAsync("GET", "/api/me", IPAddress.Loopback);
         Assert.Equal(200, status);
