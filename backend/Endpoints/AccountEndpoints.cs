@@ -9,7 +9,11 @@ public static class AccountEndpoints
 {
     public record CurrentUser(
         string Name, string Account, string Domain, string Role, DateTimeOffset VerifiedAt, bool IsAuthorized,
-        string AccessGroup);
+        string AccessGroup, string AuthMode);
+
+    /// <summary>How this request was signed in: the local developer, AD groups, or Windows with the group check off.</summary>
+    public static string AuthModeOf(System.Security.Claims.ClaimsPrincipal user, AuthGroups groups) =>
+        user.IsLocalDeveloper() ? "local-dev" : groups.CheckIsOn ? "ad-groups" : "open";
 
     public static void MapAccountEndpoints(this WebApplication app)
     {
@@ -34,7 +38,8 @@ public static class AccountEndpoints
             }
             var slash = account.LastIndexOf('\\');
             return Results.Ok(new CurrentUser(user.DisplayName(), account, slash > 0 ? account[..slash] : "",
-                user.Role(), DateTimeOffset.UtcNow, isAuthorized, groups.CheckIsOn ? groups.Access[0] : ""));
+                user.Role(), DateTimeOffset.UtcNow, isAuthorized, groups.CheckIsOn ? groups.Access[0] : "",
+                AuthModeOf(user, groups)));
         }).RequireAuthorization(Access.SignedIn);
     }
 }

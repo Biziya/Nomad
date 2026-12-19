@@ -21,6 +21,8 @@ export type Me = {
   isAuthorized: boolean
   /** The AD group to ask IT for; "" when the check is off. */
   accessGroup: string
+  /** local-dev: signed in by the local developer bypass; ad-groups or open: Windows sign-in. */
+  authMode: string
 }
 
 export type WebsiteAccess = {
@@ -59,6 +61,7 @@ export async function fetchMe(): Promise<Me> {
     // An older API without the field let every signed-in user in.
     isAuthorized: body.isAuthorized ?? true,
     accessGroup: body.accessGroup ?? '',
+    authMode: body.authMode ?? 'ad-groups',
   }
 }
 
@@ -99,6 +102,8 @@ function readSaved(): Me | null {
       verifiedAt: value.lastUpdated,
       isAuthorized: value.isAuthorized,
       accessGroup: '',
+      // Not saved: the banner shows only on an answer from the backend.
+      authMode: '',
     }
   } catch {
     return null

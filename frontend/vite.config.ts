@@ -32,6 +32,9 @@ export default defineConfig({
       '/api': {
         target: process.env.NOMAD_API ?? 'http://localhost:5240',
         configure: oneConnectionEach,
+        // Sends X-Forwarded-For with the browser's address, so the local developer
+        // sign-in refuses another computer reaching the API through this server.
+        xfwd: true,
       },
     },
   },

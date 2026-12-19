@@ -10,6 +10,8 @@
 - The frontend only chooses what to show: the app, or a warning window that names your account.
   `GET /api/me` answers even a refused user, with `isAuthorized: false`.
 - The model is copied from Acquire Offline Logging, so both apps behave the same.
+- On a developer's own PC, the local developer sign-in can stand in for Windows and the groups
+  (see below). It never runs on a server.
 
 ## Groups and roles
 
@@ -38,7 +40,14 @@ In `appsettings.json`:
 }
 ```
 
-These names are placeholders until IT gives the real ones.
+These names are placeholders until IT gives the real ones. Ask IT (the AD administrators) to be
+added to a group.
+
+- A group can also be written as its SID, e.g. `S-1-5-21-…-1104`, so renaming it in AD doesn't
+  break access. A SID is matched against the group SIDs in the Windows sign-in, never looked up as
+  a name. Find it with `Get-ADGroup Nomad_Users | Select SID`.
+- Nested groups work with no extra setting: the Windows sign-in already lists every group a
+  user is in, directly or through another group.
 
 - A domain group is written `BDOM\\Group`. A local group on the API server is written `.\\Group`,
   and `.` becomes the server's name. JSON doubles the backslash.
@@ -55,6 +64,59 @@ These names are placeholders until IT gives the real ones.
   **Anonymous Authentication** on: the API decides which routes need a sign-in.
 - At start the API logs the groups. An empty `AccessGroups` is a warning in Development and an
   error anywhere else.
+
+## Local developer sign-in
+
+On your own PC you can use Nomad without Windows sign-in or AD groups, as **Local Developer**.
+It is on only when **all** of these hold:
+
+1. `ASPNETCORE_ENVIRONMENT` is `Development` (what `dotnet run` and `dotnet watch` use).
+2. `Auth:DevAuthBypass` is `true`. It is `false` in every committed settings file; set it in
+   your git-ignored `appsettings.Local.json` (the example file already does).
+3. The request comes from this PC: the connection's own address is `127.0.0.1` or `::1`. Headers
+   like `Host` or `X-Forwarded-For` can never turn it on. They can only turn it off: the Vite dev
+   server sends `X-Forwarded-For` with the browser's address, so another PC reaching Vite (`npm
+   run dev -- --host`) still gets the normal Windows sign-in.
+
+```json
+"Auth": {
+  "DevAuthBypass": true,
+  "DevAuthRole": "Developer"
+}
+```
+
+- **What you get.** The name "Local Developer", your own `PC\user` account (so saves still
+  record who made them) and the role from `Auth:DevAuthRole`. It goes through the same policies as
+  everyone else (`Members`, `Editors`); only the group lookup is skipped.
+- **Switch roles.** Set `Auth:DevAuthRole` to `Developer` (the default), `Manager`, `Guest` or
+  `None` (no role: the access-denied page), and restart the API. On the command line:
+  `dotnet run -- --Auth:DevAuthRole=Guest`, or `$env:Auth__DevAuthRole = "Guest"`. Any other
+  value stops the API at startup. A Developer can also preview other roles' screens in the user
+  card, but that changes only the screen.
+- **The orange bar.** Every page shows "LOCAL DEVELOPMENT MODE — signed in as Local Developer
+  (…) · AD login bypassed" while it is on.
+- **Startup log.** "DEV AUTH BYPASS ENABLED — do not use outside local development."
+- **Safety.** With `DevAuthBypass` true and any environment other than `Development` (Staging,
+  Production, Testing), the API **refuses to start** and says why. `DevBypassTests` and
+  `DevBypassApiTests` fail the build if that ever changes.
+- **Turn it off** to test the real Windows sign-in: `"DevAuthBypass": false`, then the rest of this
+  page applies as on the server.
+
+## Which mode is the server in?
+
+- `GET /api/me` answers `authMode`: `local-dev` (the local developer sign-in), `ad-groups`
+  (Windows sign-in, AD groups checked) or `open` (Windows sign-in, `AccessGroups` empty).
+- The startup log names the groups, warns or errs when `AccessGroups` is empty, and warns when
+  the bypass is on.
+- On a server, `ASPNETCORE_ENVIRONMENT` must be `Staging` or `Production` (unset means
+  Production). Never set `Auth__DevAuthBypass` there.
+
+| Setting | Developer PC | Staging / Production (IIS) |
+| --- | --- | --- |
+| `ASPNETCORE_ENVIRONMENT` | `Development` | `Staging` or `Production` |
+| `Auth:DevAuthBypass` | `true` in `appsettings.Local.json` | never set (false) |
+| `Auth:DevAuthRole` | optional, default `Developer` | not used |
+| `Auth:AccessGroups`, `DeveloperGroups`, `ManagerGroups` | blank (or copy from the example) | the real groups, as `Auth__AccessGroups__0` … |
 
 ## Decision table
 
@@ -109,8 +171,14 @@ These names are placeholders until IT gives the real ones.
 - **Add someone.** Ask IT to add them to the access group (read only), or to the Developer or
   Manager group. They must sign out of Windows and back in, because group membership is read when
   they sign in. Then they press **Check again**.
-- **Remove someone.** Take them out of the groups. It applies once their Windows sign-in renews
-  (at the latest their next sign-in).
+- **Remove someone.** Take them out of the groups. It applies once their Windows sign-in renews:
+  Windows reads groups into the Kerberos ticket, which normally lasts up to 10 hours. To make it
+  apply at once, the user signs out of Windows and back in, or runs `klist purge`. Nomad has no
+  LDAP lookup of its own, so it can't be faster than that.
+- **Sign-in log.** The API logs each account's sign-in with the groups it matched and the role
+  it got, or that it was refused. Windows signs people in on every request, so each account is
+  logged at most once per 15 minutes, or again when its answer changes. Tokens and passwords are
+  never logged.
 - **See who has used Nomad.** `.\backend\database\nomad-db.ps1 users` lists accounts and when
   they were last seen. Roles are not stored there.
 
@@ -127,13 +195,16 @@ These names are placeholders until IT gives the real ones.
 
 ## Testing
 
-- `dotnet test tests/Nomad.Tests` runs `AllowedGroupAccessTests`, `RoleTests` and `AccessTests`.
+- `dotnet test tests/Nomad.Tests` runs `AllowedGroupAccessTests`, `RoleTests`, `AccessTests`,
+  `SignInLogTests` (SIDs, the sign-in log), `DevBypassTests` (startup guard, loopback only,
+  headers only refuse) and `DevBypassApiTests` (the API in Development with the bypass on).
   `TestApi.As(account, groups)` sends `X-Test-User` and `X-Test-Groups`; each group becomes a role
   claim, as with a Windows sign-in. The group lists are given to `TestApi`, never read from the
   settings files.
 - TestServer can't run Negotiate, so check the `WWW-Authenticate: Negotiate` header live with
   `curl -i http://localhost:5240/api/roster`.
 - `npm run check` in `frontend/` runs `tests/access.test.mjs`: member, non-member, offline with
-  and without a saved answer, Check again, credentials and a missing `isAuthorized`.
+  and without a saved answer, Check again, credentials and a missing `isAuthorized`; and
+  `tests/devMode.test.mjs`: the orange bar's text.
 - Live, as in Acquire: the launch profiles `backend-group-member` (`BUILTIN\Users`) and
   `backend-not-member` (`BUILTIN\Backup Operators`) in `.claude/launch.json`.

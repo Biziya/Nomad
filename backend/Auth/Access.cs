@@ -24,9 +24,14 @@ public static class Access
 
     public static void AddNomadSignIn(this WebApplicationBuilder builder)
     {
-        var schemes = builder.Services.AddAuthentication(NegotiateDefaults.AuthenticationScheme);
+        // Throws, so the API does not start, when the bypass is asked for outside Development.
+        var bypass = DevBypass.IsOn(builder.Environment, builder.Configuration);
+        var windows = NegotiateDefaults.AuthenticationScheme;
+        var schemes = builder.Services.AddAuthentication(bypass ? DevBypass.Selector : windows);
         // The in-memory tests sign in with a stand-in instead: Negotiate needs Kestrel.
         if (!builder.Environment.IsEnvironment("Testing")) schemes.AddNegotiate();
+        if (bypass) schemes.AddLocalDev(DevBypass.RoleFrom(builder.Configuration), windows);
+        builder.Services.AddSingleton<SignInLog>();
         builder.Services.AddSingleton(services => AuthGroups.From(services.GetRequiredService<IConfiguration>()));
         builder.Services.AddTransient<IClaimsTransformation, RoleClaims>();
         builder.Services.AddSingleton<IAuthorizationHandler, MemberHandler>();
@@ -37,9 +42,11 @@ public static class Access
             .AddPolicy(SignedIn, new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
     }
 
-    /// <summary>Logs the configured groups; an empty access list is a warning in Development, else an error.</summary>
+    /// <summary>Logs the bypass, if on, and the configured groups; an empty access list is a warning in Development, else an error.</summary>
     public static void LogAccessGroups(this WebApplication app)
     {
+        if (DevBypass.IsOn(app.Environment, app.Configuration))
+            app.Logger.DevAuthBypassEnabled(DevBypass.RoleFrom(app.Configuration));
         var groups = app.Services.GetRequiredService<AuthGroups>();
         if (groups.CheckIsOn) app.Logger.AccessGroups(groups.Access, groups.Developer, groups.Manager);
         else if (app.Environment.IsDevelopment()) app.Logger.AccessCheckOffInDevelopment(groups.Developer, groups.Manager);

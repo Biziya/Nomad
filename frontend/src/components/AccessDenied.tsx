@@ -7,7 +7,7 @@ import type { Me } from '../app/account'
  */
 export function AccessDenied({ me, retry }: { me: Me; retry: () => void }) {
   return (
-    <main className="grid h-dvh place-items-center p-6">
+    <main className="grid h-full place-items-center p-6">
       <section
         role="alert"
         className="grid max-w-[440px] justify-items-center gap-3 text-center"

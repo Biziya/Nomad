@@ -4,13 +4,19 @@
     {
       "name": "backend-group-member",
       "runtimeExecutable": "powershell",
-      "runtimeArgs": ["-NoProfile", "-Command", "$env:ASPNETCORE_ENVIRONMENT = 'Development'; $env:ConnectionStrings__Nomad = (Get-Content backend/appsettings.Local.json -Raw | ConvertFrom-Json).ConnectionStrings.NomadTest; dotnet run --project backend --no-launch-profile -- --urls http://localhost:5299 '--Auth:AccessGroups:0=BUILTIN\\Users' '--Auth:DeveloperGroups:0=BUILTIN\\Users'"],
+      "runtimeArgs": ["-NoProfile", "-Command", "$env:ASPNETCORE_ENVIRONMENT = 'Development'; $env:ConnectionStrings__Nomad = (Get-Content backend/appsettings.Local.json -Raw | ConvertFrom-Json).ConnectionStrings.NomadTest; dotnet run --project backend --no-launch-profile --artifacts-path \"$env:TEMP/nomad-live-check\" -- --urls http://localhost:5299 '--Auth:DevAuthBypass=false' '--Auth:AccessGroups:0=BUILTIN\\Users' '--Auth:DeveloperGroups:0=BUILTIN\\Users'"],
       "port": 5299
     },
     {
       "name": "backend-not-member",
       "runtimeExecutable": "powershell",
-      "runtimeArgs": ["-NoProfile", "-Command", "$env:ASPNETCORE_ENVIRONMENT = 'Development'; $env:ConnectionStrings__Nomad = (Get-Content backend/appsettings.Local.json -Raw | ConvertFrom-Json).ConnectionStrings.NomadTest; dotnet run --project backend --no-launch-profile -- --urls http://localhost:5299 '--Auth:AccessGroups:0=BUILTIN\\Backup Operators'"],
+      "runtimeArgs": ["-NoProfile", "-Command", "$env:ASPNETCORE_ENVIRONMENT = 'Development'; $env:ConnectionStrings__Nomad = (Get-Content backend/appsettings.Local.json -Raw | ConvertFrom-Json).ConnectionStrings.NomadTest; dotnet run --project backend --no-launch-profile --artifacts-path \"$env:TEMP/nomad-live-check\" -- --urls http://localhost:5299 '--Auth:DevAuthBypass=false' '--Auth:AccessGroups:0=BUILTIN\\Backup Operators'"],
+      "port": 5299
+    },
+    {
+      "name": "backend-dev-bypass",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": ["-NoProfile", "-Command", "$env:ASPNETCORE_ENVIRONMENT = 'Development'; $env:ConnectionStrings__Nomad = (Get-Content backend/appsettings.Local.json -Raw | ConvertFrom-Json).ConnectionStrings.NomadTest; dotnet run --project backend --no-launch-profile --artifacts-path \"$env:TEMP/nomad-live-check\" -- --urls http://localhost:5299 '--Auth:DevAuthBypass=true' '--Auth:DevAuthRole=Developer' '--Auth:AccessGroups:0=BUILTIN\\Backup Operators'"],
       "port": 5299
     },
     {
