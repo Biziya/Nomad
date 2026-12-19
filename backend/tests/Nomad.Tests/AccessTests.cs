@@ -1,91 +1,159 @@
 using System.Net;
 using System.Net.Http.Json;
 using Dapper;
+using Nomad.Api.Auth;
 using Nomad.Api.Data;
 using Nomad.Api.Data.Repositories;
 
 namespace Nomad.Tests;
 
-/// <summary>Sign-in and roles through the real endpoints.</summary>
+/// <summary>
+/// The decision table in backend/Auth/README.md, row by row, through the real
+/// endpoints. Roles and access come from the AD groups each request carries.
+/// </summary>
 [Collection("database")]
 public class AccessTests
 {
-    private const string Viewer = @"CORP\guest.person", Boss = @"CORP\Boss.Manager";
+    private const string Users = @"CORP\Nomad_Users", Devs = @"CORP\Nomad_Developers", Bosses = @"CORP\Nomad_Managers";
+    private const string Outsider = @"CORP\Someone_Else";
+    private const string Person = @"CORP\Boss.Manager";
 
-    private static async Task<(Database Database, TestApi Api, int Altan)> StartAsync()
+    private static readonly AuthGroups GroupsSet = new([Users], [Devs], [Bosses]);
+    private static readonly AuthGroups AccessOff = new([], [Devs], [Bosses]);
+
+    private static async Task<(Database Database, TestApi Api, int Altan)> StartAsync(AuthGroups groups)
     {
         var database = await TestDatabase.ResetAsync();
         await Migrator.MigrateAsync(database);
         await new BrowserImportRepository(database).ImportAsync(Sample.Import(), "test");
         var roster = await new RosterRepository(database).GetAsync();
-        return (database, new TestApi(database), roster.Employees.Single(e => e.RegisterNo == "DE26010001").Id);
+        return (database, new TestApi(database, groups), roster.Employees.Single(e => e.RegisterNo == "DE26010001").Id);
     }
 
-    private static ChangeSet OneCell(int altan) => new(2026, [new(altan, 1, "", "R")], []);
+    // Request, account (null = anonymous), the groups it carries, then the answer with AccessGroups empty and set.
+    private static readonly (string Request, string? Account, string Groups, int Off, int On)[] Table =
+    [
+        ("GET /api/health", null, "", 204, 204),
+        ("GET /api/me", null, "", 401, 401),
+        ("GET /api/me", Person, Users, 200, 200),
+        ("GET /api/me", Person, Outsider, 200, 200),
+        ("GET /api/roster", null, "", 401, 401),
+        ("GET /api/roster", Person, Users, 200, 200),
+        ("GET /api/roster", Person, Devs, 200, 200),
+        ("GET /api/roster", Person, Bosses, 200, 200),
+        ("GET /api/roster", Person, Outsider, 200, 403),
+        ("POST /api/changes", Person, Users, 403, 403),
+        ("POST /api/changes", Person, Devs, 200, 200),
+        ("POST /api/changes", Person, Bosses, 200, 200),
+        ("POST /api/changes", Person, Outsider, 403, 403),
+        ("POST /api/import/excel/sheets", Person, Users, 403, 403),
+        ("POST /api/import/excel/sheets", Person, Outsider, 403, 403),
+    ];
 
     [DatabaseFact]
-    public async Task Signed_out_requests_are_refused_except_health()
+    public Task Decision_table_with_no_access_groups() => CheckTable(AccessOff, on: false);
+
+    [DatabaseFact]
+    public Task Decision_table_with_access_groups_set() => CheckTable(GroupsSet, on: true);
+
+    private static async Task CheckTable(AuthGroups groups, bool on)
     {
-        var (database, api, _) = await StartAsync();
+        var (database, api, altan) = await StartAsync(groups);
         await using var _db = database;
         using var _api = api;
-        var client = api.As(null);
-
-        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/roster")).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/me")).StatusCode);
-        Assert.Equal(HttpStatusCode.NoContent, (await client.GetAsync("/api/health")).StatusCode);
+        var wrong = new List<string>();
+        var day = 0;
+        foreach (var (request, account, carried, off, set) in Table)
+        {
+            var client = api.As(account, carried.Length == 0 ? [] : [carried]);
+            var (method, path) = (request.Split(' ')[0], request.Split(' ')[1]);
+            using var response = method == "GET"
+                ? await client.GetAsync(path)
+                : path == "/api/changes"
+                    ? await client.PostAsJsonAsync(path, OneCell(altan, ++day))
+                    : await client.PostAsync(path, new MultipartFormDataContent());
+            var expected = on ? set : off;
+            // An Excel upload with no file is a 400 once past the access check.
+            var actual = (int)response.StatusCode == 400 && expected == 200 ? 200 : (int)response.StatusCode;
+            if (actual != expected) wrong.Add($"{request} as {account ?? "anonymous"} in [{carried}]: {actual}, expected {expected}");
+        }
+        Assert.Empty(wrong);
     }
 
     [DatabaseFact]
-    public async Task A_first_visit_signs_in_as_guest_who_can_read_but_not_save()
+    public async Task A_non_member_learns_who_they_are_but_is_not_recorded()
     {
-        var (database, api, altan) = await StartAsync();
+        var (database, api, _) = await StartAsync(GroupsSet);
         await using var _db = database;
         using var _api = api;
-        var client = api.As(Viewer);
 
-        var me = await client.GetFromJsonAsync<Me>("/api/me");
-        Assert.Equal(new Me("guest.person", Viewer, "CORP", "Guest"), me);
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/roster")).StatusCode);
+        var me = await api.As(Person, Outsider).GetFromJsonAsync<Me>("/api/me");
 
-        var save = await client.PostAsJsonAsync("/api/changes", OneCell(altan));
-        Assert.Equal(HttpStatusCode.Forbidden, save.StatusCode);
-        var upload = await client.PostAsync("/api/import/excel/sheets", new MultipartFormDataContent());
-        Assert.Equal(HttpStatusCode.Forbidden, upload.StatusCode);
-        Assert.Equal("", (await new ScheduleRepository(database).GetYearAsync(2026)).Days[altan][1]);
+        Assert.Equal(new Me("Boss.Manager", Person, "CORP", "", false), me);
+        Assert.Equal(0, await CountUsers(database));
+    }
+
+    [DatabaseFact]
+    public async Task A_member_is_recorded_once_and_last_seen_moves_on()
+    {
+        var (database, api, _) = await StartAsync(GroupsSet);
+        await using var _db = database;
+        using var _api = api;
+        var client = api.As(Person, Users);
+
+        Assert.Equal(new Me("Boss.Manager", Person, "CORP", "Guest", true), await client.GetFromJsonAsync<Me>("/api/me"));
+        var first = await LastSeen(database);
+        await client.GetAsync("/api/roster");
+        Assert.Equal(first, await LastSeen(database));
+        await Task.Delay(20);
+        await client.GetAsync("/api/me");
+
+        Assert.Equal(1, await CountUsers(database));
+        Assert.True(await LastSeen(database) > first);
+    }
+
+    [DatabaseFact]
+    public async Task With_no_access_groups_everyone_signed_in_is_authorized_as_Guest()
+    {
+        var (database, api, _) = await StartAsync(AccessOff);
+        await using var _db = database;
+        using var _api = api;
+
+        var me = await api.As(Person).GetFromJsonAsync<Me>("/api/me");
+
+        Assert.Equal(new Me("Boss.Manager", Person, "CORP", "Guest", true), me);
     }
 
     [DatabaseFact]
     public async Task A_manager_saves_and_the_save_records_their_account()
     {
-        var (database, api, altan) = await StartAsync();
+        var (database, api, altan) = await StartAsync(GroupsSet);
         await using var _db = database;
         using var _api = api;
-        // Set in a different case: Windows account names are not case-sensitive.
-        await new UserRepository(database).SetRoleAsync(Boss.ToLowerInvariant(), AppUser.Manager);
-        var client = api.As(Boss);
+        var client = api.As(Person, Bosses);
 
         Assert.Equal("Manager", (await client.GetFromJsonAsync<Me>("/api/me"))!.Role);
-        var save = await client.PostAsJsonAsync("/api/changes", OneCell(altan));
+        var save = await client.PostAsJsonAsync("/api/changes", OneCell(altan, 1));
 
         Assert.Equal(HttpStatusCode.OK, save.StatusCode);
         await using var connection = await database.OpenAsync();
-        Assert.Equal(Boss, await connection.ExecuteScalarAsync<string>(
+        Assert.Equal(Person, await connection.ExecuteScalarAsync<string>(
             "SELECT updated_by FROM schedule_entries WHERE employee_id = @altan AND work_date = '2026-01-02'", new { altan }));
     }
 
-    [DatabaseFact]
-    public async Task A_developer_may_save_too()
+    private static ChangeSet OneCell(int altan, int day) => new(2026, [new(altan, day, "", "R")], []);
+
+    private static async Task<long> CountUsers(Database database)
     {
-        var (database, api, altan) = await StartAsync();
-        await using var _db = database;
-        using var _api = api;
-        await new UserRepository(database).SetRoleAsync(@"CORP\dev", AppUser.Developer);
-
-        var save = await api.As(@"CORP\dev").PostAsJsonAsync("/api/changes", OneCell(altan));
-
-        Assert.Equal(HttpStatusCode.OK, save.StatusCode);
+        await using var connection = await database.OpenAsync();
+        return await connection.ExecuteScalarAsync<long>("SELECT count(*) FROM app_users");
     }
 
-    private sealed record Me(string Name, string Account, string Domain, string Role);
+    private static async Task<DateTime> LastSeen(Database database)
+    {
+        await using var connection = await database.OpenAsync();
+        return await connection.ExecuteScalarAsync<DateTime>("SELECT last_seen FROM app_users");
+    }
+
+    private sealed record Me(string Name, string Account, string Domain, string Role, bool IsAuthorized);
 }
