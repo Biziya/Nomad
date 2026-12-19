@@ -1,20 +1,23 @@
 import { useRef, useState } from 'react'
-import { FileSpreadsheet, Upload } from 'lucide-react'
+import { FileSpreadsheet, Upload, X } from 'lucide-react'
 
 /**
  * Step 2: drop one .xlsx here, or click to choose it. A second file or
- * another type is turned away with a message; nothing is read here.
+ * another type is turned away with a message; nothing is read here. With a
+ * file loaded, the round X in the top right corner removes it.
  */
 export function DropZone({
   file,
   busy,
   onFile,
   onRefused,
+  onRemove,
 }: {
   file: File | null
   busy: boolean
   onFile: (file: File) => void
   onRefused: (message: string) => void
+  onRemove: () => void
 }) {
   const input = useRef<HTMLInputElement>(null)
   const [over, setOver] = useState(false)
@@ -31,7 +34,7 @@ export function DropZone({
   }
 
   return (
-    <>
+    <div className="drop-box">
       <button
         type="button"
         className={'drop-zone' + (over ? ' over' : '')}
@@ -70,6 +73,18 @@ export function DropZone({
           e.target.value = ''
         }}
       />
-    </>
+      {file && (
+        <button
+          type="button"
+          className="drop-remove"
+          aria-label="Remove file"
+          title="Remove file"
+          disabled={busy}
+          onClick={onRemove}
+        >
+          <X />
+        </button>
+      )}
+    </div>
   )
 }

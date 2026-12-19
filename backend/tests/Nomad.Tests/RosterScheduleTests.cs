@@ -19,7 +19,7 @@ public class RosterScheduleTests
         await new BrowserImportRepository(database).ImportAsync(Sample.Import(), "test");
         await Save(database, new ChangeSet(2026, [], [], new RosterChanges(NewEmployees: [new("new-1", Dorj)])));
         var roster = await new RosterRepository(database).GetAsync();
-        return (database, roster.Employees.Single(e => e.RegisterNo == Dorj.RegisterNo).Id);
+        return (database, roster.Employees.Single(e => e.WorkerId == Dorj.WorkerId).Id);
     }
 
     private static Task<SaveResult> Save(Database database, ChangeSet set) =>

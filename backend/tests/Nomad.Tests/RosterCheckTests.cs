@@ -21,7 +21,7 @@ public class RosterCheckTests
 
     [Fact]
     public void Same_register_twice_is_named() =>
-        Assert.Equal("Register number DE9 is used twice.",
+        Assert.Equal("Worker ID DE9 is used twice.",
             Problem(new RosterChanges(NewEmployees: [new("k1", Zaya), new("k2", Zaya with { Surname = "Y." })])));
 
     [Fact]

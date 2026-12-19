@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Database, Download, Loader2, RotateCcw, X } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Download, Loader2, RotateCcw } from 'lucide-react'
 import { useWorkspace } from '../app/workspace'
 import { api } from '../shared/api'
 import { Dropdown } from '../components/Dropdown'
@@ -28,13 +28,13 @@ const steps = [
 /**
  * Import (managers): one department timesheet. The server reads staff,
  * every day's code and the code legend from the file and shows a preview,
- * where any cell can be corrected; Save to database writes it all, with the
- * corrections, in one transaction. The file itself is only read, never
+ * where any cell can be corrected; the header's Save to database writes it
+ * all, with the corrections, in one transaction. The file itself is only read, never
  * changed. The upload is kept while you visit other pages.
  */
 export function ImportPage() {
   const w = useWorkspace()
-  const { notify, reload } = w
+  const { notify, reload, setImportSave } = w
   const t = useTimesheetImport()
   const { preview, department } = t
   const [focus, setFocus] = useState<Focus>(null)
@@ -100,7 +100,7 @@ export function ImportPage() {
   const blockedBy = !department
     ? 'Choose the department for new people.'
     : unsaved > 0
-      ? 'Save or undo your unsaved changes on the other pages first.'
+      ? 'You have unsaved changes on other pages: Save to database saves those first.'
       : t.checking
         ? 'Checking your changes…'
         : errors.length > 0
@@ -108,6 +108,17 @@ export function ImportPage() {
           : !imported
             ? 'Nobody in the file can be imported.'
             : ''
+
+  // The header's Save to database saves the preview once nothing blocks it.
+  const saveNow = useRef(save)
+  useEffect(() => {
+    saveNow.current = save
+  })
+  const ready = !!preview && !busy && !blockedBy
+  useEffect(() => {
+    setImportSave({ ready, saving: busy, save: () => void saveNow.current() })
+  }, [ready, busy, setImportSave])
+  useEffect(() => () => setImportSave(null), [setImportSave])
 
   return (
     <div className="import-page timesheet-import">
@@ -137,12 +148,8 @@ export function ImportPage() {
             void t.read(f)
           }}
           onRefused={(message) => t.setFailure([message])}
+          onRemove={t.remove}
         />
-        {t.file && (
-          <button type="button" className="inline-flex" disabled={busy} onClick={t.remove}>
-            <X /> Remove
-          </button>
-        )}
       </div>
       {t.failure.length > 0 && (
         <div role="alert" className="import-failure">
@@ -180,17 +187,10 @@ export function ImportPage() {
                 onChange={t.setDepartment}
               />
             </label>
-            <button
-              type="button"
-              className="primary"
-              disabled={busy || !!blockedBy}
-              title={blockedBy || undefined}
-              onClick={() => void save()}
-            >
-              <Database /> Save to database
-            </button>
           </div>
-          {blockedBy && <p className="import-blocked">{blockedBy}</p>}
+          <p className={blockedBy ? 'import-blocked' : 'import-ready'}>
+            {blockedBy || 'Ready: click Save to database at the top right.'}
+          </p>
           <ImportProblems
             problems={preview.problems}
             onPick={(p) => setFocus(problemTarget(p))}

@@ -48,7 +48,7 @@ export function RosterDialog({
             ? 'Delete team?'
             : 'Delete department?'
           : target.kind === 'worker'
-            ? 'Edit ' + displayName(target.worker)
+            ? displayName(target.worker)
             : 'Rename ' + target.kind
       }
       close={close}

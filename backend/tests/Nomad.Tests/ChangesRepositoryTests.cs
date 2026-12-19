@@ -14,7 +14,7 @@ public class ChangesRepositoryTests
         await Migrator.MigrateAsync(database);
         await new BrowserImportRepository(database).ImportAsync(Sample.Import(), "test");
         var roster = await new RosterRepository(database).GetAsync();
-        int Id(string register) => roster.Employees.Single(e => e.RegisterNo == register).Id;
+        int Id(string register) => roster.Employees.Single(e => e.WorkerId == register).Id;
         return (database, Id("DE26010001"), Id("DE26010002"));
     }
 

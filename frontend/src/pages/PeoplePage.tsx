@@ -2,7 +2,7 @@ import { useWorkspace } from '../app/workspace'
 import { ManageTeam } from '../team/ManageTeam'
 import { mergeRoster } from '../team/team'
 
-/** People & teams (managers): departments and teams, add a worker, removed people. */
+/** People & teams (managers): departments and teams, add a worker, all workers, removed people. */
 export function PeoplePage() {
   const { roster, team, controls, selected, filter } = useWorkspace()
   return (
@@ -13,6 +13,7 @@ export function PeoplePage() {
         drag={team.drag}
         roster={roster}
         edit={team.setTarget}
+        update={(next, message) => team.updateRoster(next, message)}
         current={selected.length === 1 ? selected[0] : ''}
         apply={(batch, message) => {
           if (!team.updateRoster(mergeRoster(roster, batch), message))

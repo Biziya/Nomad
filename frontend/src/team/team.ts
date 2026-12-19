@@ -7,7 +7,10 @@ export type Worker = {
   department: string
   surname: string
   givenName: string
-  register: string
+  /** The company code, like AMNS062 or INTERN-0001. */
+  workerId: string
+  /** Register No: "" or 10 capitals and digits, like УБ90010112. */
+  registerNo?: string
   /** Work phone: "" or 8 digits (older numbers may differ until edited). */
   phone: string
   jobTitle?: string
@@ -26,6 +29,14 @@ export function shortName(w: Pick<Worker, 'surname' | 'givenName'>) {
   if (!surname) return w.givenName
   return (surname.endsWith('.') ? surname : surname[0] + '.') + w.givenName
 }
+/** Full name as written: "BATBAATAR Munkh-Erdene". */
+export const fullName = (w: Pick<Worker, 'surname' | 'givenName'>) =>
+  (w.surname + ' ' + w.givenName).trim()
+/** A register number is empty or 10 capitals (Latin or Mongolian) and digits. */
+export const registerNoProblem = (number: string) =>
+  !number || /^[0-9A-ZА-ЯЁӨҮ]{10}$/.test(number.toUpperCase())
+    ? ''
+    : 'Enter the Register No as 10 letters and digits, like УБ90010112.'
 /** A work phone is empty or exactly 8 digits. */
 export const phoneProblem = (phone: string) =>
   !phone || /^\d{8}$/.test(phone) ? '' : 'Enter the phone as 8 digits, like 99112233.'
@@ -115,10 +126,11 @@ export const headers = [
   'Department',
   'Surname',
   'Given name',
-  'Register no.',
+  'Worker ID',
   'Work phone',
   'Team',
   'Job title',
+  'Register No',
 ]
 const normalize = (s: string) => s.toUpperCase().replace(/[\s._-]/g, '')
 
@@ -130,14 +142,14 @@ function workerRegister(
   at = '',
 ) {
   if (!surname || !givenName || !id)
-    throw Error(at + 'Enter a surname, given name and register number.')
+    throw Error(at + 'Enter a surname, given name and worker ID.')
   const register = id.toUpperCase()
-  if (!normalize(register)) throw Error(at + 'Enter a valid register number.')
+  if (!normalize(register)) throw Error(at + 'Enter a valid worker ID.')
   if (taken.has(normalize(register)))
     throw Error(
       at
-        ? at + 'Check the duplicate register number ' + register + '.'
-        : 'Another worker uses this register number.',
+        ? at + 'Check the duplicate worker ID ' + register + '.'
+        : 'Another worker uses this worker ID.',
     )
   return register
 }
@@ -151,16 +163,23 @@ export function findTeam(teams: Unit[], department: string, name: string) {
 }
 
 export function updateWorker(roster: Roster, worker: Worker, values: string[]) {
-  const [department, surname, givenName, id, phone, team, jobTitle = ''] =
+  const [department, surname, givenName, id, phone, team, jobTitle = '', number = ''] =
     values.map((s) => s.trim())
+  const registerNo = number.toUpperCase()
   if (!team || !roster.departments.includes(department))
     throw Error('Fill in the fields marked with *.')
   if (phone !== worker.phone && phoneProblem(phone))
     throw Error(phoneProblem(phone))
+  if (registerNoProblem(registerNo)) throw Error(registerNoProblem(registerNo))
+  if (
+    registerNo &&
+    roster.workers.some((w) => w.id !== worker.id && w.registerNo === registerNo)
+  )
+    throw Error('Another worker uses this Register No.')
   const taken = new Set(
     roster.workers
       .filter((w) => w.id !== worker.id)
-      .map((w) => normalize(w.register)),
+      .map((w) => normalize(w.workerId)),
   )
   const register = workerRegister(surname, givenName, id, taken)
   const existing = findTeam(roster.teams, department, team)
@@ -169,7 +188,8 @@ export function updateWorker(roster: Roster, worker: Worker, values: string[]) {
     department,
     surname,
     givenName,
-    register,
+    workerId: register,
+    registerNo,
     phone,
     jobTitle,
     team: existing?.name ?? team,
@@ -188,9 +208,11 @@ export function parseTeam(
   existing: string[],
   registers: string[],
   existingTeams: Unit[] = [],
+  registerNos: string[] = [],
 ): Roster {
   const names = new Map(existing.map((name) => [name.toUpperCase(), name]))
   const ids = new Set(registers.map(normalize))
+  const numbers = new Set(registerNos.filter(Boolean))
   const result: Roster = { departments: [], teams: [], workers: [] }
   const columns = data[0]?.map((v) => normalize(String(v ?? ''))) ?? []
   const positions = headers.map((h) => columns.indexOf(normalize(h)))
@@ -205,8 +227,9 @@ export function parseTeam(
   data.slice(1).forEach((row, index) => {
     if (row.every((v) => !String(v ?? '').trim())) return
     const at = 'Row ' + (index + 2) + ' · '
-    const [dept, surname, givenName, id, phone, teamName, jobTitle] =
+    const [dept, surname, givenName, id, phone, teamName, jobTitle, number] =
       positions.map((i) => String(row[i] ?? '').trim())
+    const registerNo = number.toUpperCase()
     if (!dept) throw Error(at + 'Enter a department.')
     const deptKey = dept.toUpperCase()
     if (!names.has(deptKey)) {
@@ -224,14 +247,19 @@ export function parseTeam(
     if (!hasWorker) return
     const register = workerRegister(surname, givenName, id, ids, at)
     if (phoneProblem(phone)) throw Error(at + phoneProblem(phone))
+    if (registerNoProblem(registerNo)) throw Error(at + registerNoProblem(registerNo))
+    if (registerNo && numbers.has(registerNo))
+      throw Error(at + 'Another worker uses Register No ' + registerNo + '.')
     ids.add(normalize(register))
+    if (registerNo) numbers.add(registerNo)
     result.workers.push({
       department,
       id: crypto.randomUUID(),
       team: team?.name ?? name,
       surname,
       givenName,
-      register,
+      workerId: register,
+      registerNo,
       phone,
       jobTitle,
     })

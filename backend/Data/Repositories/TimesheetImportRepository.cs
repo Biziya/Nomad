@@ -87,7 +87,7 @@ public sealed class TimesheetImportRepository(Database database, IReadOnlyList<A
     private static async Task<TimesheetDatabase> LoadAsync(NpgsqlConnection connection, NpgsqlTransaction? tx)
     {
         var people = await connection.QueryAsync<KnownPerson>("""
-            SELECT e.id, e.register_no AS RegisterNo, e.given_name AS GivenName, e.surname, e.job_title AS JobTitle,
+            SELECT e.id, e.worker_id AS RegisterNo, e.given_name AS GivenName, e.surname, e.job_title AS JobTitle,
                    d.name AS Department, t.name AS Team, e.archived_at IS NOT NULL AS Removed
               FROM employees e JOIN teams t ON t.id = e.team_id JOIN departments d ON d.id = t.department_id
             """, transaction: tx);
@@ -154,7 +154,7 @@ public sealed class TimesheetImportRepository(Database database, IReadOnlyList<A
             if (p.Status == PreviewPerson.New)
             {
                 var id = await connection.ExecuteScalarAsync<int>("""
-                    INSERT INTO employees (team_id, surname, given_name, register_no, job_title)
+                    INSERT INTO employees (team_id, surname, given_name, worker_id, job_title)
                     VALUES (@team, @Surname, @GivenName, @EmployeeCode, @title) RETURNING id
                     """, new { team, p.Surname, p.GivenName, p.EmployeeCode, title }, tx);
                 undo.Added.Add(id);
@@ -164,11 +164,11 @@ public sealed class TimesheetImportRepository(Database database, IReadOnlyList<A
             ids[p.EmployeeCode] = p.Id!.Value;
             if (p.Status != PreviewPerson.Update) continue;
             var before = await connection.QueryFirstAsync<(string Given, string Surname, string? Title, string Code)>(
-                "SELECT given_name, surname, job_title, register_no FROM employees WHERE id = @Id", new { p.Id }, tx);
+                "SELECT given_name, surname, job_title, worker_id FROM employees WHERE id = @Id", new { p.Id }, tx);
             var after = title ?? before.Title;
             // The code changes only when an intern's ID is replaced by a real employee code.
             await connection.ExecuteAsync("""
-                UPDATE employees SET given_name = @GivenName, surname = @Surname, job_title = @after, register_no = @EmployeeCode,
+                UPDATE employees SET given_name = @GivenName, surname = @Surname, job_title = @after, worker_id = @EmployeeCode,
                        updated_at = now()
                  WHERE id = @Id
                 """, new { p.GivenName, p.Surname, after, p.EmployeeCode, p.Id }, tx);

@@ -21,7 +21,7 @@ const altan = {
   team: 'General',
   surname: 'A.',
   givenName: 'Altan',
-  register: 'DE1',
+  workerId: 'DE1',
   phone: '99112233',
 }
 const base = {
@@ -37,11 +37,12 @@ const altanValues = {
   team: 'General',
   surname: 'A.',
   givenName: 'Altan',
-  registerNo: 'DE1',
+  workerId: 'DE1',
   workPhone: '99112233',
   roster: null,
   cycleStart: null,
   jobTitle: null,
+  registerNo: null,
 }
 
 test('no unsaved team means no team changes', () => {
@@ -106,7 +107,7 @@ test('a new department, team and person, with cells for the new person', () => {
     team: 'Rig 1',
     surname: 'D.',
     givenName: 'Dorj',
-    register: 'DE9',
+    workerId: 'DE9',
     phone: '',
   }
   const next = mergeRoster(base, {
@@ -125,11 +126,12 @@ test('a new department, team and person, with cells for the new person', () => {
         team: 'Rig 1',
         surname: 'D.',
         givenName: 'Dorj',
-        registerNo: 'DE9',
+        workerId: 'DE9',
         workPhone: null,
         roster: null,
         cycleStart: null,
         jobTitle: null,
+        registerNo: null,
       },
     },
   ])
@@ -166,7 +168,7 @@ test('a new job title is one edit', () => {
 })
 
 test('removing a person and an empty team and department', () => {
-  const bold = { ...altan, id: '12', team: 'Drilling', register: 'DE2' }
+  const bold = { ...altan, id: '12', team: 'Drilling', workerId: 'DE2' }
   const start = { ...base, workers: [altan, bold] }
   const next = removeEmpty(
     removeEmpty(
@@ -190,7 +192,7 @@ test('removing a person and an empty team and department', () => {
   assert.deepEqual(set.removedEmployees, [
     {
       id: 12,
-      before: { ...altanValues, team: 'Drilling', registerNo: 'DE2' },
+      before: { ...altanValues, team: 'Drilling', workerId: 'DE2' },
     },
   ])
   assert.deepEqual(set.removedTeams, [
@@ -202,7 +204,7 @@ test('removing a person and an empty team and department', () => {
 })
 
 test('a removed person coming back is a restore, not a new person', () => {
-  const back = { ...altan, id: '40', team: 'Drilling', register: 'DE40' }
+  const back = { ...altan, id: '40', team: 'Drilling', workerId: 'DE40' }
   const set = rosterChanges(base, { ...base, workers: [altan, back] }, [])
   assert.deepEqual(set.restoredEmployees, [
     { id: 40, department: 'GEOLOGY', team: 'Drilling' },

@@ -52,13 +52,13 @@ test('editing a register and moving twice preserves schedule identity', () => {
     'west',
   ])
   assert.equal(updated.id, worker.id)
-  assert.equal(updated.register, 'CHANGED')
+  assert.equal(updated.workerId, 'CHANGED')
   assert.equal(updated.team, 'West')
   assert.equal(displayName(updated), 'New Name')
   assert.deepEqual(next.teams, roster.teams)
   const moved = moveWorker(next, updated.id, roster.teams[0])
   assert.equal(moved.workers[0].id, worker.id)
-  assert.equal(worker.register, 'AB01')
+  assert.equal(worker.workerId, 'AB01')
 })
 test('edit rejects normalized duplicate registers and accepts own register', () => {
   assert.throws(() =>

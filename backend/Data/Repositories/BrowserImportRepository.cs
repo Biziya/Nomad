@@ -52,7 +52,7 @@ public sealed class BrowserImportRepository(Database database)
 
         var people = data.Employees;
         var employees = await connection.ExecuteAsync("""
-            INSERT INTO employees (team_id, surname, given_name, register_no, work_phone)
+            INSERT INTO employees (team_id, surname, given_name, worker_id, work_phone)
             SELECT t.id, e.surname, e.given, e.reg, NULLIF(btrim(e.phone), '')
               FROM unnest(@dept::text[], @team::text[], @surname::text[], @given::text[],
                           @reg::text[], @phone::text[]) WITH ORDINALITY
@@ -80,7 +80,7 @@ public sealed class BrowserImportRepository(Database database)
             INSERT INTO schedule_entries (employee_id, work_date, code, updated_by)
             SELECT e.id, make_date(@year, 1, 1) + c.day, c.code, @by
               FROM unnest(@reg::text[], @day::int[], @code::text[]) AS c(reg, day, code)
-              JOIN employees e ON e.register_no = c.reg
+              JOIN employees e ON e.worker_id = c.reg
             """, new
         {
             year = data.Year,

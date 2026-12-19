@@ -28,19 +28,23 @@
     @apply select-none text-center;
     font-variant-numeric: tabular-nums;
   }
+  /* Bold, larger headers: the column names, weekday letters and day numbers. */
   .schedule thead th {
-    @apply h-6 text-[11px];
+    @apply h-[26px] text-[12.5px] font-bold;
     min-width: 21px;
   }
+  .schedule thead th:not(.weekend, .today) {
+    color: var(--color-ink);
+  }
   .schedule thead tr:last-child th {
-    @apply text-[12px] h-[26px];
+    @apply text-[13.5px] h-[28px];
   }
   .schedule thead tr:nth-child(2) th {
     border-bottom: none;
   }
   .schedule thead .month {
-    @apply h-[29px] text-[13px];
-    font-weight: 650;
+    @apply h-[32px] text-[16px];
+    font-weight: 750;
   }
   .schedule .dept,
   .schedule .title,
@@ -63,7 +67,7 @@
     @apply whitespace-normal;
     line-height: 1.25;
   }
-  /* Department | Team | Job title | Employee name | Register no. | Phone, then the days. */
+  /* Department | Team | Job title | Employee name | Worker ID | Phone, then the days. */
   .schedule .title {
     @apply overflow-hidden text-ellipsis;
     min-width: var(--title);
