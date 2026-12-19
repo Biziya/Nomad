@@ -46,8 +46,8 @@ public class AccessTests
         ("POST /api/changes", Person, Devs, 200, 200),
         ("POST /api/changes", Person, Bosses, 200, 200),
         ("POST /api/changes", Person, Outsider, 403, 403),
-        ("POST /api/import/excel/sheets", Person, Users, 403, 403),
-        ("POST /api/import/excel/sheets", Person, Outsider, 403, 403),
+        ("POST /api/import/timesheet/preview", Person, Users, 403, 403),
+        ("POST /api/import/timesheet/preview", Person, Outsider, 403, 403),
     ];
 
     [DatabaseFact]

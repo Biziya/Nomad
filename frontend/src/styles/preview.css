@@ -1,57 +1,217 @@
-/* Month preview grid and the schedule import steps */
+/* Import page: steps, drop box, info box, timesheet preview grid */
 @layer components {
-  .month-preview {
-    @apply mt-[14px] text-[12px];
+  .import-page.timesheet-import {
+    max-width: none;
+    @apply grid content-start gap-[14px] text-[13px];
   }
-  .preview-frame {
-    @apply mt-2 max-h-[260px] overflow-auto rounded-[10px] border border-solid border-line;
+  .import-flow {
+    @apply m-0 flex flex-wrap gap-[6px] p-0;
+    list-style: none;
   }
-  .preview-frame table {
-    @apply border-collapse;
+  .import-flow li {
+    @apply flex items-center gap-2 rounded-full border border-solid border-line bg-surface px-3 py-[5px] text-muted;
   }
-  .preview-frame th,
-  .preview-frame td {
-    @apply h-[26px] min-w-[26px] border-0 border-r border-b border-solid border-line p-0 text-center text-[11px] whitespace-nowrap;
+  .import-flow li span {
+    @apply grid size-[20px] place-items-center rounded-full bg-hover text-[11px] font-semibold;
   }
-  .preview-frame thead th {
-    @apply sticky top-0 z-[1] bg-panel font-semibold leading-tight text-muted;
+  .import-flow li.current {
+    @apply border-primary-line bg-primary-soft font-semibold text-primary;
   }
-  .preview-frame th.weekend {
-    @apply text-weekend;
+  .import-flow li.current span,
+  .import-flow li.done span {
+    @apply bg-primary text-white;
   }
-  .preview-frame .name {
-    @apply sticky left-0 z-[2] max-w-[150px] overflow-hidden bg-white px-2 text-left text-ellipsis;
+  .import-start {
+    @apply grid gap-[14px];
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
-  .preview-frame thead .name {
-    @apply z-[3] bg-panel;
+  @media (max-width: 900px) {
+    .import-start {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
-  .preview-frame td[data-changed] {
-    box-shadow: inset 0 0 0 2px var(--color-unsaved);
-    @apply font-semibold;
+  .import-actions {
+    @apply grid content-start gap-[10px];
   }
-  .preview-empty {
-    @apply mt-[14px] text-[13px] text-muted;
+  .import-actions .file-label {
+    @apply justify-self-start;
   }
-
-  /* Import Excel, schedule: month → file → sheet → preview */
-  /* Any dialog showing a month preview needs room. */
-  dialog:has(.month-preview) {
-    width: min(900px, 96vw);
+  .drop-zone {
+    @apply grid min-h-[130px] place-items-center content-center gap-1 rounded-[10px] border-2 border-dashed border-line-strong bg-panel p-4 text-center text-muted;
   }
-  .import-steps {
-    @apply my-[12px] flex flex-wrap items-end gap-[12px] text-[13px];
+  .drop-zone:enabled:hover,
+  .drop-zone.over {
+    @apply border-primary bg-primary-soft text-primary;
   }
-  .import-steps label {
+  .drop-zone svg {
+    @apply size-[26px];
+  }
+  .drop-zone span {
+    @apply font-semibold text-ink;
+  }
+  .drop-zone small {
+    @apply text-[12px];
+  }
+  .import-info {
+    @apply rounded-[10px] border border-solid border-line bg-surface px-4 py-3;
+    line-height: 1.5;
+  }
+  .import-info h3 {
+    @apply flex items-center gap-2 text-[14px];
+  }
+  .import-info h3 svg {
+    @apply size-[16px] text-info;
+  }
+  .import-info ul {
+    @apply my-2 pl-5;
+  }
+  .import-info summary {
+    @apply cursor-pointer font-semibold text-primary;
+  }
+  .import-codes {
+    @apply m-0 mt-2 grid max-h-[220px] gap-x-4 overflow-auto;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  }
+  .import-codes div {
+    @apply flex gap-2 border-b border-solid border-line py-1;
+  }
+  .import-codes dt {
+    @apply w-[52px] shrink-0 font-semibold;
+  }
+  .import-codes dd {
+    @apply m-0 grid;
+  }
+  .import-codes small,
+  .import-summary small,
+  .import-problems small {
+    @apply block text-[12px] text-muted;
+  }
+  .import-failure {
+    @apply rounded-[10px] border border-solid border-danger-line bg-danger-soft px-4 py-3 text-danger;
+  }
+  .import-preview {
+    @apply grid min-w-0 gap-[10px];
+  }
+  .import-summary {
+    @apply flex flex-wrap items-end gap-[14px];
+  }
+  .import-summary p {
+    @apply m-0 mr-auto;
+  }
+  .import-summary label {
     @apply grid gap-1;
   }
-  .import-steps label > span {
+  .import-summary label > span {
     @apply text-[12px] font-semibold text-muted;
   }
-  .import-steps small {
-    @apply text-muted;
+  .import-summary .primary {
+    @apply h-[36px] px-4;
   }
-  .import-steps .control {
-    @apply h-[36px] px-3 font-semibold;
+  .import-blocked {
+    @apply m-0 text-warning;
+  }
+  .import-problems ul {
+    @apply m-0 grid max-h-[180px] gap-[2px] overflow-auto rounded-[10px] border border-solid border-line p-1;
+    list-style: none;
+  }
+  .import-problems button {
+    @apply w-full items-start justify-start rounded-[6px] px-2 py-[5px] text-left;
+  }
+  .import-problems button:enabled:hover {
+    @apply bg-hover;
+  }
+  .import-problems svg {
+    @apply mt-[2px] size-[15px] shrink-0;
+  }
+  .import-problems .error svg {
+    @apply text-error;
+  }
+  .import-problems .warning svg {
+    @apply text-warning;
+  }
+
+  /* The grid: code, name and title stay put; the days scroll sideways. */
+  .timesheet-grid {
+    @apply max-h-[60vh] overflow-auto rounded-[10px] border border-solid border-line;
+  }
+  .timesheet-grid table {
+    @apply border-separate;
+    border-spacing: 0;
+  }
+  .timesheet-grid th,
+  .timesheet-grid td {
+    @apply h-[28px] min-w-[34px] border-0 border-r border-b border-solid border-line bg-surface px-1 text-center text-[11px] whitespace-nowrap;
+  }
+  .timesheet-grid thead th {
+    @apply sticky top-0 z-[2] bg-panel font-semibold leading-tight text-muted;
+  }
+  .timesheet-grid thead th small {
+    @apply block text-[10px] font-normal;
+  }
+  .timesheet-grid .weekend {
+    background-color: var(--color-hover);
+  }
+  .timesheet-grid thead th.weekend {
+    @apply text-weekend;
+  }
+  .timesheet-grid thead th.later {
+    @apply italic;
+  }
+  .timesheet-grid .frozen {
+    @apply sticky z-[1] text-left;
+  }
+  .timesheet-grid thead .frozen {
+    @apply z-[3];
+  }
+  .timesheet-grid .code-col {
+    @apply left-0 w-[92px] min-w-[92px] font-semibold;
+  }
+  .timesheet-grid .name-col {
+    @apply left-[92px] w-[210px] min-w-[210px] max-w-[210px] overflow-hidden text-ellipsis;
+  }
+  .timesheet-grid .title-col {
+    @apply left-[302px] w-[130px] min-w-[130px] max-w-[130px] overflow-hidden text-ellipsis;
+    box-shadow: 2px 0 0 var(--color-line-strong);
+  }
+  .timesheet-grid tbody th small,
+  .timesheet-grid .name-col small {
+    @apply block max-w-[200px] overflow-hidden text-[10px] font-normal text-ellipsis text-muted;
+  }
+  .timesheet-grid tr.new .code-col small {
+    @apply text-primary;
+  }
+  .timesheet-grid tr.skip > * {
+    @apply text-subtle;
+  }
+  .timesheet-grid tr.marked > .frozen {
+    background-color: var(--color-danger-soft);
+  }
+  .timesheet-grid tr.focused > .frozen {
+    box-shadow: inset 3px 0 0 var(--color-primary);
+  }
+  .timesheet-grid td.focused {
+    box-shadow: inset 0 0 0 2px var(--color-ink);
+  }
+  .timesheet-grid td.unknown {
+    box-shadow: inset 0 0 0 2px var(--color-error);
+  }
+  .timesheet-grid .total {
+    @apply min-w-[60px] bg-panel;
+  }
+  .timesheet-grid td.total.differs {
+    @apply font-semibold text-warning;
+  }
+  .check-name {
+    @apply grid gap-[2px] whitespace-normal py-1;
+  }
+  .check-name b {
+    @apply text-[10px] text-warning;
+  }
+  .check-name input {
+    @apply h-[22px] w-full rounded-[4px] border border-solid border-line px-1 text-[11px];
+  }
+  .last-import {
+    @apply m-0 flex flex-wrap items-center gap-3 text-muted;
   }
 
   /* Edit worker: roster and cycle start side by side */

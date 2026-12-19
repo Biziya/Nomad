@@ -68,7 +68,8 @@ others see. That only changes the screen; the API still treats them as a Develop
 - `src/pages/`: one component per page: Schedule, People & teams, Import, Settings.
 - `src/app/`: state the pages share: loading, unsaved edits, saving, undo, roles and routes.
 - `src/schedule/`: the grid, the month picker, selection and the schedule rules.
-- `src/team/`: people and teams: dialogs, drag and drop, and the Excel imports.
+- `src/team/`: people and teams: dialogs and drag and drop.
+- `src/import/`: the Import page: drop box, info box, problems list and the timesheet grid.
 - `src/settings/`: the shift code list and Add code.
 - `src/components/`: shared pieces such as the header, sidebar, dialogs and toasts.
 - `src/shared/`: API calls, the undo stack and notifications.
@@ -82,9 +83,12 @@ off), from a cycle start. The backend works out every day from it, so a new year
 Days that differ from the roster are exceptions and get a small dark corner mark. A manager can
 use **Restart cycle from this day** when someone goes to site early or late.
 
-**Imports.** On the Import page, the backend reads an Excel staff list or one month of the
-schedule. **Add to team** or **Add to schedule** turns the file into unsaved edits, which you
-check and then save like any other.
+**Imports.** On the Import page you upload one department timesheet (.xlsx). The backend reads
+the staff, every day's code and the code legend from it and answers with a preview: a summary,
+the problems (click one to jump to its cell) and a grid coloured by kind of day. **Save to
+database** there writes it all at once, straight to the database, and is off while the file has
+errors or you have unsaved edits elsewhere. The latest import can be undone until someone edits
+its days. Details: [backend/Timesheet/README.md](../backend/Timesheet/README.md).
 
 **Colours.** Every colour comes from the named colours in `src/index.css`, so the app stays
 consistent; don't add new hex values. Green is the main action and the selection, red removes

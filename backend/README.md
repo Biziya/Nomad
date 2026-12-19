@@ -67,14 +67,17 @@ sign-in can stand in for Windows (Development and this PC only). See
 | GET    | `/api/codes`                 | The shift codes                                               |
 | GET    | `/api/schedule?year=2026`    | Every day of a year, worked out from rosters plus stored days |
 | POST   | `/api/changes`               | Saves everything from one Save to database, or nothing        |
-| POST   | `/api/import/excel/roster`   | Reads a staff list file and lists its rows or problems        |
-| POST   | `/api/import/excel/sheets`   | Lists a workbook's sheets and the month each one looks like   |
-| POST   | `/api/import/excel/schedule` | Reads one month's sheet and lists its days or problems        |
-| GET    | `/api/import/excel/template` | A blank staff list or schedule file to fill in                |
+| POST   | `/api/import/timesheet/preview` | Reads a department timesheet and shows what a save would do |
+| POST   | `/api/import/timesheet`      | Saves a timesheet: people, days, codes, in one transaction    |
+| GET    | `/api/import/timesheet/last` | The latest timesheet import, and whether it can be undone     |
+| POST   | `/api/import/timesheet/{id}/undo` | Puts back what the latest import changed                 |
+| GET    | `/api/import/timesheet/template` | A blank timesheet in the department layout                |
 | POST   | `/api/import/browser`        | One-time import of data from the old browser version          |
 
-The import endpoints only read files. The app shows what they found, and nothing reaches the
-database until you press Save to database.
+A timesheet import is previewed first and saved only when you press Save to database on the
+Import page; the save reads the file again and writes everything in one transaction. The
+uploaded file is never changed. How the file is read, the allowance rules and undo:
+[Timesheet/README.md](Timesheet/README.md).
 
 ## Fix common problems
 
@@ -99,7 +102,7 @@ window, then start `dotnet watch` again.
 
 **Folders.** `Endpoints/` maps each route and stays short: check the input, call a repository,
 return the result. `Data/` is the only code that writes SQL. `Changes/` checks a save before it
-reaches the database. `Excel/` reads and writes workbooks. `Auth/` handles Windows sign-in, the AD
+reaches the database. `Timesheet/` reads department timesheets and checks them; `Excel/` opens uploads. `Auth/` handles Windows sign-in, the AD
 group check and roles ([Auth/README.md](Auth/README.md)). `tests/Nomad.Tests/` is the xUnit test project.
 
 **Conflicts.** `POST /api/changes` sends, for each day, the value the screen showed. If the

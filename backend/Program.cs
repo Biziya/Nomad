@@ -1,6 +1,7 @@
 using Nomad.Api;
 using Nomad.Api.Auth;
 using Nomad.Api.Endpoints;
+using Nomad.Api.Timesheet;
 
 var builder = WebApplication.CreateBuilder(args);
 // Git-ignored; holds the local connection strings (see README).
@@ -11,6 +12,8 @@ builder.Configuration.AddEnvironmentVariables();
 builder.Configuration.AddCommandLine(args);
 builder.AddNomadDatabase();
 builder.Services.AddRequestTimeouts();
+// The allowance rules for timesheets (backend/Timesheet/README.md).
+builder.Services.Configure<TimesheetOptions>(builder.Configuration.GetSection(TimesheetOptions.Section));
 builder.AddNomadSignIn();
 
 var app = builder.Build();
@@ -27,7 +30,7 @@ app.MapAccountEndpoints();
 app.MapScheduleEndpoints();
 app.MapImportEndpoints();
 app.MapChangeEndpoints();
-app.MapExcelEndpoints();
+app.MapTimesheetEndpoints();
 
 app.Run();
 
