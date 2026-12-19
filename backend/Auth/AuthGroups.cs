@@ -25,6 +25,8 @@ public sealed record AuthGroups(
     public bool IsMember(ClaimsPrincipal user, ILogger? logger = null)
     {
         if (user.Identity is not { IsAuthenticated: true }) return false;
+        // The local developer (Development, this computer only) is a member when it was given a role.
+        if (user.IsLocalDeveloper()) return user.Role().Length > 0;
         return !CheckIsOn || AllowedGroupAccess.IsAllowed(user, [.. Access, .. Developer, .. Manager], logger);
     }
 
@@ -36,6 +38,12 @@ public sealed record AuthGroups(
         if (InAny(user, Developer)) return AppUser.Developer;
         return AppUser.Guest;
     }
+
+    /// <summary>The configured groups the user is in, for the sign-in log.</summary>
+    public IReadOnlyList<string> Matched(ClaimsPrincipal user) =>
+        [.. Access.Concat(Developer).Concat(Manager)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Where(group => AllowedGroupAccess.IsMember(user, group))];
 
     // IsAllowed treats an empty list as "everyone", so an empty list is checked first.
     private static bool InAny(ClaimsPrincipal user, IReadOnlyList<string> groups) =>

@@ -37,6 +37,8 @@ public sealed class TestApi(Database database, AuthGroups? groups = null) : WebA
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
+        // Whatever appsettings.Local.json says: the local developer sign-in never runs outside Development.
+        builder.UseSetting(DevBypass.EnabledKey, "false");
         builder.ConfigureTestServices(services =>
         {
             // Never the connection string from appsettings.Local.json: only the test database.

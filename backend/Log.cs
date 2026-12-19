@@ -40,4 +40,15 @@ internal static partial class Log
             + "Set Auth__AccessGroups__0 (see backend/Auth/README.md). Developer {Developer}; Manager {Manager}")]
     public static partial void AccessCheckOff(this ILogger logger,
         IReadOnlyList<string> developer, IReadOnlyList<string> manager);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Sign-in: {User} matched [{Groups}], role {Role}")]
+    public static partial void SignedIn(this ILogger logger, string user, string role, IReadOnlyList<string> groups);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Sign-in refused: {User} is in none of Nomad's groups")]
+    public static partial void SignInRefused(this ILogger logger, string user);
+
+    [LoggerMessage(Level = LogLevel.Warning,
+        Message = "DEV AUTH BYPASS ENABLED — do not use outside local development. "
+            + "Requests from this computer are signed in as Local Developer ({Role}); others use Windows sign-in.")]
+    public static partial void DevAuthBypassEnabled(this ILogger logger, string role);
 }

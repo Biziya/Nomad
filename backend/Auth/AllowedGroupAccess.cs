@@ -7,6 +7,8 @@ namespace Nomad.Api.Auth;
 /// any one of the groups is allowed. Membership comes from the Windows login
 /// token that Negotiate (Kerberos/NTLM) proves: <see cref="ClaimsPrincipal.IsInRole"/>
 /// on a WindowsPrincipal resolves DOMAIN\Group names, nested groups included.
+/// A group may also be written as its SID (S-1-5-21-…), matched against the
+/// token's group SIDs, so renaming the group does not break access.
 /// A user added to a group must sign out of Windows and back in first.
 /// See README.md in this folder for the whole flow.
 /// </summary>
@@ -46,8 +48,16 @@ public static class AllowedGroupAccess
         return false;
     }
 
-    private static bool IsMember(ClaimsPrincipal user, string group, ILogger? logger)
+    /// <summary>The user is in <paramref name="group"/>, a DOMAIN\Group name or a SID.</summary>
+    public static bool IsMember(ClaimsPrincipal user, string group, ILogger? logger = null)
     {
+        if (group.StartsWith("S-1-", StringComparison.OrdinalIgnoreCase))
+        {
+            return user.HasClaim(claim =>
+                claim.Type is ClaimTypes.GroupSid or ClaimTypes.PrimaryGroupSid
+                && claim.Value.Equals(group, StringComparison.OrdinalIgnoreCase));
+        }
+
         try
         {
             return user.IsInRole(group);

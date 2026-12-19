@@ -1,6 +1,8 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Negotiate;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -27,16 +29,20 @@ public sealed class DevApi(Database database, string environment, string role = 
             // Never the connection string from appsettings.Local.json: only the test database.
             services.RemoveAll<Database>();
             services.AddSingleton(database);
+            // Negotiate needs Kestrel: Windows sign-in is the X-Test-User stand-in here, as in TestApi.
+            services.Configure<AuthenticationOptions>(options =>
+                options.Schemes.Single(s => s.Name == NegotiateDefaults.AuthenticationScheme).HandlerType = typeof(TestSignIn));
         });
     }
 
-    public async Task<(int Status, string Body)> SendAsync(string method, string path, IPAddress from, string? json = null)
+    public async Task<(int Status, string Body)> SendAsync(string method, string path, IPAddress from, string? json = null, string? windowsUser = null)
     {
         var context = await Server.SendAsync(c =>
         {
             c.Connection.RemoteIpAddress = from;
             c.Request.Method = method;
             c.Request.Path = path;
+            if (windowsUser is not null) c.Request.Headers[TestApi.UserHeader] = windowsUser;
             if (json is null) return;
             c.Request.ContentType = "application/json";
             c.Request.Body = new MemoryStream(Encoding.UTF8.GetBytes(json));
@@ -102,6 +108,12 @@ public class DevBypassApiTests
         var (status, _) = await api.SendAsync("GET", "/api/roster", OtherPc);
 
         Assert.Equal(401, status);
+        // Signed in to Windows from there: the normal sign-in, never the local developer.
+        var (signedIn, body) = await api.SendAsync("GET", "/api/me", OtherPc, windowsUser: @"BDOM\Bat.Erdene");
+        Assert.Equal(200, signedIn);
+        using var me = JsonDocument.Parse(body);
+        Assert.Equal("Bat.Erdene", me.RootElement.GetProperty("name").GetString());
+        Assert.NotEqual("local-dev", me.RootElement.GetProperty("authMode").GetString());
     }
 
     [DatabaseFact]
