@@ -111,17 +111,24 @@ export function ImportPage() {
 
   return (
     <div className="import-page timesheet-import">
-      <ol className="import-flow">
-        {steps.map((s, i) => (
-          <li key={s} className={i + 1 === step ? 'current' : i + 1 < step ? 'done' : ''}>
-            <span>{i + 1}</span> {s}
-          </li>
-        ))}
-      </ol>
-      <div className="import-actions">
-        <a className="file-label inline-flex" href={api.timesheetTemplateUrl} download>
-          <Download /> Download blank timesheet
+      <div className="import-top">
+        <ol className="import-flow">
+          {steps.map((s, i) => (
+            <li key={s} className={i + 1 === step ? 'current' : i + 1 < step ? 'done' : ''}>
+              <span>{i + 1}</span> {s}
+            </li>
+          ))}
+        </ol>
+        <a
+          className="template-link"
+          href={api.timesheetTemplateUrl}
+          download
+          title="Download a blank timesheet for the next period"
+        >
+          <Download /> Excel template
         </a>
+      </div>
+      <div className="import-actions">
         <DropZone
           file={t.file}
           busy={busy}

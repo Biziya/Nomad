@@ -94,6 +94,13 @@ database** there writes it all at once, straight to the database, and is off whi
 errors or you have unsaved edits elsewhere. The latest import can be undone until someone edits
 its days. Details: [backend/Timesheet/README.md](../backend/Timesheet/README.md).
 
+**Schedule columns.** Department, Team, Job title, Employee name, Register no. and Phone number
+stay fixed on the left while the days scroll. Names are short: the surname's initial, then the
+given name in full (`B.Munkh-Erdene`, `shortName` in `src/team/team.ts`); the full name is in
+the tooltip. The job title comes from the timesheet import or the Edit worker dialog. A phone,
+when given, is exactly 8 digits; older numbers stay as they are until someone edits them.
+Weekend columns use `--color-weekend-fill`, darker than the grid lines.
+
 **Colours.** Every colour comes from the named colours in `src/index.css`, so the app stays
 consistent; don't add new hex values. Green is the main action and the selection, red removes
 or clears, and amber only marks unsaved edits. Blue is kept for Save to database alone, so it

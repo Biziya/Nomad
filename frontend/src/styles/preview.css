@@ -4,6 +4,22 @@
     max-width: none;
     @apply grid content-start gap-[14px] text-[13px];
   }
+  /* The steps on the left (wrapping if narrow), the template link always top right. */
+  .import-top {
+    @apply flex items-start gap-[10px];
+  }
+  .import-top .import-flow {
+    @apply min-w-0 flex-1;
+  }
+  .template-link {
+    @apply ml-auto inline-flex shrink-0 items-center gap-[6px] rounded-[8px] border border-solid border-line bg-surface px-3 py-[6px] text-[12px] font-semibold text-primary no-underline;
+  }
+  .template-link:hover {
+    @apply border-primary-line bg-primary-soft;
+  }
+  .template-link svg {
+    @apply size-[15px];
+  }
   .import-flow {
     @apply m-0 flex flex-wrap gap-[6px] p-0;
     list-style: none;
@@ -23,14 +39,13 @@
   }
   .import-actions {
     @apply grid items-center gap-[10px];
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
   }
   @media (max-width: 760px) {
     .import-actions {
       grid-template-columns: minmax(0, 1fr);
     }
   }
-  .import-actions .file-label,
   .import-actions > button {
     @apply justify-self-start;
   }
@@ -117,7 +132,7 @@
     @apply block text-[10px] font-normal;
   }
   .timesheet-grid .weekend {
-    background-color: var(--color-hover);
+    background-color: var(--color-weekend-fill);
   }
   .timesheet-grid thead th.weekend {
     @apply text-weekend;

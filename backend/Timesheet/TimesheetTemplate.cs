@@ -1,100 +1,130 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using ClosedXML.Excel;
 
 namespace Nomad.Api.Timesheet;
 
 /// <summary>
-/// A blank timesheet in the department layout: the period runs from start to
-/// the end of the next month, allowances count the first month (start to a
-/// month on, less a day), and the legend sheet lists the app's codes.
+/// A blank timesheet: the department file the managers use (blank-timesheet.xlsx,
+/// every staff value removed), fitted to a period. The period runs from start
+/// to the end of the next month; allowances count the first month (start to a
+/// month on, less a day). Colours, legend, sheets, dropdowns, colour rules and
+/// formulas are the file's own.
 /// </summary>
-public static class TimesheetTemplate
+public static partial class TimesheetTemplate
 {
-    private const int HeaderRow = 8, WeekdayRow = 10, DayRow = 11, FirstStaff = 12, StaffRows = 20, FirstDay = 7;
+    // Where things sit in blank-timesheet.xlsx: 41 day columns, G (21 Nov) to AU (31 Dec).
+    private const int DateRow = 8, WeekdayRow = 10, DayRow = 11, FirstStaff = 12, LastStaff = 68, TotalsRow = 69;
+    private const int FirstDay = 7, FileDays = 41;
+    // Two day columns with nothing above them in the header legend: added or removed here.
+    private const int Spare = 45;
+    // A Saturday and a Monday in the file, to copy the weekend and weekday fills from.
+    private const int WeekendColumn = 7, WeekdayColumn = 9;
 
     /// <summary>The period a template starts on by default: the coming 21st.</summary>
     public static DateOnly DefaultStart(DateOnly today) =>
         today.Day <= 21 ? new DateOnly(today.Year, today.Month, 21) : new DateOnly(today.Year, today.Month, 21).AddMonths(1);
 
-    public static byte[] Build(DateOnly start, IReadOnlyList<AllowanceRule> rules, IReadOnlyList<LegendCode> codes)
+    public static byte[] Build(DateOnly start)
     {
         var next = start.AddMonths(1);
         var last = new DateOnly(next.Year, next.Month, DateTime.DaysInMonth(next.Year, next.Month));
         var counted = start.AddMonths(1).AddDays(-1);
         var days = last.DayNumber - start.DayNumber + 1;
 
-        using var book = new XLWorkbook();
-        var sheet = book.AddWorksheet(Month(start) + "-" + Month(last));
-        sheet.Cell(2, 1).Value = "STAFF TIMESHEET/ЦАГИЙН БҮРТГЭЛ";
-        sheet.Cell(2, 1).Style.Font.Bold = true;
-        sheet.Cell(HeaderRow, 1).Value = "№";
-        sheet.Cell(HeaderRow, 2).Value = "Name/Нэр";
-        sheet.Cell(HeaderRow, 3).Value = "Job title/Албан тушаал";
-        sheet.Range(HeaderRow, 3, HeaderRow, 4).Merge();
-        sheet.Cell(HeaderRow, 5).Value = "Employee Code/Ажилтны код";
-        sheet.Range(HeaderRow, 5, HeaderRow, 6).Merge();
-        Date(sheet.Cell(HeaderRow, FirstDay), start);
+        using var book = Open();
+        var sheet = book.Worksheet(1);
+        var weekend = Fills(sheet, WeekendColumn);
+        var weekday = Fills(sheet, WeekdayColumn);
+        if (days < FileDays) sheet.Columns(Spare, Spare + FileDays - days - 1).Delete();
+        if (days > FileDays) sheet.Column(Spare).InsertColumnsAfter(days - FileDays);
+        sheet.Name = Month(start) + "-" + Month(last);
 
+        var lastDay = FirstDay + days - 1;
+        var countedColumn = FirstDay + counted.DayNumber - start.DayNumber;
+        Header(sheet, start, counted, countedColumn, lastDay);
         for (var d = 0; d < days; d++)
         {
             var day = start.AddDays(d);
-            sheet.Cell(WeekdayRow, FirstDay + d).Value = TimesheetText.Letters(day);
-            sheet.Cell(DayRow, FirstDay + d).Value = day.Day;
-            // The last counted day goes above the first day of the next month, as in the department files.
-            if (day.Day == 1 && d > 0 && sheet.Cell(HeaderRow, FirstDay + d).IsEmpty()) Date(sheet.Cell(HeaderRow, FirstDay + d), counted);
-            if (day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
-                sheet.Range(WeekdayRow, FirstDay + d, FirstStaff + StaffRows - 1, FirstDay + d).Style.Fill.BackgroundColor = XLColor.FromHtml("#eef1f5");
+            var column = FirstDay + d;
+            sheet.Cell(WeekdayRow, column).Value = TimesheetText.Letters(day);
+            sheet.Cell(DayRow, column).Value = day.Day;
+            var fills = day.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday ? weekend : weekday;
+            for (var row = WeekdayRow; row <= LastStaff; row++)
+                sheet.Cell(row, column).Style.Fill.BackgroundColor = fills[row];
         }
 
-        var firstTotal = FirstDay + days;
-        var countedEnd = sheet.Column(FirstDay + counted.DayNumber - start.DayNumber).ColumnLetter();
-        var firstLetter = sheet.Column(FirstDay).ColumnLetter();
-        for (var r = 0; r < rules.Count; r++)
-        {
-            sheet.Cell(HeaderRow, firstTotal + r).Value = rules[r].Name + " allowance/day";
-            for (var row = FirstStaff; row < FirstStaff + StaffRows; row++)
-                sheet.Cell(row, firstTotal + r).FormulaA1 = string.Join("+", rules[r].Codes.Select(code =>
-                    $"COUNTIF({firstLetter}{row}:{countedEnd}{row},\"{code}\")"));
-        }
-        for (var row = FirstStaff; row < FirstStaff + StaffRows; row++)
-            sheet.Cell(row, 1).Value = row - FirstStaff + 1;
-        sheet.Cell(FirstStaff + StaffRows, 1).Value = "Daily Manhours/Хүн цаг";
-        sheet.Cell(FirstStaff + StaffRows + 1, 1).Value = "НЭМЭЛТ ТАЙЛБАР/COMMENTS:";
-        sheet.Cell(FirstStaff + StaffRows + 3, 1).Value = "Prepared by/Бэлтгэсэн:";
-        sheet.Row(HeaderRow).Style.Font.Bold = true;
-        sheet.Column(2).Width = 28;
-        sheet.Column(3).Width = 20;
-        sheet.Columns(FirstDay, firstTotal - 1).Width = 6;
-        sheet.SheetView.FreezeColumns(6);
+        Formulas(sheet, lastDay, sheet.Column(countedColumn).ColumnLetter());
+        // One dropdown over every day cell (the file's own missed a block), from the legend sheet.
+        sheet.DataValidations.Delete(_ => true);
+        var list = sheet.Range(FirstStaff, FirstDay, LastStaff, lastDay).CreateDataValidation();
+        list.List(book.Worksheet(2).Range("B5:B29"), true);
+        list.IgnoreBlanks = true;
 
-        Legend(book.AddWorksheet("Тайлбар"), codes);
         using var stream = new MemoryStream();
         book.SaveAs(stream);
         return stream.ToArray();
     }
 
-    private static string Month(DateOnly day) => day.ToString("MMM", CultureInfo.InvariantCulture);
-
-    private static void Date(IXLCell cell, DateOnly day)
+    /// <summary>
+    /// The dates above the days, in three blocks as in the department files:
+    /// the start date over the rest of the first month, the last counted day
+    /// over the next month up to it, and an empty block after it.
+    /// </summary>
+    private static void Header(IXLWorksheet sheet, DateOnly start, DateOnly counted, int countedColumn, int lastDay)
     {
-        cell.Value = day.ToDateTime(TimeOnly.MinValue);
-        cell.Style.DateFormat.Format = "yyyy-mm-dd";
+        var dateStyle = sheet.Cell(DateRow, FirstDay).Style;
+        var restStyle = sheet.Cell(DateRow, lastDay).Style;
+        foreach (var merged in sheet.MergedRanges.Where(m => m.RangeAddress.FirstAddress.RowNumber == DateRow &&
+                     m.RangeAddress.FirstAddress.ColumnNumber >= FirstDay && m.RangeAddress.LastAddress.ColumnNumber <= lastDay).ToList())
+            merged.Unmerge();
+        sheet.Range(DateRow, FirstDay, DateRow + 1, lastDay).Clear(XLClearOptions.Contents);
+        var monthStart = FirstDay + (start.AddDays(1 - start.Day).AddMonths(1).DayNumber - start.DayNumber);
+        Block(sheet, FirstDay, monthStart - 1, dateStyle).Value = start.ToDateTime(TimeOnly.MinValue);
+        Block(sheet, monthStart, countedColumn, dateStyle).Value = counted.ToDateTime(TimeOnly.MinValue);
+        if (countedColumn < lastDay) Block(sheet, countedColumn + 1, lastDay, restStyle);
     }
 
-    private static void Legend(IXLWorksheet sheet, IReadOnlyList<LegendCode> codes)
+    private static IXLCell Block(IXLWorksheet sheet, int from, int to, IXLStyle style)
     {
-        sheet.Cell(4, 1).Value = "No";
-        sheet.Cell(4, 2).Value = "Code";
-        sheet.Cell(4, 3).Value = "Утга";
-        sheet.Cell(4, 5).Value = "Description";
-        sheet.Row(4).Style.Font.Bold = true;
-        for (var i = 0; i < codes.Count; i++)
+        var range = sheet.Range(DateRow, from, DateRow + 1, to);
+        range.Style = style;
+        range.Merge();
+        return range.FirstCell();
+    }
+
+    private static XLWorkbook Open()
+    {
+        var stream = typeof(TimesheetTemplate).Assembly.GetManifestResourceStream("Timesheet.blank-timesheet.xlsx")
+            ?? throw new InvalidOperationException("The blank timesheet is missing from the build.");
+        return new XLWorkbook(stream);
+    }
+
+    // Each row's fill in one column, read before any columns move.
+    private static Dictionary<int, XLColor> Fills(IXLWorksheet sheet, int column) =>
+        Enumerable.Range(WeekdayRow, LastStaff - WeekdayRow + 1)
+            .ToDictionary(row => row, row => sheet.Cell(row, column).Style.Fill.BackgroundColor);
+
+    /// <summary>
+    /// The allowance columns after the days count from the first day to the
+    /// last counted day, on every staff row; Daily Manhours adds up every row.
+    /// </summary>
+    private static void Formulas(IXLWorksheet sheet, int lastDay, string countedEnd)
+    {
+        var first = sheet.Column(FirstDay).ColumnLetter();
+        for (var column = lastDay + 1; column <= lastDay + 12; column++)
         {
-            sheet.Cell(5 + i, 1).Value = i + 1;
-            sheet.Cell(5 + i, 2).Value = codes[i].Code;
-            sheet.Cell(5 + i, 3).Value = codes[i].NameMn;
-            sheet.Cell(5 + i, 5).Value = codes[i].NameEn;
+            var pattern = sheet.Cell(FirstStaff, column).FormulaA1;
+            if (!pattern.Contains("COUNTIF", StringComparison.Ordinal)) continue;
+            for (var row = FirstStaff; row <= LastStaff; row++)
+                sheet.Cell(row, column).FormulaA1 = DayRange().Replace(pattern, $"{first}{row}:{countedEnd}{row}");
+            var letter = sheet.Column(column).ColumnLetter();
+            sheet.Cell(TotalsRow, column).FormulaA1 = $"SUM({letter}{FirstStaff}:{letter}{LastStaff})";
         }
-        sheet.Columns().AdjustToContents();
     }
+
+    [GeneratedRegex("[A-Z]+[0-9]+:[A-Z]+[0-9]+")]
+    private static partial Regex DayRange();
+
+    private static string Month(DateOnly day) => day.ToString("MMM", CultureInfo.InvariantCulture);
 }

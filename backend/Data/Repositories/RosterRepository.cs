@@ -15,7 +15,7 @@ public sealed class RosterRepository(Database database)
               FROM teams WHERE archived_at IS NULL ORDER BY department_id, id;
             SELECT id, team_id AS TeamId, surname, given_name AS GivenName,
                    register_no AS RegisterNo, work_phone AS WorkPhone,
-                   roster, to_char(cycle_start, 'YYYY-MM-DD') AS CycleStart
+                   roster, to_char(cycle_start, 'YYYY-MM-DD') AS CycleStart, job_title AS JobTitle
               FROM employees WHERE archived_at IS NULL ORDER BY team_id, id;
             """, cancellationToken: cancel));
         return new Roster(

@@ -43,6 +43,7 @@
     font-weight: 650;
   }
   .schedule .dept,
+  .schedule .title,
   .schedule .name,
   .schedule .phone,
   .schedule .reg {
@@ -50,21 +51,36 @@
     z-index: 2;
     min-width: var(--dept);
   }
+  .schedule .title,
   .schedule .name,
   .schedule .phone,
   .schedule .reg {
     @apply text-left text-[12px] whitespace-nowrap;
     padding: 0 5px;
-    min-width: var(--name);
+  }
+  /* Long headers ("Phone number") wrap instead of being cut. */
+  .schedule thead :is(.title, .name, .reg, .phone) {
+    @apply whitespace-normal;
+    line-height: 1.25;
+  }
+  /* Department | Team | Job title | Employee name | Register no. | Phone, then the days. */
+  .schedule .title {
+    @apply overflow-hidden text-ellipsis;
+    min-width: var(--title);
+    max-width: var(--title);
     left: calc(var(--dept) + var(--team));
+  }
+  .schedule .name {
+    min-width: var(--name);
+    left: calc(var(--dept) + var(--team) + var(--title));
   }
   .schedule .reg {
     min-width: var(--reg);
-    left: calc(var(--dept) + var(--team) + var(--name));
+    left: calc(var(--dept) + var(--team) + var(--title) + var(--name));
   }
   .schedule .phone {
     min-width: var(--phone);
-    left: calc(var(--dept) + var(--team) + var(--name) + var(--reg));
+    left: calc(var(--dept) + var(--team) + var(--title) + var(--name) + var(--reg));
     box-shadow: 2px 0 3px #22385009;
   }
   tbody {
@@ -106,12 +122,14 @@
   tbody .dept[rowspan='2'] span {
     margin-top: 0;
   }
+  tbody .title,
   tbody .name,
   tbody .phone,
   tbody .reg {
     background: color-mix(in srgb, var(--tint) 40%, white);
     font-weight: 530;
   }
+  tbody .title,
   tbody .reg,
   tbody .phone {
     color: var(--color-muted);
@@ -194,13 +212,14 @@
     content: '';
     background: var(--color-line-strong);
   }
+  tbody tr:hover .title,
   tbody tr:hover .name,
   tbody tr:hover .phone,
   tbody tr:hover .reg {
     background: var(--tint);
   }
   .weekend {
-    background: var(--color-line);
+    background: var(--color-weekend-fill);
     color: var(--color-weekend);
   }
   td.weekend {

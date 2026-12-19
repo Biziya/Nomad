@@ -9,6 +9,8 @@ import {
   mergeRoster,
   removeEmpty,
   withRoster,
+  shortName,
+  phoneProblem,
 } from '../src/team/team.ts'
 const roster = parseTeam(
   [
@@ -84,12 +86,12 @@ test('empty department cannot be created or occupied department removed', () => 
 })
 test('import trims fields, formats initials first and preserves phone zeros', () => {
   const w = parseTeam(
-    [headers, ['  Dept', ' S.', ' Example', ' AB', ' 001']],
+    [headers, ['  Dept', ' S.', ' Example', ' AB', ' 00112233']],
     [],
     [],
   ).workers[0]
   assert.equal(displayName(w), 'S.Example')
-  assert.equal(w.phone, '001')
+  assert.equal(w.phone, '00112233')
   assert.equal(w.department, 'Dept')
 })
 
@@ -110,4 +112,53 @@ test('a roster needs a cycle start, and no roster clears it', () => {
   assert.deepEqual([none.updated.roster, none.updated.cycleStart], ['', ''])
   assert.throws(() => withRoster(edit, '14/14', ''), /cycle start/)
   assert.throws(() => withRoster(edit, '7/7', '2027-01-16'), /14\/14 or 5\/4/)
+})
+
+test('the schedule shows the surname as an initial and the given name in full', () => {
+  assert.equal(
+    shortName({ surname: 'BATBAATAR', givenName: 'Munkh-Erdene' }),
+    'B.Munkh-Erdene',
+  )
+  assert.equal(shortName({ surname: 'S.', givenName: 'Example' }), 'S.Example')
+  assert.equal(
+    shortName({ surname: '', givenName: 'Nurbolat.S' }),
+    'Nurbolat.S',
+  )
+})
+
+test('a phone is empty or 8 digits; an old phone left as it is stays', () => {
+  assert.equal(phoneProblem(''), '')
+  assert.equal(phoneProblem('99112233'), '')
+  for (const bad of ['9911223', '991122334', '9911-223', '+9769911'])
+    assert.match(phoneProblem(bad), /8 digits/)
+  assert.throws(
+    () => parseTeam([headers, ['A', 'Test', 'Three', 'ZZ03', '123']], [], []),
+    /Row 2 · Enter the phone as 8 digits/,
+  )
+  const values = (phone) => [
+    'A',
+    'Test',
+    'One',
+    'AB01',
+    phone,
+    'North',
+    'Driller',
+  ]
+  assert.throws(
+    () => updateWorker(roster, worker, values('1234567')),
+    /8 digits/,
+  )
+  const old = { ...worker, phone: '976-99112233' }
+  const kept = { ...roster, workers: [old, ...roster.workers.slice(1)] }
+  const { updated } = updateWorker(kept, old, values('976-99112233'))
+  assert.equal(updated.jobTitle, 'Driller')
+})
+
+test('the job title is read from an import column when there is one', () => {
+  const team = parseTeam(
+    [headers, ['A', 'Test', 'Four', 'JT04', '', 'North', ' Geologist ']],
+    ['A'],
+    [],
+  )
+  assert.equal(team.workers[0].jobTitle, 'Geologist')
 })

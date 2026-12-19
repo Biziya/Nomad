@@ -21,6 +21,8 @@
   <!-- Migrator finds the scripts by these names, and schema_versions records the file names, so keep both as they are. -->
   <ItemGroup>
     <EmbeddedResource Include="database/0*.sql" LogicalName="Migrations.%(Filename)%(Extension)" />
+    <!-- The blank Excel timesheet: a department file with every staff value removed (see Timesheet/README.md). -->
+    <EmbeddedResource Include="Timesheet/blank-timesheet.xlsx" LogicalName="Timesheet.blank-timesheet.xlsx" />
   </ItemGroup>
 
 </Project>

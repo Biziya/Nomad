@@ -75,6 +75,7 @@ const values = (w: Worker): PersonValues => ({
   workPhone: w.phone || null,
   roster: w.roster || null,
   cycleStart: w.cycleStart || null,
+  jobTitle: w.jobTitle || null,
 })
 
 /** The team part of a Save: what differs between the database's roster and the screen's. */
@@ -158,7 +159,8 @@ export function rosterChanges(
           (k) => w[k] === was[k],
         ) &&
         (w.roster || '') === (was.roster || '') &&
-        (w.cycleStart || '') === (was.cycleStart || '')
+        (w.cycleStart || '') === (was.cycleStart || '') &&
+        (w.jobTitle || '') === (was.jobTitle || '')
       return same
         ? []
         : [{ id: Number(w.id), before: values(was), after: values(w) }]

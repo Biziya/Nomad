@@ -74,13 +74,10 @@ public static class TimesheetEndpoints
         }).WithRequestTimeout(TimeSpan.FromMinutes(1)).RequireAuthorization(Access.Editors);
 
         // The blank timesheet; start (yyyy-MM-dd) is the first day, by default the coming 21st.
-        app.MapGet("/api/import/timesheet/template", async (DateOnly? start, HttpContext context, CancellationToken cancel) =>
+        app.MapGet("/api/import/timesheet/template", (DateOnly? start) =>
         {
             var first = start ?? TimesheetTemplate.DefaultStart(DateOnly.FromDateTime(DateTime.Today));
-            var codes = DatabaseErrors.Get<CodeRepository>(context) is { } repository
-                ? (await repository.ListAsync(cancel)).Select(c => new LegendCode(c.Code, c.NameMn, c.NameEn)).ToList()
-                : [];
-            var bytes = TimesheetTemplate.Build(first, Rules(context), codes);
+            var bytes = TimesheetTemplate.Build(first);
             return Results.File(bytes, Xlsx, $"{first:yyyyMMdd}-{first.AddMonths(2).AddDays(-first.Day):yyyyMMdd}_timesheet.xlsx");
         });
     }

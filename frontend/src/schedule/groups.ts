@@ -1,4 +1,4 @@
-import { type Roster, displayName } from '../team/team'
+import { type Roster, displayName, shortName } from '../team/team'
 export function groupWorkers(
   roster: Roster,
   selected: string[],
@@ -22,10 +22,11 @@ export function groupWorkers(
               worker,
               unit,
               name: displayName(worker),
+              short: shortName(worker),
               days: daysOf(worker.id) ?? blank,
             }))
             .filter((e) =>
-              [e.name, e.register, e.phone, e.team]
+              [e.name, e.register, e.phone, e.team, e.jobTitle ?? '']
                 .join(' ')
                 .toLowerCase()
                 .includes(term),

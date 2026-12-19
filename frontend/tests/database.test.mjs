@@ -21,6 +21,7 @@ const apiRoster = {
       workPhone: null,
       roster: '5/4',
       cycleStart: '2027-01-16',
+      jobTitle: 'Geologist',
     },
   ],
 }
@@ -53,6 +54,7 @@ test('database answers become the roster, codes and days the screen uses', () =>
       givenName: 'Altan',
       register: 'DE1',
       phone: '',
+      jobTitle: 'Geologist',
       roster: '5/4',
       cycleStart: '2027-01-16',
     },

@@ -41,6 +41,7 @@ const altanValues = {
   workPhone: '99112233',
   roster: null,
   cycleStart: null,
+  jobTitle: null,
 }
 
 test('no unsaved team means no team changes', () => {
@@ -128,6 +129,7 @@ test('a new department, team and person, with cells for the new person', () => {
         workPhone: null,
         roster: null,
         cycleStart: null,
+        jobTitle: null,
       },
     },
   ])
@@ -153,6 +155,14 @@ test('editing a phone is one edit', () => {
   const set = rosterChanges(base, next, [])
   assert.equal(set.employeeEdits.length, 1)
   assert.equal(set.employeeEdits[0].after.workPhone, null)
+})
+
+test('a new job title is one edit', () => {
+  const next = { ...base, workers: [{ ...altan, jobTitle: 'Driller' }] }
+  const set = rosterChanges(base, next, [])
+  assert.equal(set.employeeEdits.length, 1)
+  assert.equal(set.employeeEdits[0].before.jobTitle, null)
+  assert.equal(set.employeeEdits[0].after.jobTitle, 'Driller')
 })
 
 test('removing a person and an empty team and department', () => {

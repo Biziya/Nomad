@@ -104,12 +104,13 @@ export function RosterEditor({
                 'register',
                 'phone',
                 'team',
+                'jobTitle',
               ] as const
               const changes = [
                 ...fields.map((key, i) => ({
                   label: headers[i],
-                  before: worker[key],
-                  after: updated[key],
+                  before: worker[key] ?? '',
+                  after: updated[key] ?? '',
                 })),
                 ...rosterFieldChanges(worker, updated),
               ].filter((c) => c.before !== c.after)

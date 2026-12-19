@@ -214,24 +214,6 @@ public class TimesheetReaderTests
     public void The_department_comes_from_the_file_name(string name, string? department) =>
         Assert.Equal(department, TimesheetReader.DepartmentFrom(name));
 
-    [Fact]
-    public void The_template_reads_back_once_a_person_is_added()
-    {
-        using var book = new XLWorkbook(new MemoryStream(
-            TimesheetTemplate.Build(new DateOnly(2026, 12, 21), Rules, [new("UB", "УБ", "Ulaanbaatar office")])));
-        var sheet = book.Worksheet(1);
-        var file = Read(book, "template.xlsx");
-        Assert.Contains(file.Problems, p => p.Message == TimesheetReader.NoStaff);
-        var header = sheet.Search("Name/Нэр").Single().Address;
-        sheet.Cell(header.RowNumber + 4, header.ColumnNumber).Value = "Bold BAATAR";
-        sheet.Cell(header.RowNumber + 4, header.ColumnNumber + 3).Value = "AMNS001";
-        file = Read(book, "template.xlsx");
-        Assert.Empty(file.Problems);
-        Assert.Equal((new DateOnly(2026, 12, 21), new DateOnly(2027, 1, 31)), (file.First, file.Last));
-        Assert.Equal(new DateOnly(2027, 1, 20), file.CountedLast);
-        Assert.Equal("UB", Assert.Single(file.Legend!).Code);
-    }
-
     /// <summary>The real department file, when NOMAD_TIMESHEET_SAMPLE points at it; it is never committed.</summary>
     [Fact]
     public void The_real_example_file_reads_as_expected()

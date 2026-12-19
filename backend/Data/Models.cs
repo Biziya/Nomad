@@ -7,10 +7,11 @@ public sealed record Team(int Id, int DepartmentId, string Name);
 /// <summary>
 /// Roster is "14/14", "5/4" or null; CycleStart ("2027-01-16") is the first
 /// site day the rotation counts from, set exactly when Roster is.
+/// JobTitle comes from the timesheet import or the Edit worker dialog.
 /// </summary>
 public sealed record Employee(
     int Id, int TeamId, string Surname, string GivenName, string RegisterNo, string? WorkPhone,
-    string? Roster = null, string? CycleStart = null);
+    string? Roster = null, string? CycleStart = null, string? JobTitle = null);
 
 /// <summary>The rosters a person can follow, and their site and rest days.</summary>
 public static class Rosters

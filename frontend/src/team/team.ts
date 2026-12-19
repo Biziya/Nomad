@@ -8,7 +8,9 @@ export type Worker = {
   surname: string
   givenName: string
   register: string
+  /** Work phone: "" or 8 digits (older numbers may differ until edited). */
   phone: string
+  jobTitle?: string
   /** "14/14", "5/4" or "" (none); cycleStart "2027-01-16" goes with it. */
   roster?: string
   cycleStart?: string
@@ -18,6 +20,15 @@ export type Roster = { departments: string[]; teams: Unit[]; workers: Worker[] }
 const defaultTeam = 'General'
 export const displayName = (w: Worker) =>
   w.surname + (w.surname.endsWith('.') ? '' : ' ') + w.givenName
+/** The schedule's short form: surname initial, then the given name ("B.Munkh-Erdene"). */
+export function shortName(w: Pick<Worker, 'surname' | 'givenName'>) {
+  const surname = w.surname.trim()
+  if (!surname) return w.givenName
+  return (surname.endsWith('.') ? surname : surname[0] + '.') + w.givenName
+}
+/** A work phone is empty or exactly 8 digits. */
+export const phoneProblem = (phone: string) =>
+  !phone || /^\d{8}$/.test(phone) ? '' : 'Enter the phone as 8 digits, like 99112233.'
 
 export function mergeRoster(roster: Roster, batch: Roster): Roster {
   if (
@@ -107,6 +118,7 @@ export const headers = [
   'Register no.',
   'Work phone',
   'Team',
+  'Job title',
 ]
 const normalize = (s: string) => s.toUpperCase().replace(/[\s._-]/g, '')
 
@@ -139,11 +151,12 @@ export function findTeam(teams: Unit[], department: string, name: string) {
 }
 
 export function updateWorker(roster: Roster, worker: Worker, values: string[]) {
-  const [department, surname, givenName, id, phone, team] = values.map((s) =>
-    s.trim(),
-  )
+  const [department, surname, givenName, id, phone, team, jobTitle = ''] =
+    values.map((s) => s.trim())
   if (!team || !roster.departments.includes(department))
     throw Error('Fill in the fields marked with *.')
+  if (phone !== worker.phone && phoneProblem(phone))
+    throw Error(phoneProblem(phone))
   const taken = new Set(
     roster.workers
       .filter((w) => w.id !== worker.id)
@@ -158,6 +171,7 @@ export function updateWorker(roster: Roster, worker: Worker, values: string[]) {
     givenName,
     register,
     phone,
+    jobTitle,
     team: existing?.name ?? team,
   }
   const next = {
@@ -191,9 +205,8 @@ export function parseTeam(
   data.slice(1).forEach((row, index) => {
     if (row.every((v) => !String(v ?? '').trim())) return
     const at = 'Row ' + (index + 2) + ' · '
-    const [dept, surname, givenName, id, phone, teamName] = positions.map((i) =>
-      String(row[i] ?? '').trim(),
-    )
+    const [dept, surname, givenName, id, phone, teamName, jobTitle] =
+      positions.map((i) => String(row[i] ?? '').trim())
     if (!dept) throw Error(at + 'Enter a department.')
     const deptKey = dept.toUpperCase()
     if (!names.has(deptKey)) {
@@ -210,6 +223,7 @@ export function parseTeam(
     if (!team) result.teams.push({ department, name })
     if (!hasWorker) return
     const register = workerRegister(surname, givenName, id, ids, at)
+    if (phoneProblem(phone)) throw Error(at + phoneProblem(phone))
     ids.add(normalize(register))
     result.workers.push({
       department,
@@ -219,6 +233,7 @@ export function parseTeam(
       givenName,
       register,
       phone,
+      jobTitle,
     })
   })
   if (

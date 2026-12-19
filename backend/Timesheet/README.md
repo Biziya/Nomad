@@ -38,7 +38,24 @@ COUNTIF formulas in the department files:
 `Codes` are the day codes the rule counts over the counted part of the period (21 Nov – 20 Dec in
 the example). `Header` lists words that must all appear in the file's column header, so the
 preview can show the file's own value next to the app's and warn when they differ. Change a rule
-here and restart the API; the formulas in the template follow the same rules.
+here and restart the API. (The blank template keeps the department file's own formulas, below.)
+
+## The blank template
+
+**Excel template** on the Import page downloads `GET /api/import/timesheet/template?start=yyyy-MM-dd`
+(by default the coming 21st). It is the GEOS department file itself, `blank-timesheet.xlsx`
+(embedded in the build), with every staff value removed: names, job titles, employee codes, day
+codes, cached formula values, the period-only note above the days, and the file's SharePoint
+metadata. Everything else is the file's: colours and borders, the code legend at the top, the
+Тайлбар and Мэдээлэл sheets, the 57 numbered rows, the allowance columns and their formulas,
+the colour rules, Daily Manhours, Comments and the signatures.
+
+`TimesheetTemplate` fits it to the period: day columns are added or removed (periods are 39–42
+days; the file has 41), the weekday letters, day numbers and the three date blocks above them
+are written, weekend columns get the file's grey, each allowance formula counts from the first
+day to the last counted day on every row, Daily Manhours adds up all 57 rows, and one dropdown
+from the legend covers every day cell. To change the layout, edit `blank-timesheet.xlsx` in Excel
+(keep it empty of real people) and check `TimesheetTemplateTests` still pass.
 
 ## What a save does
 
