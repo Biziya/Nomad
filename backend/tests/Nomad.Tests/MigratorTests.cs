@@ -13,7 +13,7 @@ public class MigratorTests
         Assert.Equal(
             ["001_create_tables.sql", "002_seed_shift_codes.sql", "003_archive_teams.sql", "004_employee_rosters.sql",
              "005_app_users.sql", "006_change_log.sql", "007_roster_periods.sql",
-             "008_timesheet_imports.sql"],
+             "008_timesheet_imports.sql", "009_empty_surname.sql"],
             Migrator.Scripts());
     }
 

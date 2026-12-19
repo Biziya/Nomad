@@ -1,10 +1,10 @@
 /** Typed calls to the Nomad API. Every call has a time limit. */
 import type {
-  NameFixes,
   TimesheetImportInfo,
   TimesheetPreview,
   TimesheetSaveResult,
 } from '../import/timesheet'
+import type { Edits } from '../import/edits'
 
 function upload(file: File, fields: Record<string, string> = {}) {
   const form = new FormData()
@@ -165,20 +165,20 @@ export const api = {
   codes: () => request<ApiCode[]>('/api/codes'),
   schedule: (year: number) =>
     request<ApiSchedule>('/api/schedule?year=' + year),
-  /** Reads a department timesheet on the server and compares it with the database; nothing is saved. */
-  previewTimesheet: (file: File) =>
+  /** Reads a department timesheet with the edits over it and compares it with the database; nothing is saved. */
+  previewTimesheet: (file: File, edits: Edits = {}) =>
     request<TimesheetPreview>(
       '/api/import/timesheet/preview',
-      { method: 'POST', body: upload(file) },
+      { method: 'POST', body: upload(file, { edits: JSON.stringify(edits) }) },
       60,
     ),
-  /** Saves the timesheet in one transaction; the server reads the file again. */
-  saveTimesheet: (file: File, department: string, names: NameFixes) =>
+  /** Saves the timesheet in one transaction; the server reads the file again and puts the edits over it. */
+  saveTimesheet: (file: File, department: string, edits: Edits) =>
     request<TimesheetSaveResult>(
       '/api/import/timesheet',
       {
         method: 'POST',
-        body: upload(file, { department, names: JSON.stringify(names) }),
+        body: upload(file, { department, edits: JSON.stringify(edits) }),
       },
       90,
     ),

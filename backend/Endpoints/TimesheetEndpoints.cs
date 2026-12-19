@@ -13,7 +13,7 @@ namespace Nomad.Api.Endpoints;
 /// <summary>
 /// The Import page: one department timesheet, previewed, then saved in one
 /// transaction. The save reads the uploaded file again rather than trusting
-/// the preview; it takes only the department and any fixed names besides.
+/// the preview; it takes only the department and the user's cell edits besides.
 /// </summary>
 public static class TimesheetEndpoints
 {
@@ -28,7 +28,8 @@ public static class TimesheetEndpoints
             if (read is null) return refused!;
             if (read.Rows.Count == 0 && read.HasErrors) return Problems(read.Problems[0].Message, read.Problems);
             if (DatabaseErrors.Get<TimesheetImportRepository>(context) is not { } imports) return DatabaseErrors.Unavailable();
-            return Results.Ok(await imports.PreviewAsync(read, null, null, cancel));
+            if (!Edits(context.Request.Form, out var edits)) return BadEdits();
+            return Results.Ok(await imports.PreviewAsync(read, null, edits, cancel));
         }).DisableAntiforgery().RequireAuthorization(Access.Editors);
 
         app.MapPost("/api/import/timesheet", async (IFormFile? file, HttpContext context, CancellationToken cancel) =>
@@ -37,19 +38,10 @@ public static class TimesheetEndpoints
             if (read is null) return refused!;
             if (DatabaseErrors.Get<TimesheetImportRepository>(context) is not { } imports) return DatabaseErrors.Unavailable();
             var form = context.Request.Form;
-            Dictionary<string, NameFix>? names;
+            if (!Edits(form, out var edits)) return BadEdits();
             try
             {
-                names = string.IsNullOrWhiteSpace(form["names"])
-                    ? null : JsonSerializer.Deserialize<Dictionary<string, NameFix>>(form["names"]!, Web);
-            }
-            catch (JsonException)
-            {
-                return Results.Problem(title: "The name fixes aren't valid.", statusCode: 400);
-            }
-            try
-            {
-                return Results.Ok(await imports.SaveAsync(read, form["department"].ToString(), names, context.User.Account(), cancel));
+                return Results.Ok(await imports.SaveAsync(read, form["department"].ToString(), edits, context.User.Account(), cancel));
             }
             catch (TimesheetRefusedException e)
             {
@@ -92,6 +84,24 @@ public static class TimesheetEndpoints
             return Results.File(bytes, Xlsx, $"{first:yyyyMMdd}-{first.AddMonths(2).AddDays(-first.Day):yyyyMMdd}_timesheet.xlsx");
         });
     }
+
+    // The "edits" form field: the user's preview edits by Excel row, as JSON; absent means none.
+    private static bool Edits(IFormCollection form, out Dictionary<int, RowEdit>? edits)
+    {
+        edits = null;
+        if (string.IsNullOrWhiteSpace(form["edits"])) return true;
+        try
+        {
+            edits = JsonSerializer.Deserialize<Dictionary<int, RowEdit>>(form["edits"]!, Web);
+            return true;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
+    private static IResult BadEdits() => Results.Problem(title: "The edits aren't valid.", statusCode: 400);
 
     private static List<AllowanceRule> Rules(HttpContext context) =>
         context.RequestServices.GetRequiredService<IOptions<TimesheetOptions>>().Value.Allowances;

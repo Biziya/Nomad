@@ -10,19 +10,21 @@ legend from it. Nothing is found by position; everything is found by its header 
 | ---- | ---- | ------------ |
 | Main sheet | `TimesheetLayout` | The first sheet with a header row (rows 1–20) holding both **Name/Нэр** and **Employee Code/Ажилтны код**, in Latin or Mongolian, any case. Job title and № are optional. Merged header cells count as one column. |
 | Days | `TimesheetLayout`, `TimesheetReader` | Under the header, the longest run of day numbers 1–31. The first date in the header row (G8) dates the first column; each next column is a day on, so 30 → 1 moves to the next month. Weekday letters above the numbers must match. A later header date (Q8) ends the part the allowances count; otherwise a month from the start, less a day. |
-| Staff | `TimesheetRows`, `TimesheetNames` | From under the day numbers to the first row with no name or a footer line (Daily Manhours, НЭМЭЛТ ТАЙЛБАР, Prepared/Checked/Approved by). Values are trimmed, codes are upper case without spaces. The part of a name in CAPITALS is the surname; anything less clear is marked **Check name**. |
+| Staff | `TimesheetRows`, `TimesheetNames` | From under the day numbers to the first row with no name or a footer line (Daily Manhours, НЭМЭЛТ ТАЙЛБАР, Prepared/Checked/Approved by). Values are trimmed, codes are upper case without spaces. Names are taken as written: the part in CAPITALS is the surname; when that isn't clear the whole name is the given name, with no surname (migration 009). Nothing warns about names. |
 | Legend | `CodeLegend` | The sheet named Тайлбар (or any other sheet with a **Code** header): code, Mongolian meaning, English description. |
 | File name | `TimesheetReader` | `YYYYMMDD-YYYYMMDD` is the period (a warning if the sheet differs); the word after it is the department. |
-| Database | `TimesheetCheck` | Who is new, updated or unchanged, what changes, and every problem. |
+| Edits | `TimesheetEdits` | The user's preview edits (employee code, name, job title, day codes, by Excel row), put over the rows read. The file is never changed. |
+| Database | `TimesheetCheck`, `TimesheetPeople` | Who is new, updated or unchanged, what changes, and every problem. A row with no employee code is an intern: matched by name among interns, else given the next internal ID (`INTERN-0001`). An intern who later comes with a real code is matched by name and the ID is replaced by that code. |
 
 Not imported: the Мэдээлэл sheet, the legend printed at the top of the main sheet, notes,
 signatures, the footer and the allowance columns themselves.
 
 **Errors** block the save: no Name and Employee Code columns, no day numbers, dates or weekdays
-that don't fit, an employee code used twice, a code belonging to a removed person, a name with
-no surname. **Warnings** don't: no employee code (that person is skipped), a code not in any
-list (saved as an "unknown code"), a name or job title that changes, allowance totals that
-differ from the file's, a file name period that differs.
+that don't fit, an employee code used twice, a code belonging to a removed person, a name edited to nothing.
+**Warnings** don't: a code not in any list (saved as an "unknown code"), a job title that
+changes, allowance totals that differ from the file's, a file name period that differs. A
+missing employee code and the way a name splits never warn. All checks run again on every edit
+in the preview, so an error such as a duplicate code can be fixed there.
 
 ## Allowance rules
 
@@ -40,7 +42,8 @@ here and restart the API; the formulas in the template follow the same rules.
 
 ## What a save does
 
-One transaction (`Data/Repositories/TimesheetImportRepository.cs`): new legend codes are added and
+One transaction (`Data/Repositories/TimesheetImportRepository.cs`), with the preview edits put
+over the file again: new legend codes are added and
 changed descriptions updated (no code is deleted); the chosen department and its General team are
 made if missing; people are matched by employee code (existing: name and job title updated, team
 kept; new: the chosen department, team General); every day of the file's range is saved for every

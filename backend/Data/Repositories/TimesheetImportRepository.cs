@@ -18,22 +18,25 @@ public sealed class TimesheetImportRepository(Database database, IReadOnlyList<A
     private const string GeneralTeam = "General";
     private readonly IReadOnlyList<AllowanceRule> rules = rules ?? [];
 
+    /// <summary>The preview of the file with the user's edits over it (by Excel row).</summary>
     public async Task<TimesheetPreview> PreviewAsync(TimesheetFile file, string? department,
-        IReadOnlyDictionary<string, NameFix>? names, CancellationToken cancel = default)
+        IReadOnlyDictionary<int, RowEdit>? edits, CancellationToken cancel = default)
     {
+        file = TimesheetEdits.Apply(file, edits);
         await using var connection = await database.OpenAsync(cancel);
-        return TimesheetCheck.Build(file, await LoadAsync(connection, null), rules, names, department);
+        return TimesheetCheck.Build(file, await LoadAsync(connection, null), rules, department);
     }
 
     public async Task<TimesheetSaveResult> SaveAsync(TimesheetFile file, string department,
-        IReadOnlyDictionary<string, NameFix>? names, string savedBy, CancellationToken cancel = default)
+        IReadOnlyDictionary<int, RowEdit>? edits, string savedBy, CancellationToken cancel = default)
     {
+        file = TimesheetEdits.Apply(file, edits);
         if (file.HasErrors) throw new TimesheetRefusedException(Errors(file.Problems));
         await using var connection = await database.OpenAsync(cancel);
         await using var tx = await connection.BeginTransactionAsync(cancel);
         // One import or team change at a time; saves of the same people wait (they lock employee rows).
         await connection.ExecuteAsync("LOCK TABLE departments, teams, employees, shift_codes IN EXCLUSIVE MODE", transaction: tx);
-        var check = TimesheetCheck.Build(file, await LoadAsync(connection, tx), rules, names, department);
+        var check = TimesheetCheck.Build(file, await LoadAsync(connection, tx), rules, department);
         if (check.Counts.Errors > 0) throw new TimesheetRefusedException(Errors(check.Problems));
         if (check.Department is not { } chosen) throw new TimesheetRefusedException(
             [new(TimesheetProblem.Error, "Choose the department for new people.")]);
@@ -160,14 +163,17 @@ public sealed class TimesheetImportRepository(Database database, IReadOnlyList<A
             }
             ids[p.EmployeeCode] = p.Id!.Value;
             if (p.Status != PreviewPerson.Update) continue;
-            var before = await connection.QueryFirstAsync<(string Given, string Surname, string? Title)>(
-                "SELECT given_name, surname, job_title FROM employees WHERE id = @Id", new { p.Id }, tx);
+            var before = await connection.QueryFirstAsync<(string Given, string Surname, string? Title, string Code)>(
+                "SELECT given_name, surname, job_title, register_no FROM employees WHERE id = @Id", new { p.Id }, tx);
             var after = title ?? before.Title;
+            // The code changes only when an intern's ID is replaced by a real employee code.
             await connection.ExecuteAsync("""
-                UPDATE employees SET given_name = @GivenName, surname = @Surname, job_title = @after, updated_at = now()
+                UPDATE employees SET given_name = @GivenName, surname = @Surname, job_title = @after, register_no = @EmployeeCode,
+                       updated_at = now()
                  WHERE id = @Id
-                """, new { p.GivenName, p.Surname, after, p.Id }, tx);
-            undo.Updated.Add(new(p.Id.Value, before.Given, before.Surname, before.Title, p.GivenName, p.Surname, after));
+                """, new { p.GivenName, p.Surname, after, p.EmployeeCode, p.Id }, tx);
+            undo.Updated.Add(new(p.Id.Value, before.Given, before.Surname, before.Title, p.GivenName, p.Surname, after,
+                before.Code, p.EmployeeCode));
         }
         return ids;
     }

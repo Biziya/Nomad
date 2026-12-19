@@ -2,7 +2,7 @@ namespace Nomad.Api.Timesheet;
 
 /// <summary>
 /// Compares a read timesheet with the database and builds the preview: who
-/// is new, updated, unchanged or skipped, which codes the legend adds or
+/// is new, updated or unchanged (people without a code come in as interns), which codes the legend adds or
 /// updates, and every problem. The save runs the same check inside its
 /// transaction, so what is saved is what was checked.
 /// </summary>
@@ -31,64 +31,58 @@ public static class TimesheetCheck
     public static string ColorOf(string type) => Colors.TryGetValue(type, out var color) ? color : Colors["unknown"];
 
     public static TimesheetPreview Build(TimesheetFile file, TimesheetDatabase db, IReadOnlyList<AllowanceRule> rules,
-        IReadOnlyDictionary<string, NameFix>? names, string? department)
+        string? department)
     {
         var problems = new List<TimesheetProblem>(file.Problems);
-        var known = db.People.ToDictionary(p => p.RegisterNo.ToUpperInvariant(), StringComparer.Ordinal);
         var dbCodes = db.Codes.ToDictionary(c => c.Code.ToUpperInvariant(), StringComparer.Ordinal);
         var legend = (file.Legend ?? []).ToDictionary(c => c.Code, StringComparer.Ordinal);
         var unknown = new List<string>();
         var people = new List<PreviewPerson>();
+        var known = new TimesheetPeople(db.People);
+        var twice = Duplicates(file, problems);
 
         foreach (var row in file.Rows)
         {
             var who = $"Row {row.Row} ({row.FullName})";
-            var (given, surname, check) = (row.GivenName, row.Surname, row.CheckName);
-            var person = row.EmployeeCode == "" ? null : known.GetValueOrDefault(row.EmployeeCode);
-            if (names?.GetValueOrDefault(row.EmployeeCode) is { } fix)
-                (given, surname, check) = (TimesheetText.Clean(fix.GivenName), TimesheetText.Clean(fix.Surname), false);
-            else if (check && person is not null && (Same(person.GivenName + " " + person.Surname, row.FullName)
-                || (Same(person.GivenName, given) && Same(person.Surname, surname))))
-                (given, surname, check) = (person.GivenName, person.Surname, false);
+            var (code, person, replaces) = known.Find(row);
+            var (given, surname) = (row.GivenName, row.Surname);
+            // The database's own split wins while the name reads the same.
+            if (person is not null && (TimesheetPeople.Same(TimesheetNames.Full(person.GivenName, person.Surname), row.FullName)
+                || TimesheetPeople.Same(TimesheetNames.Full(person.Surname, person.GivenName), row.FullName)))
+                (given, surname) = (person.GivenName, person.Surname);
 
-            var status = file.Problems.Any(p => p.Level == TimesheetProblem.Error && (p.Row == row.Row || p.OtherRow == row.Row))
+            var status = twice.Contains(row.Row)
+                || file.Problems.Any(p => p.Level == TimesheetProblem.Error && (p.Row == row.Row || p.OtherRow == row.Row))
                 ? PreviewPerson.Error
-                : row.EmployeeCode == "" ? PreviewPerson.Skip
                 : person is null ? PreviewPerson.New
                 : PreviewPerson.Same;
             var changes = new List<string>();
-            if (status == PreviewPerson.Same && person!.Removed)
+            if (row.FullName == "")
+            {
+                status = PreviewPerson.Error;
+                problems.Add(new(TimesheetProblem.Error, $"Row {row.Row}: enter a name.", file.Sheet, row.Row));
+            }
+            else if (status == PreviewPerson.Same && person!.Removed)
             {
                 status = PreviewPerson.Error;
                 problems.Add(new(TimesheetProblem.Error,
-                    $"{who}: employee code {row.EmployeeCode} belongs to removed person {person.GivenName} {person.Surname}. " +
-                    "Restore them on People & teams first.", file.Sheet, row.Row, Value: row.EmployeeCode));
+                    $"{who}: employee code {code} belongs to removed person {TimesheetNames.Full(person.GivenName, person.Surname)}. " +
+                    "Restore them on People & teams first.", file.Sheet, row.Row, file.CodeColumn, Value: code));
             }
             else if (status == PreviewPerson.Same)
             {
+                if (replaces is not null)
+                    changes.Add($"Employee code will be set from {replaces.RegisterNo} to {code}.");
                 if (person!.GivenName != given || person.Surname != surname)
-                    changes.Add($"Name will be updated from {person.GivenName} {person.Surname} to {given} {surname}.");
+                    changes.Add($"Name will be updated from {TimesheetNames.Full(person.GivenName, person.Surname)} to {row.FullName}.");
                 if (row.JobTitle != "" && (person.JobTitle ?? "") != row.JobTitle)
-                    changes.Add(string.IsNullOrEmpty(person.JobTitle)
-                        ? $"Job title will be set to {row.JobTitle}."
+                {
+                    var had = string.IsNullOrEmpty(person.JobTitle);
+                    changes.Add(had ? $"Job title will be set to {row.JobTitle}."
                         : $"Job title will be updated from {person.JobTitle} to {row.JobTitle}.");
+                    if (!had) problems.Add(new(TimesheetProblem.Warning, $"{who}: {changes[^1]}", file.Sheet, row.Row));
+                }
                 if (changes.Count > 0) status = PreviewPerson.Update;
-                foreach (var change in changes.Where(c => !c.StartsWith("Job title will be set", StringComparison.Ordinal)))
-                    problems.Add(new(TimesheetProblem.Warning, $"{who}: {change}", file.Sheet, row.Row));
-            }
-
-            if (status is not (PreviewPerson.Skip or PreviewPerson.Error))
-            {
-                if (given == "" || surname == "")
-                {
-                    status = PreviewPerson.Error;
-                    problems.Add(new(TimesheetProblem.Error, $"{who}: enter both a given name and a surname.", file.Sheet, row.Row));
-                }
-                else if (check)
-                {
-                    problems.Add(new(TimesheetProblem.Warning,
-                        $"{who}: check the name. It will be saved as given name {given}, surname {surname}.", file.Sheet, row.Row));
-                }
             }
 
             var app = Allowances.Count(rules, row.Codes, file.CountedDays);
@@ -99,17 +93,17 @@ public static class TimesheetCheck
 
             for (var d = 0; d < row.Codes.Length; d++)
             {
-                var code = row.Codes[d];
-                if (code == "" || dbCodes.ContainsKey(code) || legend.ContainsKey(code)) continue;
-                if (!unknown.Contains(code)) unknown.Add(code);
+                var day = row.Codes[d];
+                if (day == "" || dbCodes.ContainsKey(day) || legend.ContainsKey(day)) continue;
+                if (!unknown.Contains(day)) unknown.Add(day);
                 problems.Add(new(TimesheetProblem.Warning,
                     $"{who}, {TimesheetText.Show(DateOnly.Parse(file.Days[d].Date, System.Globalization.CultureInfo.InvariantCulture))}: " +
-                    $"code {code} isn't in the code list. It will be saved as an unknown code.",
-                    file.Sheet, row.Row, file.Days[d].Column, file.Days[d].Date, code));
+                    $"code {day} isn't in the code list. It will be saved as an unknown code.",
+                    file.Sheet, row.Row, file.Days[d].Column, file.Days[d].Date, day));
             }
 
-            people.Add(new PreviewPerson(row.Row, row.EmployeeCode, row.FullName, given, surname, check, row.JobTitle,
-                status, person?.Id, changes, row.Codes, app, row.FileTotals, person?.Department, person?.Team));
+            people.Add(new PreviewPerson(row.Row, row.Number, code, row.EmployeeCode == "", row.FullName, given, surname,
+                row.JobTitle, status, person?.Id, changes, row.Codes, app, row.FileTotals, person?.Department, person?.Team));
         }
 
         var chosen = Department(department ?? file.Department, db.Departments);
@@ -123,15 +117,31 @@ public static class TimesheetCheck
             Codes(file.Legend ?? [], db.Codes, unknown), rules.Select(r => r.Name).ToList(), problems, counts);
     }
 
-    private static bool Same(string a, string b) =>
-        string.Equals(TimesheetText.Clean(a), TimesheetText.Clean(b), StringComparison.OrdinalIgnoreCase);
+    // Rows whose employee code is also used on an earlier row: an error on each later row, naming the first.
+    private static HashSet<int> Duplicates(TimesheetFile file, List<TimesheetProblem> problems)
+    {
+        var rows = new HashSet<int>();
+        foreach (var group in file.Rows.Where(r => r.EmployeeCode != "").GroupBy(r => r.EmployeeCode).Where(g => g.Count() > 1))
+        {
+            var first = group.First();
+            rows.Add(first.Row);
+            foreach (var row in group.Skip(1))
+            {
+                rows.Add(row.Row);
+                problems.Add(new(TimesheetProblem.Error,
+                    $"Row {row.Row} ({row.FullName}): employee code {row.EmployeeCode} is also used on row {first.Row}.",
+                    file.Sheet, row.Row, file.CodeColumn, Value: row.EmployeeCode, OtherRow: first.Row));
+            }
+        }
+        return rows;
+    }
 
     // An existing department with the same name in any case wins, so GEOS and Geos don't both exist.
     private static string? Department(string? wanted, IReadOnlyList<string> departments)
     {
         if (string.IsNullOrWhiteSpace(wanted)) return null;
         var clean = TimesheetText.Clean(wanted);
-        return departments.FirstOrDefault(d => Same(d, clean)) ?? clean;
+        return departments.FirstOrDefault(d => TimesheetPeople.Same(d, clean)) ?? clean;
     }
 
     private static List<PreviewCode> Codes(IReadOnlyList<LegendCode> legend, IReadOnlyList<KnownCode> codes, List<string> unknown)

@@ -33,8 +33,8 @@ public class TimesheetImportTests
     }
 
     private static Task<TimesheetSaveResult> Save(Database database, TimesheetFile file,
-        IReadOnlyDictionary<string, NameFix>? names = null) =>
-        new TimesheetImportRepository(database).SaveAsync(file, "GEOS", names, "tester");
+        IReadOnlyDictionary<int, RowEdit>? edits = null) =>
+        new TimesheetImportRepository(database).SaveAsync(file, "GEOS", edits, "tester");
 
     private static async Task<Dictionary<string, (int Id, string Surname, string Given, string? Title, string Department, string Team)>> People(Database database)
     {
@@ -55,7 +55,7 @@ public class TimesheetImportTests
 
         var result = await Save(database, Fixed());
 
-        Assert.Equal((5, 0, 1, 5 * 41), (result.Added, result.Updated, result.Skipped, result.Days));
+        Assert.Equal((6, 0, 0, 6 * 41), (result.Added, result.Updated, result.Skipped, result.Days));
         var people = await People(database);
         var chief = people["AMNS062"];
         Assert.Equal(("BATBAATAR", "Munkh-Erdene", "Chief geologist", "GEOS", "General"),
@@ -63,7 +63,10 @@ public class TimesheetImportTests
         var days = await Year(database, chief.Id);
         Assert.Equal(("S", "S+T", "AL", ""), (days[Day(11, 21)], days[Day(11, 23)], days[Day(12, 21)], days[Day(11, 26)]));
         Assert.Equal("XYZ", (await Year(database, people["AMNS070"].Id))[Day(11, 26)]);
-        Assert.DoesNotContain(people, p => p.Value.Given == "Ganjiguur");
+        Assert.Equal(("Ganjiguur", "AMARSAIKHAN", "Intern"), (people["INTERN-0001"].Given, people["INTERN-0001"].Surname, people["INTERN-0001"].Title));
+        Assert.Equal("S", (await Year(database, people["INTERN-0001"].Id))[Day(11, 21)]);
+        // Taken as written: no capitals to split on, so the whole name is the given name.
+        Assert.Equal(("Nurbolat.S", ""), (people["AMNS070"].Given, people["AMNS070"].Surname));
 
         var codes = (await new CodeRepository(database).ListAsync()).ToDictionary(c => c.Code);
         Assert.Equal("Worked days at site", codes["S"].NameEn);
@@ -74,7 +77,7 @@ public class TimesheetImportTests
         var last = await new TimesheetImportRepository(database).LastAsync();
         Assert.Equal((TimesheetSample.FileName, "Nov-Dec", "GEOS", "2026-11-21", "2026-12-31", "tester", true),
             (last!.FileName, last.Sheet, last.Department, last.First, last.Last, last.ImportedBy, last.CanUndo));
-        Assert.Equal((5, 0, 1, 205), (last.Added, last.Updated, last.Skipped, last.Days));
+        Assert.Equal((6, 0, 0, 246), (last.Added, last.Updated, last.Skipped, last.Days));
     }
 
     [DatabaseFact]
@@ -100,7 +103,7 @@ public class TimesheetImportTests
 
         var again = await Save(database, Fixed());
 
-        Assert.Equal((0, 0, 5), (again.Added, again.Updated, again.Unchanged));
+        Assert.Equal((0, 0, 6), (again.Added, again.Updated, again.Unchanged));
         Assert.Equal(before, await People(database));
         Assert.Equal(days, await Year(database, before["AMNS062"].Id));
     }
@@ -131,7 +134,7 @@ public class TimesheetImportTests
 
         var preview = await new TimesheetImportRepository(database).PreviewAsync(file, null, null);
 
-        Assert.Equal((7, 5, 1, 1, 0), (preview.Counts.People, preview.Counts.New, preview.Counts.Update, preview.Counts.Skipped, preview.Counts.Errors));
+        Assert.Equal((7, 6, 1, 0, 0), (preview.Counts.People, preview.Counts.New, preview.Counts.Update, preview.Counts.Skipped, preview.Counts.Errors));
         Assert.Equal("GEOS", preview.Department);
         Assert.Contains("GEOLOGY", preview.Departments);
         var altan = preview.People.Single(p => p.EmployeeCode == "DE26010001");
@@ -142,14 +145,46 @@ public class TimesheetImportTests
     }
 
     [DatabaseFact]
-    public async Task Names_can_be_fixed_before_saving()
+    public async Task Edits_from_the_preview_are_saved_and_fix_errors()
     {
         await using var database = await StartAsync();
+        using var book = TimesheetSample.Book();
 
-        await Save(database, Fixed(), new Dictionary<string, NameFix> { ["AMNS070"] = new("Nurbolat", "SERIK") });
+        await Save(database, TimesheetReaderTests.Read(book), new Dictionary<int, RowEdit>
+        {
+            [17] = new(EmployeeCode: "AMNS147"),
+            [15] = new(Name: "Nurbolat SERIK", Days: new() { ["G"] = "UB" }),
+        });
 
-        var nurbolat = (await People(database))["AMNS070"];
-        Assert.Equal(("Nurbolat", "SERIK"), (nurbolat.Given, nurbolat.Surname));
+        var people = await People(database);
+        Assert.Equal(("Nurbolat", "SERIK"), (people["AMNS070"].Given, people["AMNS070"].Surname));
+        Assert.Equal("UB", (await Year(database, people["AMNS070"].Id))[Day(11, 21)]);
+        Assert.Equal("Sarankhuu", people["AMNS147"].Given);
+    }
+
+    [DatabaseFact]
+    public async Task An_intern_is_matched_by_name_and_takes_a_real_code_later()
+    {
+        await using var database = await StartAsync();
+        await Save(database, Fixed());
+        var intern = (await People(database))["INTERN-0001"].Id;
+
+        var again = await Save(database, Fixed());
+        Assert.Equal((0, 0, 6), (again.Added, again.Updated, again.Unchanged));
+
+        var preview = await new TimesheetImportRepository(database).PreviewAsync(Fixed(), null,
+            new Dictionary<int, RowEdit> { [16] = new(EmployeeCode: "AMNS300") });
+        var row = preview.People.Single(p => p.Row == 16);
+        Assert.Equal(("update", intern), (row.Status, row.Id!.Value));
+        Assert.Equal(["Employee code will be set from INTERN-0001 to AMNS300."], row.Changes);
+
+        var saved = await Save(database, Fixed(), new Dictionary<int, RowEdit> { [16] = new(EmployeeCode: "AMNS300") });
+        var people = await People(database);
+        Assert.Equal(intern, people["AMNS300"].Id);
+        Assert.DoesNotContain("INTERN-0001", people.Keys);
+
+        await new TimesheetImportRepository(database).UndoAsync(saved.Id, "tester");
+        Assert.Equal(intern, (await People(database))["INTERN-0001"].Id);
     }
 
     [DatabaseFact]
@@ -226,7 +261,17 @@ public class TimesheetImportTests
         using var save = await boss.PostAsync("/api/import/timesheet", form);
         Assert.Equal(HttpStatusCode.OK, save.StatusCode);
         var result = await save.Content.ReadFromJsonAsync<TimesheetSaveResult>();
-        Assert.Equal((5, 205), (result!.Added, result.Days));
+        Assert.Equal((6, 246), (result!.Added, result.Days));
+
+        var edited = WithDepartment(Upload(fixedCopy: false));
+        edited.Add(new StringContent("{\"17\":{\"employeeCode\":\"AMNS148\"}}"), "edits");
+        using var fixedByEdit = await boss.PostAsync("/api/import/timesheet/preview", edited);
+        Assert.Contains("\"errors\":0", await fixedByEdit.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+
+        var bad = Upload(fixedCopy: true);
+        bad.Add(new StringContent("not json"), "edits");
+        using var refusedEdits = await boss.PostAsync("/api/import/timesheet/preview", bad);
+        Assert.Equal(HttpStatusCode.BadRequest, refusedEdits.StatusCode);
 
         using var blocked = await boss.PostAsync("/api/import/timesheet", WithDepartment(Upload(fixedCopy: false)));
         Assert.Equal(HttpStatusCode.BadRequest, blocked.StatusCode);

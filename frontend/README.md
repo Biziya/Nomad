@@ -69,7 +69,8 @@ others see. That only changes the screen; the API still treats them as a Develop
 - `src/app/`: state the pages share: loading, unsaved edits, saving, undo, roles and routes.
 - `src/schedule/`: the grid, the month picker, selection and the schedule rules.
 - `src/team/`: people and teams: dialogs and drag and drop.
-- `src/import/`: the Import page: drop box, info box, problems list and the timesheet grid.
+- `src/import/`: the Import page: drop box, problems list, the editable timesheet grid, and the
+  import draft (`importDraft.ts`) that keeps an upload while you visit other pages.
 - `src/settings/`: the shift code list and Add code.
 - `src/components/`: shared pieces such as the header, sidebar, dialogs and toasts.
 - `src/shared/`: API calls, the undo stack and notifications.
@@ -85,7 +86,10 @@ use **Restart cycle from this day** when someone goes to site early or late.
 
 **Imports.** On the Import page you upload one department timesheet (.xlsx). The backend reads
 the staff, every day's code and the code legend from it and answers with a preview: a summary,
-the problems (click one to jump to its cell) and a grid coloured by kind of day. **Save to
+the problems (click one to jump to its cell) and a grid coloured by kind of day. Click a code,
+name, job title or day to correct it there (edited cells get a blue corner and "Reset to file
+value"); every change is checked again at once. The upload, edits and department stay while you
+visit other pages or reload the tab, until you save, remove it or upload another file. **Save to
 database** there writes it all at once, straight to the database, and is off while the file has
 errors or you have unsaved edits elsewhere. The latest import can be undone until someone edits
 its days. Details: [backend/Timesheet/README.md](../backend/Timesheet/README.md).

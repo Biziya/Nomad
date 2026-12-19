@@ -5,8 +5,7 @@ namespace Nomad.Api.Timesheet;
 /// <summary>
 /// The staff rows under the day numbers, up to the first row with no name or
 /// with a footer line ("Daily Manhours", "НЭМЭЛТ ТАЙЛБАР", "Prepared by" …).
-/// Checks that need only the file: a missing employee code (skipped) and a
-/// code used twice (an error naming both rows).
+/// Rows are taken as written; TimesheetCheck checks them, after any edits.
 /// </summary>
 internal static class TimesheetRows
 {
@@ -14,12 +13,11 @@ internal static class TimesheetRows
         ["DAILYMANHOURS", "ХҮНЦАГ", "НЭМЭЛТТАЙЛБАР", "COMMENTS", "PREPAREDBY", "БЭЛТГЭСЭН", "CHECKEDBY", "ХЯНАСАН",
          "APPROVEDBY", "БАТАЛСАН"];
 
-    public static List<TimesheetRow> Read(TimesheetLayout layout, IReadOnlyList<AllowanceRule> rules, List<TimesheetProblem> problems)
+    public static List<TimesheetRow> Read(TimesheetLayout layout, IReadOnlyList<AllowanceRule> rules)
     {
         var sheet = layout.Sheet;
         var totals = TotalColumns(layout, rules);
         var rows = new List<TimesheetRow>();
-        var seen = new Dictionary<string, TimesheetRow>(StringComparer.Ordinal);
         var last = sheet.LastRowUsed()?.RowNumber() ?? layout.DayRow;
         for (var at = layout.DayRow + 1; at <= last; at++)
         {
@@ -31,23 +29,13 @@ internal static class TimesheetRows
                 if (rows.Count == 0) continue;
                 break;
             }
-            var code = layout.Text(at, layout.CodeColumn).ToUpperInvariant().Replace(" ", "", StringComparison.Ordinal);
-            var (given, surname, check) = TimesheetNames.Split(name);
-            var row = new TimesheetRow(at, code, name, given, surname, check,
+            var code = TimesheetEdits.Code(layout.Text(at, layout.CodeColumn));
+            var (given, surname) = TimesheetNames.Split(name);
+            var number = layout.NumberColumn is { } n ? layout.Text(at, n) : "";
+            rows.Add(new TimesheetRow(at, number, code, name, given, surname,
                 layout.TitleColumn is { } t ? layout.Text(at, t) : "",
                 layout.DayColumns.Select(d => TimesheetText.Code(TimesheetText.Text(sheet.Cell(at, d.Column)))).ToArray(),
-                totals.Select(c => c is { } column ? Number(sheet.Cell(at, column)) : null).ToArray());
-            rows.Add(row);
-
-            var who = $"Row {at} ({name})";
-            if (code == "")
-                problems.Add(new(TimesheetProblem.Warning, $"{who}: no employee code, so this person is not imported.",
-                    sheet.Name, at, layout.Letter(layout.CodeColumn)));
-            else if (seen.TryGetValue(code, out var first))
-                problems.Add(new(TimesheetProblem.Error, $"{who}: employee code {code} is also used on row {first.Row}.",
-                    sheet.Name, at, layout.Letter(layout.CodeColumn), Value: code, OtherRow: first.Row));
-            else
-                seen[code] = row;
+                totals.Select(c => c is { } column ? Number(sheet.Cell(at, column)) : null).ToArray()));
         }
         return rows;
     }
