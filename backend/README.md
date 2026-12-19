@@ -54,8 +54,9 @@ only ever touch `nomad_test`, and they refuse any database whose name doesn't en
 
 Everything except `/api/health` needs Windows sign-in; the browser does it by itself on the
 company network. Using Nomad needs one of its AD groups, and every `POST` also needs the
-Developer or Manager role, both from AD groups. A save records who made it. See
-[Auth/README.md](Auth/README.md) for groups, settings and the decision table.
+Developer or Manager role, both from AD groups. A save records who made it. On a developer's PC, the local developer
+sign-in can stand in for Windows (Development and this PC only). See
+[Auth/README.md](Auth/README.md) for groups, settings, the local sign-in and the decision table.
 
 | Method | Path                         | What it does                                                  |
 | ------ | ---------------------------- | ------------------------------------------------------------- |

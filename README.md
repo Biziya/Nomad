@@ -43,11 +43,21 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:5173. You sign in with your Windows account. Who may use Nomad, and with
-which role, comes from AD groups; on your PC the check is off and you are a Guest, who can only
-look. To edit locally, copy the `Auth` block from `backend/appsettings.Local.example.json` into
-`backend/appsettings.Local.json` and restart the backend. See
-[backend/Auth/README.md](backend/Auth/README.md).
+Open http://localhost:5173.
+
+### Access and roles
+
+On a server, who may use Nomad, and with which role, comes from AD groups (Windows sign-in):
+Manager, Developer, or Guest (read only); anyone else sees an access-denied page. Ask IT to be
+added to a group.
+
+On your own PC, `appsettings.Local.json` copied from the example turns on the **local developer
+sign-in**: in Development, requests from this PC only are signed in as Local Developer with full
+Developer rights, and an orange bar says so on every page. Set `Auth:DevAuthRole` to `Manager`,
+`Guest` or `None` to test other roles. Without it you sign in with Windows, and the group check is
+off locally, so you are a Guest. `GET /api/me` says which mode you are in (`authMode`). The API
+refuses to start if the bypass is set anywhere but Development. The group table, server settings
+and details are in [backend/Auth/README.md](backend/Auth/README.md).
 
 ## How it fits together
 
