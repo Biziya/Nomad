@@ -20,7 +20,7 @@ export function StatusScreen({
   loading?: string
 }) {
   return (
-    <main className="grid h-dvh place-items-center p-6">
+    <main className="grid h-full place-items-center p-6">
       {error ? (
         <div
           role="alert"

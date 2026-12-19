@@ -7,6 +7,7 @@ import { HelpDialog } from './components/HelpDialog'
 import { LeaveYearDialog } from './components/LeaveYearDialog'
 import { StatusScreen } from './components/StatusScreen'
 import { AccessDenied } from './components/AccessDenied'
+import { DevModeBanner } from './components/DevModeBanner'
 import { useAccessCheck } from './app/useAccessCheck'
 import { accessScreen } from './app/websiteAccess'
 import { SaveButton } from './components/SaveButton'
@@ -29,10 +30,22 @@ const pages = {
 
 /**
  * The access check first (backend/Auth/README.md): only a member gets the
- * app and its data calls; a non-member sees the warning window.
+ * app and its data calls; a non-member sees the warning window. The orange
+ * bar shows above every screen while the local developer sign-in is on.
  */
 export default function App() {
   const { access, retry } = useAccessCheck()
+  return (
+    <div className="flex h-dvh flex-col">
+      <DevModeBanner me={access?.me} />
+      <div className="min-h-0 flex-1">
+        <Gate access={access} retry={retry} />
+      </div>
+    </div>
+  )
+}
+
+function Gate({ access, retry }: ReturnType<typeof useAccessCheck>) {
   const screen = accessScreen(access)
   if (screen === 'app') return <Loaded />
   if (screen === 'denied' && access?.me)
@@ -84,7 +97,7 @@ function Workspace(props: WorkspaceProps) {
     <WorkspaceProvider value={w}>
       <div
         className={
-          'grid h-dvh max-[691px]:flex max-[691px]:flex-col ' +
+          'grid h-full max-[691px]:flex max-[691px]:flex-col ' +
           (collapsed
             ? 'compact grid-cols-[66px_minmax(0,1fr)]'
             : 'grid-cols-[192px_minmax(0,1fr)]')
