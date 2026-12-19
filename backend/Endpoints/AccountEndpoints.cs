@@ -34,7 +34,7 @@ public static class AccountEndpoints
             }
             var slash = account.LastIndexOf('\\');
             return Results.Ok(new CurrentUser(user.DisplayName(), account, slash > 0 ? account[..slash] : "",
-                user.Role(), DateTimeOffset.UtcNow, isAuthorized, groups.Access.FirstOrDefault() ?? ""));
+                user.Role(), DateTimeOffset.UtcNow, isAuthorized, groups.CheckIsOn ? groups.Access[0] : ""));
         }).RequireAuthorization(Access.SignedIn);
     }
 }
