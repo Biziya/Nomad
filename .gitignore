@@ -15,3 +15,6 @@ appsettings.Local.json
 
 # Database backups hold employee data; never commit.
 backend/database/backups/
+
+# The database connection strings with passwords; never commit (see backend/database.example.yaml).
+database.yaml

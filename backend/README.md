@@ -37,6 +37,16 @@ your PC. It looks like `appsettings.Local.example.json`:
 environment variables `ConnectionStrings__Nomad` and `ConnectionStrings__NomadTest` override the
 file, which is handy for pointing a second copy of the API at `nomad_test`.
 
+**The server databases: `database.yaml`.** To use TeamPlaningDev and TeamPlaning on
+10.27.27.140, copy `database.example.yaml` to `database.yaml` in this folder and fill in the
+password. The API reads the section named after where it runs: `Development` (dotnet watch on
+your PC, TeamPlaningDev) or `Production` (the IIS site, TeamPlaning). It wins over
+`appsettings.Local.json`; environment variables and command-line settings still win over it. The
+file is git-ignored and never published (`DatabaseFile.cs`). At startup the API logs which
+database it uses, never the password. The tests never read it: they stay on `nomad_test`, and they
+refuse any database whose name doesn't end in `_test`. How to create the tables there:
+[database/README.md](database/README.md#create-the-database-on-the-server).
+
 `Cors:AllowedOrigins` lists the website addresses allowed to call the API from the browser
 (`SiteOrigins.cs`): the server site, http://10.27.27.140:5175, in `appsettings.json`, and
 http://localhost:5173 in Development. Deploying is in

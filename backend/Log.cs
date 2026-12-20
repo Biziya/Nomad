@@ -14,6 +14,9 @@ internal static partial class Log
     [LoggerMessage(Level = LogLevel.Information, Message = "Database ready; applied {Count} new script(s): {Scripts}")]
     public static partial void DatabaseReady(this ILogger logger, int count, IReadOnlyList<string> scripts);
 
+    [LoggerMessage(Level = LogLevel.Information, Message = "Database: {Database} on {Host}:{Port} as {User}")]
+    public static partial void DatabaseTarget(this ILogger logger, string? database, string? host, int port, string? user);
+
     [LoggerMessage(Level = LogLevel.Error,
         Message = "Could not reach or update the database; /api/health will report 503.")]
     public static partial void DatabaseFailed(this ILogger logger, Exception error);

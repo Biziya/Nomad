@@ -99,19 +99,11 @@ Local settings files (`appsettings.Local.json`, `appsettings.Development.json`) 
    **No Managed Code**. Under Authentication turn on **Windows Authentication** and keep
    **Anonymous Authentication** on: the API asks for the Windows sign-in itself, and the browser's
    CORS pre-check comes without one.
-3. Next to `Nomad.Api.dll`, create `appsettings.Local.json` for the server. A new publish never
-   overwrites it, and it never goes into git:
-
-   ```json
-   {
-     "ConnectionStrings": { "Nomad": "Host=<db host>;Database=nomad;Username=nomad_app;Password=<password>" },
-     "Auth": { "DevAuthBypass": false }
-   }
-   ```
-
-   The AD groups come from `appsettings.json` (`BDOM\Nomad_Users`, `BDOM\Nomad_Developers`,
-   `BDOM\Nomad_Managers`); add an `Auth` list here to use others. The API makes or updates the
-   tables itself when it starts.
+3. Create the tables: follow [Create the database on the server](backend/database/README.md#create-the-database-on-the-server)
+   (the `teamplanning_app` login, then `database.yaml` next to `Nomad.Api.dll` with the
+   Production connection string). A new publish never overwrites `database.yaml`, and it never
+   goes into git. The AD groups come from `appsettings.json` (`BDOM\Nomad_Users`,
+   `BDOM\Nomad_Developers`, `BDOM\Nomad_Managers`).
 4. Make the website site: port 5175, the folder you copied `frontend/publish` into. It only serves
    files; its `web.config` makes browsers pick up a new build straight away.
 5. Open ports 5175 and 5275 in the Windows firewall.
@@ -119,7 +111,7 @@ Local settings files (`appsettings.Local.json`, `appsettings.Development.json`) 
    then http://10.27.27.140:5175 loads and shows your name.
 
 **Each update:** run `.\publish.ps1`, put an `app_offline.htm` file in the API folder (IIS then
-stops the API and frees its files), copy `backend/publish` over it except `appsettings.Local.json`,
+stops the API and frees its files), copy `backend/publish` over it (it has no `database.yaml`, so the server's stays),
 delete `app_offline.htm`, then replace the website folder with `frontend/publish`.
 
 **If it doesn't work:** "The API did not answer" with the health check fine usually means

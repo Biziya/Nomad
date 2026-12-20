@@ -11,6 +11,7 @@
           "ClosedXML": "0.105.1",
           "Dapper": "2.1.100",
           "Microsoft.AspNetCore.Authentication.Negotiate": "10.0.14",
+          "NetEscapades.Configuration.Yaml": "3.1.0",
           "Npgsql": "11.0.0"
         },
         "runtime": {
@@ -109,6 +110,17 @@
           }
         }
       },
+      "NetEscapades.Configuration.Yaml/3.1.0": {
+        "dependencies": {
+          "YamlDotNet": "13.0.1"
+        },
+        "runtime": {
+          "lib/netstandard2.0/NetEscapades.Configuration.Yaml.dll": {
+            "assemblyVersion": "3.1.0.0",
+            "fileVersion": "3.1.0.0"
+          }
+        }
+      },
       "Npgsql/11.0.0": {
         "dependencies": {
           "Microsoft.Extensions.DependencyInjection.Abstractions": "11.0.0",
@@ -178,6 +190,14 @@
           "lib/net8.0/System.IO.Packaging.dll": {
             "assemblyVersion": "8.0.0.0",
             "fileVersion": "8.0.1024.46610"
+          }
+        }
+      },
+      "YamlDotNet/13.0.1": {
+        "runtime": {
+          "lib/net7.0/YamlDotNet.dll": {
+            "assemblyVersion": "13.0.0.0",
+            "fileVersion": "13.0.1.0"
           }
         }
       }
@@ -252,6 +272,13 @@
       "path": "microsoft.extensions.logging.abstractions/11.0.0",
       "hashPath": "microsoft.extensions.logging.abstractions.11.0.0.nupkg.sha512"
     },
+    "NetEscapades.Configuration.Yaml/3.1.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-D5Pxt4hXABna5OwYQmAQukspW7LEoYgvfAqyw85gUF/gnH9pWHsZCLMXy2ewWoQ0PELZ1lOGFLDbDVeoCvtBgA==",
+      "path": "netescapades.configuration.yaml/3.1.0",
+      "hashPath": "netescapades.configuration.yaml.3.1.0.nupkg.sha512"
+    },
     "Npgsql/11.0.0": {
       "type": "package",
       "serviceable": true,
@@ -293,6 +320,13 @@
       "sha512": "sha512-KYkIOAvPexQOLDxPO2g0BVoWInnQhPpkFzRqvNrNrMhVT6kqhVr0zEb6KCHlptLFukxnZrjuMVAnxK7pOGUYrw==",
       "path": "system.io.packaging/8.0.1",
       "hashPath": "system.io.packaging.8.0.1.nupkg.sha512"
+    },
+    "YamlDotNet/13.0.1": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-E1e/xFXB+Cbn7pLVlr+8E3nemEitIReVgmAMMMveADvZvXGuSGHP+1Cg6oA+SUfwXHfaXLQn4STCaPKtdIJkWA==",
+      "path": "yamldotnet/13.0.1",
+      "hashPath": "yamldotnet.13.0.1.nupkg.sha512"
     }
   }
 }
