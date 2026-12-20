@@ -1,0 +1,15 @@
+# Copy to database.yaml in this folder (on the server: next to Nomad.Api.dll) and fill in the
+# password. database.yaml is git-ignored and never published, so the password stays out of Git.
+#
+# The API reads the section named after where it runs:
+#   Development - dotnet watch on your PC -> TeamPlaningDev on the server
+#   Production  - the IIS site on the server -> TeamPlaning (localhost, since it runs there)
+# Keep each value in single quotes, so characters such as # or : in a password are read as text.
+# Environment variables (ConnectionStrings__Nomad) and command-line settings still win over this file.
+# The tests never read it: they use NomadTest (nomad_test) from appsettings.Local.json.
+
+Development:
+  Nomad: 'Host=10.27.27.140;Port=5432;Database=TeamPlaningDev;Username=teamplanning_app;Password=<password>'
+
+Production:
+  Nomad: 'Host=localhost;Port=5432;Database=TeamPlaning;Username=teamplanning_app;Password=<password>'

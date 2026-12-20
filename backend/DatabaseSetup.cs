@@ -40,6 +40,9 @@ public static class DatabaseSetup
             log.NoDatabase();
             return;
         }
+        // Which database, never the password.
+        var target = new Npgsql.NpgsqlConnectionStringBuilder(app.Configuration.GetConnectionString("Nomad") ?? "");
+        log.DatabaseTarget(target.Database, target.Host, target.Port, target.Username);
         try
         {
             var applied = await Migrator.MigrateAsync(database);

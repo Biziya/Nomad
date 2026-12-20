@@ -23,7 +23,7 @@ if (Test-Path "$root/backend/publish") { Remove-Item "$root/backend/publish/*" -
 dotnet publish "$root/backend/Nomad.Api.csproj" -c Release -o "$root/backend/publish"
 if ($LASTEXITCODE -ne 0) { throw 'The backend publish failed.' }
 
-foreach ($local in 'appsettings.Local.json', 'appsettings.Development.json') {
+foreach ($local in 'appsettings.Local.json', 'appsettings.Development.json', 'database.yaml') {
     if (Test-Path "$root/backend/publish/$local") {
         throw "backend/publish/$local is a local file: delete it, never copy it to the server."
     }

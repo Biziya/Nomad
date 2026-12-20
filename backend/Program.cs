@@ -6,6 +6,8 @@ using Nomad.Api.Timesheet;
 var builder = WebApplication.CreateBuilder(args);
 // Git-ignored; holds the local connection strings (see README).
 builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: false);
+// Git-ignored too: the connection string for this environment (DatabaseFile.cs).
+builder.AddDatabaseFile();
 // Added again after the file so environment variables, then command-line settings, win over it,
 // e.g. pointing a test run at nomad_test.
 builder.Configuration.AddEnvironmentVariables();
