@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useWorkspace } from '../app/workspace'
 import { scrollToToday } from '../app/shortcuts'
 import { ScheduleToolbar } from '../schedule/ScheduleToolbar'
+import { useGridClipboard } from '../schedule/useRange'
 import { useArrange } from '../schedule/useArrange'
 import { ScheduleTable } from '../schedule/ScheduleTable'
 import { SelectionBar } from '../schedule/SelectionBar'
@@ -12,6 +13,7 @@ import { dateOf, months, today, thisYear } from '../schedule/calendar'
 export function SchedulePage() {
   const w = useWorkspace()
   const { grid, guest, month, year } = w
+  useGridClipboard(grid, guest, Object.keys(w.lookup), w.notify)
   const frame = useRef<HTMLDivElement>(null)
   const jumpToToday = () => scrollToToday(frame.current)
   const restart = useRestart()
