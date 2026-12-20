@@ -29,6 +29,10 @@ To use another API, for example a test copy on a spare port, set `NOMAD_API` bef
 $env:NOMAD_API = "http://localhost:5299"
 ```
 
+`npm run build` makes the site for the server: it calls the API at `VITE_API_BASE_URL` from
+`.env.production` (http://10.27.27.140:5275), through `src/shared/apiBase.ts`. `npm run dev`
+ignores that and keeps using the proxy. See [Deploy to the server](../README.md#deploy-to-the-server).
+
 ## Check your changes
 
 ```powershell
@@ -134,4 +138,5 @@ main action in a place), secondary (grey outline), danger (red) and icon-only. B
 
 **House rules.** Keep every file under 350 lines; a test fails if one grows past that. Keep
 surnames first and both code descriptions (Mongolian and English). Check your change as a Guest,
-a Developer and a Manager. Never commit `.env` files or employee data.
+a Developer and a Manager. Never commit `.env`, `.env.local` or employee data;
+`.env.production` holds only the server's API address and is committed.

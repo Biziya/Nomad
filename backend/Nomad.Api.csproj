@@ -18,6 +18,15 @@
     <PackageReference Include="Npgsql" Version="11.0.0" />
   </ItemGroup>
 
+  <!--
+    Local-only settings never go into publish: appsettings.Local.json holds this computer's
+    passwords and the developer sign-in. The server keeps its own appsettings.Local.json,
+    which a new publish then never overwrites (see README, Deploy to the server).
+  -->
+  <ItemGroup>
+    <Content Update="appsettings.Development.json;appsettings.Local.json;appsettings.Local.example.json" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
   <!-- Migrator finds the scripts by these names, and schema_versions records the file names, so keep both as they are. -->
   <ItemGroup>
     <EmbeddedResource Include="database/0*.sql" LogicalName="Migrations.%(Filename)%(Extension)" />

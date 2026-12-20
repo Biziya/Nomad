@@ -37,6 +37,11 @@ your PC. It looks like `appsettings.Local.example.json`:
 environment variables `ConnectionStrings__Nomad` and `ConnectionStrings__NomadTest` override the
 file, which is handy for pointing a second copy of the API at `nomad_test`.
 
+`Cors:AllowedOrigins` lists the website addresses allowed to call the API from the browser
+(`SiteOrigins.cs`): the server site, http://10.27.27.140:5175, in `appsettings.json`, and
+http://localhost:5173 in Development. Deploying is in
+[Deploy to the server](../README.md#deploy-to-the-server).
+
 ## Check your changes
 
 ```powershell

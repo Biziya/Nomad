@@ -75,6 +75,57 @@ save is checked in one place, whoever sends it.
 - [`backend/database/`](backend/database/README.md): table scripts, backups and the database helper script.
 - `docs/`: notes; `docs/archive/` holds old reviews.
 
+## Deploy to the server
+
+The server runs two IIS sites: the website on **http://10.27.27.140:5175** and the API on
+**http://10.27.27.140:5275**. Locally nothing changes: `npm run dev` still sends `/api` to
+`localhost:5240`.
+
+**Build.** From this folder:
+
+```powershell
+.\publish.ps1
+```
+
+It builds `frontend/publish` and `backend/publish`. The frontend build calls the API address in
+`frontend/.env.production` (`VITE_API_BASE_URL`), and the script stops if the built site doesn't
+contain it. To move the API, change that line and the API's `Cors:AllowedOrigins`, then build again.
+Local settings files (`appsettings.Local.json`, `appsettings.Development.json`) are never published.
+
+**First time on the server:**
+
+1. Install the .NET 10 Hosting Bundle, then restart IIS.
+2. Make the API site: port 5275, the folder you copied `backend/publish` into, an app pool with
+   **No Managed Code**. Under Authentication turn on **Windows Authentication** and keep
+   **Anonymous Authentication** on: the API asks for the Windows sign-in itself, and the browser's
+   CORS pre-check comes without one.
+3. Next to `Nomad.Api.dll`, create `appsettings.Local.json` for the server. A new publish never
+   overwrites it, and it never goes into git:
+
+   ```json
+   {
+     "ConnectionStrings": { "Nomad": "Host=<db host>;Database=nomad;Username=nomad_app;Password=<password>" },
+     "Auth": { "DevAuthBypass": false }
+   }
+   ```
+
+   The AD groups come from `appsettings.json` (`BDOM\Nomad_Users`, `BDOM\Nomad_Developers`,
+   `BDOM\Nomad_Managers`); add an `Auth` list here to use others. The API makes or updates the
+   tables itself when it starts.
+4. Make the website site: port 5175, the folder you copied `frontend/publish` into. It only serves
+   files; its `web.config` makes browsers pick up a new build straight away.
+5. Open ports 5175 and 5275 in the Windows firewall.
+6. Check: http://10.27.27.140:5275/api/health answers 204 (503 means the database is not reachable),
+   then http://10.27.27.140:5175 loads and shows your name.
+
+**Each update:** run `.\publish.ps1`, put an `app_offline.htm` file in the API folder (IIS then
+stops the API and frees its files), copy `backend/publish` over it except `appsettings.Local.json`,
+delete `app_offline.htm`, then replace the website folder with `frontend/publish`.
+
+**If it doesn't work:** "The API did not answer" with the health check fine usually means
+`Cors:AllowedOrigins` doesn't match the site's address exactly. A 500.30 page means the API
+didn't start: set `stdoutLogEnabled="true"` in its `web.config` and read `logs\`.
+
 ## Before you open a pull request
 
 Run these from this folder. They are what a reviewer will run too.

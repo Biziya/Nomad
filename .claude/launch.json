@@ -26,6 +26,18 @@
       "port": 5299
     },
     {
+      "name": "backend-cross-origin",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": ["-NoProfile", "-Command", "$env:ASPNETCORE_ENVIRONMENT = 'Production'; $env:ConnectionStrings__Nomad = (Get-Content backend/appsettings.Local.json -Raw | ConvertFrom-Json).ConnectionStrings.NomadTest; dotnet run --project backend --no-launch-profile --artifacts-path \"$env:TEMP/nomad-live-check\" -- --urls http://localhost:5299 '--Auth:DevAuthBypass=false' '--Auth:AccessGroups:0=BUILTIN\\Users' '--Auth:DeveloperGroups:0=BUILTIN\\Users' '--Cors:AllowedOrigins:0=http://localhost:5188'"],
+      "port": 5299
+    },
+    {
+      "name": "frontend-built-cross-origin",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": ["-NoProfile", "-Command", "$env:VITE_API_BASE_URL = 'http://localhost:5299'; $out = \"$env:TEMP/nomad-cross-origin-site\"; npm --prefix frontend run build -- --outDir $out --emptyOutDir; npx --prefix frontend vite preview frontend --outDir $out --port 5188 --strictPort"],
+      "port": 5188
+    },
+    {
       "name": "frontend-test-api",
       "runtimeExecutable": "powershell",
       "runtimeArgs": ["-NoProfile", "-Command", "$env:NOMAD_API = 'http://localhost:5299'; npm --prefix frontend run dev -- --port 5188 --strictPort --bypass-lock"],
