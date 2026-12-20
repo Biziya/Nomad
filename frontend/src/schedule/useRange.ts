@@ -5,6 +5,7 @@ import {
   blockFromRange,
   pasteBlock,
   readBlock,
+  writeBlock,
   affectedRows,
   shiftRange,
   bounds,
@@ -230,10 +231,7 @@ export function useGridClipboard(
       if (!block) return
       event.preventDefault()
       remembered.current = block
-      event.clipboardData?.setData(
-        'text/plain',
-        block.map((row) => row.join('\t')).join('\n') + '\n',
-      )
+      event.clipboardData?.setData('text/plain', writeBlock(block))
     }
     function paste(event: ClipboardEvent) {
       if (ignore(event)) return

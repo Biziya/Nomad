@@ -10,6 +10,7 @@ import {
   blockFromRange,
   pasteBlock,
   readBlock,
+  writeBlock,
 } from '../src/schedule/range.ts'
 const p = (row, col) => ({ row, col })
 const source = { start: p(0, 1), end: p(0, 0) }
@@ -120,6 +121,17 @@ test('copy reads reverse selections and unsaved clears at the month offset', () 
   assert.deepEqual(blockFromRange(rows, 1, { 'a-1': 'R', 'a-2': '' }, source), [
     ['R', ''],
   ])
+})
+
+test('copy uses Windows Excel row terminators and preserves trailing blanks', () => {
+  const block = [
+    ['S', 'AL', ''],
+    ['R', '', 'S'],
+  ]
+  assert.equal(writeBlock(block), 'S\tAL\t\r\nR\t\tS\r\n')
+  assert.deepEqual(readBlock(writeBlock(block)), block)
+  assert.equal(writeBlock([['S']]), 'S\r\n')
+  assert.deepEqual(readBlock(writeBlock([['S'], ['']])), [['S'], ['']])
 })
 
 test('Excel line endings and empty cells survive paste', () => {

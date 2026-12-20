@@ -81,6 +81,11 @@ export function blockFromRange(
   )
 }
 
+export function writeBlock(block: string[][]) {
+  // Windows Excel treats a final lone LF as another row, clearing cells below.
+  return block.map((row) => row.join('\t') + '\r\n').join('')
+}
+
 export function readBlock(text: string) {
   // Excel terminates the final row with CRLF. Do not trim empty cells.
   return text
