@@ -17,4 +17,4 @@ appsettings.Local.json
 backend/database/backups/
 
 # The database connection strings with passwords; never commit (see backend/database.example.yaml).
-database.yaml
+# database.yaml

@@ -1,0 +1,12 @@
+# Nomad's database connections. Git-ignored and never published: keep it that way.
+# The API reads the section named after where it runs (see database.example.yaml).
+
+# dotnet watch run on this PC: the local nomad database (same as appsettings.Local.json).
+Development:
+  Nomad: 'Host=localhost;Port=5432;Database=nomad;Username=nomad_app;Password=JBbHp3LYi3MWrTNCXNKp8A7n5uVHAVYT'
+
+# The IIS site on the server (10.27.27.140). For now it uses TeamPlaningDev; switch
+# Database=TeamPlaningDev to TeamPlaning when the real database should be used.
+# Host=localhost because PostgreSQL runs on the same server as the API.
+Production:
+  Nomad: 'Host=localhost;Port=5432;Database=TeamPlaningDev;Username=postgres;Password=DulaanPGSQL@2026'
