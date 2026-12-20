@@ -1,0 +1,93 @@
+/* Excel-style column filters (components/ColumnFilter.tsx) and sortable headers */
+@layer components {
+  .column-filter {
+    @apply ml-[4px] inline-flex size-[20px] flex-none items-center justify-center rounded-[5px] p-0 align-middle text-subtle;
+  }
+  .column-filter:hover {
+    @apply bg-hover text-ink;
+  }
+  .column-filter svg {
+    @apply size-[14px] stroke-[2.5];
+  }
+  .column-filter[data-active] {
+    @apply bg-primary text-white;
+  }
+  .column-filter[aria-expanded='true'] {
+    @apply bg-primary-tint text-primary;
+  }
+
+  /* The menu: in a portal, above sticky headers, frozen columns and toolbars. */
+  .filter-menu {
+    @apply fixed z-[60] grid w-[260px] gap-[8px] rounded-[10px] border border-solid border-line bg-white p-[10px] text-left text-[13px] font-normal text-ink;
+    box-shadow: 0 10px 30px #14233426;
+  }
+  .filter-all {
+    @apply flex justify-between;
+  }
+  .filter-all button {
+    @apply h-7 rounded-[6px] px-[8px] text-[12.5px] font-semibold text-primary;
+  }
+  .filter-all button:hover {
+    @apply bg-primary-soft;
+  }
+  .filter-search {
+    @apply relative;
+  }
+  .filter-search svg {
+    @apply pointer-events-none absolute top-1/2 left-[9px] size-[14px] -translate-y-1/2 text-muted;
+  }
+  .filter-search input {
+    @apply h-[32px] w-full pl-[30px] text-[13px];
+  }
+  .filter-values {
+    @apply m-0 max-h-[300px] list-none overflow-auto rounded-[8px] border border-solid border-line p-[4px];
+  }
+  .filter-values label {
+    @apply flex cursor-pointer items-center gap-[8px] rounded-[6px] px-[6px] py-[5px] whitespace-nowrap;
+  }
+  .filter-values label:hover {
+    @apply bg-hover;
+  }
+  .filter-values span {
+    @apply min-w-0 truncate;
+  }
+  .filter-values input {
+    @apply size-4 flex-none cursor-pointer accent-primary;
+  }
+  .filter-none {
+    @apply px-[6px] py-[5px] text-muted;
+  }
+  .filter-buttons {
+    @apply flex justify-end gap-[8px];
+  }
+  .filter-buttons button {
+    @apply h-8 min-w-[72px] rounded-[8px] px-[12px] text-[13px];
+  }
+
+  /* Sortable header: the name is a button with an arrow once sorted. */
+  .sort-button {
+    @apply inline-flex items-center gap-[4px] p-0 font-bold text-inherit;
+  }
+  .sort-button:hover {
+    @apply text-primary;
+  }
+  .sort-button svg {
+    @apply size-[12px];
+  }
+  .header-cell {
+    @apply inline-flex items-center whitespace-nowrap;
+  }
+
+  /* "6 of 60 workers · Clear all filters" */
+  .clear-filters {
+    @apply p-0 text-[12px] font-semibold text-primary underline-offset-2 hover:underline;
+  }
+}
+
+/* The schedule's Department and Team headers are written sideways: turn
+   their arrows back so ▾ still points down. */
+@layer components {
+  .schedule thead .dept .column-filter svg {
+    rotate: 180deg;
+  }
+}

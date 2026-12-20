@@ -4,16 +4,19 @@ import { useState, type ReactNode } from 'react'
 import { findTeam, headers, parseTeam, type Roster } from './team'
 import type { EditTarget } from './RosterDialog'
 import { Placement } from './Placement'
-import { WorkerFields } from './WorkerFields'
 import { TeamDirectory } from './TeamDirectory'
 import { RemovedPeople } from './RemovedPeople'
 import { AllWorkers } from './AllWorkers'
 import { useWorkerSelection } from './useWorkerSelection'
+import { useTableState } from './peopleView'
+import type { Notify } from '../shared/toasts'
 
-const adding = 'Add new worker'
-const tabs = ['Departments & teams', adding, 'All workers', 'Removed people']
+const tabs = ['Departments & teams', 'All workers', 'Removed people']
 
-/** People & teams: the team list, a new worker, every worker, and removed people. */
+/**
+ * People & teams: the team list, every worker (with "+ Add new worker"),
+ * and removed people. All workers and Removed people keep their own filters.
+ */
 
 export function ManageTeam({
   roster,
@@ -23,7 +26,9 @@ export function ManageTeam({
   update,
   drag,
   controls,
+  notify,
 }: {
+  notify: Notify
   drag: ReturnType<typeof useWorkerDrag>
   controls: ReactNode
   roster: Roster
@@ -40,6 +45,8 @@ export function ManageTeam({
   const [tab, setTab] = useState('Departments & teams')
   const [problem, setError] = useState('')
   const [lastDepartment, setLastDepartment] = useState(current)
+  const workersTable = useTableState()
+  const removedTable = useTableState()
 
   const directory = tab === 'Departments & teams'
   function check(data: string[][]) {
@@ -81,13 +88,22 @@ export function ManageTeam({
       {tab === 'Removed people' && (
         <RemovedPeople
           roster={roster}
+          table={removedTable}
           restore={(workers, message) =>
             apply({ departments: [], teams: [], workers }, message)
           }
         />
       )}
       {tab === 'All workers' && (
-        <AllWorkers roster={roster} selection={selection} edit={edit} />
+        <AllWorkers
+          roster={roster}
+          selection={selection}
+          edit={edit}
+          table={workersTable}
+          apply={apply}
+          current={current}
+          notify={notify}
+        />
       )}
       {selection.dialog}
       <div
@@ -109,7 +125,7 @@ export function ManageTeam({
                 const values = headers.map((h) =>
                   String(form.get(h) ?? '').trim(),
                 )
-                const [department, surname, givenName, id, , team] = values
+                const [department, , , , , team] = values
                 if (
                   form.has('newDepartment') &&
                   names.some(
@@ -123,13 +139,9 @@ export function ManageTeam({
                   findTeam(roster.teams, department, team)
                 )
                   return setError('This team already exists.')
-                if (tab === adding && (!surname || !givenName || !id))
-                  return setError('Enter a surname, given name and worker ID.')
                 setError('')
                 const added = check([headers, values])
-                // The worker form stays open on the People page: empty it for the next one.
-                if (added && !directory) e.currentTarget.reset()
-                if (added && directory) {
+                if (added) {
                   setLastDepartment(department)
                   requestAnimationFrame(() => {
                     const units = document.querySelectorAll<HTMLElement>(
@@ -160,7 +172,6 @@ export function ManageTeam({
                 }
                 mode={directory ? 'Team' : 'Worker'}
               />
-              {tab === adding && <WorkerFields />}
               <button className="primary">
                 {directory ? 'Add team' : 'Add worker'}
               </button>

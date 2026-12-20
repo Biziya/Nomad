@@ -3,11 +3,12 @@ import { RotateCcw, Trash2 } from 'lucide-react'
 import { api, type RemovedPerson } from '../shared/api'
 import { Modal } from '../components/Modal'
 import { Review } from '../components/Review'
-import { PeopleTable, type PersonRow } from './PeopleTable'
-import { SelectAll, SelectionBar } from './SelectionBar'
+import { PeopleTable } from './PeopleTable'
+import { SelectionBar } from './SelectionBar'
+import { peopleView, type PersonRow, type TableState } from './peopleView'
 import { TeamPicker } from './TeamPicker'
 import { nameList, restoredWorker, restoreToOldTeams, unitLabel } from './bulk'
-import { fullName, type Roster, type Unit, type Worker } from './team'
+import type { Roster, Unit, Worker } from './team'
 
 /**
  * People removed in earlier saves, in a light red box. Tick people to restore
@@ -18,9 +19,12 @@ import { fullName, type Roster, type Unit, type Worker } from './team'
 export function RemovedPeople({
   roster,
   restore,
+  table,
 }: {
   roster: Roster
   restore: (workers: Worker[], message: string) => boolean
+  /** This tab's column filters and sort. */
+  table: TableState
 }) {
   const [people, setPeople] = useState<RemovedPerson[] | null>(null)
   const [problem, setProblem] = useState('')
@@ -46,12 +50,14 @@ export function RemovedPeople({
     team: p.team,
     note: p.teamActive ? '' : '(team removed)',
     jobTitle: p.jobTitle ?? '',
-    name: fullName(p),
+    givenName: p.givenName,
+    surname: p.surname,
     workerId: p.workerId,
     registerNo: p.registerNo ?? '',
     phone: p.workPhone ?? '',
   }))
-  const keys = rows.map((r) => r.key)
+  const { searched, shown: visible } = peopleView(rows, '', table)
+  const filtered = Object.keys(table.filters).length > 0
   function set(next: string[], on: boolean) {
     setTicked((old) => {
       const copy = new Set(old)
@@ -132,14 +138,24 @@ export function RemovedPeople({
       {note && <p role="status">{note}</p>}
       <div className="people-head">
         <strong>Removed people</strong>
-        <small>Restored people come back with their past schedule once saved.</small>
-        <SelectAll
-          disabled={!rows.length}
-          all={() => set(keys, true)}
-          none={() => set(keys, false)}
-        />
+        <small>
+          {visible.length} of {rows.length} people · Restored people come back
+          with their past schedule once saved.
+        </small>
+        {filtered && (
+          <button type="button" className="clear-filters" onClick={table.clear}>
+            Clear all filters
+          </button>
+        )}
       </div>
-      <PeopleTable rows={rows} ticked={ticked} set={set} empty="No one has been removed." />
+      <PeopleTable
+        rows={visible}
+        searched={searched}
+        table={table}
+        ticked={ticked}
+        set={set}
+        empty={filtered ? 'No one matches your filters.' : 'No one has been removed.'}
+      />
       {deleting && (
         <Modal
           icon={Trash2}

@@ -12,10 +12,9 @@ import {
   removeWorker,
   type Roster,
 } from './team'
-import { RosterFields, rosterFieldChanges } from './RosterFields'
+import { rosterFieldChanges } from './RosterFields'
 import type { EditTarget } from './RosterDialog'
-import { Placement } from './Placement'
-import { WorkerFields } from './WorkerFields'
+import { readWorkerForm, WorkerForm } from './WorkerForm'
 
 /** The form inside RosterDialog: edit, rename or delete, then review the changes. */
 export function RosterEditor({
@@ -85,6 +84,7 @@ export function RosterEditor({
     <>
       <form
         hidden={!!pending}
+        autoComplete="off"
         onSubmit={(e) => {
           e.preventDefault()
           setError('')
@@ -92,10 +92,11 @@ export function RosterEditor({
           const get = (key: string) => String(data.get(key) ?? '').trim()
           try {
             if (worker) {
+              const form = readWorkerForm(e.currentTarget)
               const { updated, next } = withRoster(
-                updateWorker(roster, worker, headers.map(get)),
-                get('Roster'),
-                get('Cycle start'),
+                updateWorker(roster, worker, form.values),
+                form.roster,
+                form.cycleStart,
               )
               const fields = [
                 'department',
@@ -141,16 +142,7 @@ export function RosterEditor({
         }}
       >
         {worker ? (
-          <>
-            <Placement
-              mode="Edit"
-              roster={roster}
-              current={worker.department}
-              worker={worker}
-            />
-            <WorkerFields worker={worker} />
-            <RosterFields worker={worker} />
-          </>
+          <WorkerForm roster={roster} worker={worker} current={worker.department} />
         ) : (
           <label>
             <span>New name</span>

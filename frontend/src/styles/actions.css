@@ -7,18 +7,23 @@
     @apply mr-1 font-semibold whitespace-nowrap text-primary;
     font-variant-numeric: tabular-nums;
   }
+  /* "Save to database": always solid green, the same on every page. */
   .save-button {
-    @apply h-[34px];
+    @apply h-[34px] border-primary bg-primary text-white;
   }
+  .save-button:enabled:hover,
+  .save-button:enabled:active {
+    @apply border-primary-hover bg-primary-hover;
+  }
+  /* Nothing to save: still green, faded, never grey. */
   .save-button:disabled {
-    @apply cursor-default border-line bg-white text-muted opacity-100;
+    @apply cursor-not-allowed border-primary bg-primary text-white opacity-50;
   }
-  /* Saving is the one blue button, so it never blends in with the green actions. */
-  .save-button.has-changes {
-    @apply border-save bg-save text-white;
+  .save-button[aria-busy='true'] {
+    @apply cursor-progress opacity-100;
   }
-  .save-button.has-changes:enabled:hover {
-    @apply border-save-hover bg-save-hover;
+  .save-button .spin {
+    @apply animate-spin;
   }
   /* The unsaved count is amber. */
   .save-count {

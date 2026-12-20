@@ -35,25 +35,3 @@ export function SelectionBar({
     </div>
   )
 }
-
-/** "Select all · Unselect all", top right of a people table. */
-export function SelectAll({
-  all,
-  none,
-  disabled,
-}: {
-  all: () => void
-  none: () => void
-  disabled?: boolean
-}) {
-  return (
-    <span className="select-all">
-      <button type="button" disabled={disabled} onClick={all}>
-        Select all
-      </button>
-      <button type="button" disabled={disabled} onClick={none}>
-        Unselect all
-      </button>
-    </span>
-  )
-}

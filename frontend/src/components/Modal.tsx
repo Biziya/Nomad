@@ -22,7 +22,11 @@ export function Modal({
     <dialog
       aria-label={title}
       ref={ref}
-      onCancel={close}
+      onCancel={(e) => {
+        // Esc asks the page to close it, so a form can ask first.
+        e.preventDefault()
+        close()
+      }}
       onClick={(e) => e.target === ref.current && close()}
     >
       <section className="p-[22px]">

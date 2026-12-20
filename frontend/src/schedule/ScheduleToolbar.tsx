@@ -14,6 +14,8 @@ type Props = {
   names: string[]
   selected: string[]
   filter: (v: string[] | null) => void
+  /** Clears the column filters; only given while one is on. */
+  clearFilters?: () => void
 }
 export function ScheduleToolbar({
   month,
@@ -26,6 +28,7 @@ export function ScheduleToolbar({
   names,
   selected,
   filter,
+  clearFilters,
 }: Props) {
   return (
     <div className="toolbar line">
@@ -64,6 +67,11 @@ export function ScheduleToolbar({
         </button>
       </div>
       <div className="filters">
+        {clearFilters && (
+          <button type="button" className="clear-filters" onClick={clearFilters}>
+            Clear all filters
+          </button>
+        )}
         <label className="control">
           <Search />
           <input

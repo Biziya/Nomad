@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { Dropdown } from '../components/Dropdown'
 import { rosterKinds, type Worker } from './team'
 
-/** Roster (14/14, 5/4 or none) and cycle start, in the Edit worker form. */
-export function RosterFields({ worker }: { worker: Worker }) {
-  const [kind, setKind] = useState(worker.roster ?? '')
+/** Roster (14/14, 5/4 or none) and cycle start, in the Add and Edit worker form. */
+export function RosterFields({ worker }: { worker?: Worker }) {
+  const [kind, setKind] = useState(worker?.roster ?? '')
   return (
     <div className="roster-fields">
       <label>
@@ -29,7 +29,7 @@ export function RosterFields({ worker }: { worker: Worker }) {
             type="date"
             name="Cycle start"
             required
-            defaultValue={worker.cycleStart ?? ''}
+            defaultValue={worker?.cycleStart ?? ''}
           />
         </label>
       )}

@@ -80,14 +80,28 @@
   .people-search input {
     @apply h-[34px] w-[290px] max-w-full pl-[32px] text-[13px];
   }
-  .select-all {
-    @apply ml-auto flex gap-1;
+  /* "+ Add new worker": the one blue button on the page, at the toolbar's right end. */
+  .add-worker-button {
+    @apply ml-auto h-[34px] gap-[6px] rounded-lg border border-solid border-save bg-save px-[14px] text-[13px] font-semibold text-white transition-colors;
   }
-  .select-all button {
-    @apply h-8 rounded-[7px] border border-solid border-line bg-white px-[10px] text-[13px] font-semibold text-primary;
+  .add-worker-button:hover {
+    @apply border-save-hover bg-save-hover;
   }
-  .select-all button:enabled:hover {
-    @apply bg-primary-soft;
+  .add-worker-button svg {
+    @apply size-4;
+  }
+  /* A worker just added: highlighted for a few seconds. */
+  .people-table tr.flash {
+    animation: flash-row 4s ease-out;
+  }
+  @keyframes flash-row {
+    0%,
+    60% {
+      background: #fff3c4;
+    }
+  }
+  .add-worker {
+    @apply grid gap-[14px];
   }
   .people-table {
     @apply max-h-[64vh] overflow-auto rounded-[10px] border border-solid border-line bg-white;

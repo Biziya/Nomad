@@ -57,6 +57,7 @@ export function UserCard({
             {import.meta.env.DEV && choices.length > 1 ? (
               <Dropdown
                 id="access-level"
+                align="right"
                 value={role}
                 options={choices.map((r) => ({ value: r }))}
                 onChange={(r) => {

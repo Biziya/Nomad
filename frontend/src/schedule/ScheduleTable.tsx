@@ -10,6 +10,8 @@ import type { useWorkerDrag } from '../team/useWorkerDrag'
 import type { EditTarget } from '../team/RosterDialog'
 import type { Entry } from '../data'
 import { codeStyle } from '../components/Badge'
+import { ScheduleHead } from './ScheduleHead'
+import type { ScheduleFilters } from './useScheduleFilters'
 type Props = {
   frame: RefObject<HTMLDivElement | null>
   month: number
@@ -29,6 +31,8 @@ type Props = {
   conflicts: Set<string>
   /** Days ("id-day") that differ from the person's roster; a small corner mark. */
   exceptions: Set<string>
+  /** The column filters in the header. */
+  filters: ScheduleFilters
 }
 export function ScheduleTable({
   frame,
@@ -46,6 +50,7 @@ export function ScheduleTable({
   touched,
   conflicts,
   exceptions,
+  filters,
 }: Props) {
   const workers = useMemo(() => groups.flatMap((g) => g.employees), [groups])
   const range = useRowWindow(frame, workers.length, month)
@@ -69,59 +74,12 @@ export function ScheduleTable({
         onGotPointerCapture={pin}
         {...(guest ? {} : grid.events)}
       >
-        <thead>
-          <tr>
-            <th rowSpan={3} className="dept" aria-label="Department" />
-            <th rowSpan={3} className="dept team-col">
-              Team
-            </th>
-            <th rowSpan={3} className="title">
-              Job title
-            </th>
-            <th rowSpan={3} className="name">
-              Employee name
-            </th>
-            <th rowSpan={3} className="reg">
-              Worker ID
-            </th>
-            <th rowSpan={3} className="phone">
-              Phone number
-            </th>
-            <th className="month" colSpan={days.length}>
-              {months[month]}
-            </th>
-          </tr>
-          <tr>
-            {days.map((d) => (
-              <th key={d.day} className={d.css}>
-                {d.label}
-              </th>
-            ))}
-          </tr>
-          <tr>
-            {days.map((d) => (
-              <th
-                key={d.day}
-                aria-current={d.css === 'today' ? 'date' : undefined}
-                className={d.css}
-              >
-                {d.day}
-                {widths && (
-                  <span className="column-codes" aria-hidden="true">
-                    {widths[d.day - 1].map((code) => (
-                      <span
-                        key={code}
-                        className={code.length > 3 ? 'long' : ''}
-                      >
-                        {code}
-                      </span>
-                    ))}
-                  </span>
-                )}
-              </th>
-            ))}
-          </tr>
-        </thead>
+        <ScheduleHead
+          month={month}
+          days={days}
+          widths={widths}
+          filters={filters}
+        />
         {groups.map((g) => (
           <tbody key={g.name} className={'group' + g.index}>
             {g.employees.map((employee, i) => (
