@@ -71,7 +71,7 @@ others see. That only changes the screen; the API still treats them as a Develop
 - `src/team/`: people and teams: dialogs and drag and drop.
 - `src/import/`: the Import page: drop box, problems list, the editable timesheet grid, and the
   import draft (`importDraft.ts`) that keeps an upload while you visit other pages.
-- `src/settings/`: the shift code list and Add code.
+- `src/settings/`: the shift code table, Add / Edit code (one form), Delete and the edit rules (`codeEdits.ts`).
 - `src/components/`: shared pieces such as the header, sidebar, dialogs and toasts.
 - `src/shared/`: API calls, the undo stack and notifications.
 - `src/styles/`: CSS on top of Tailwind.
@@ -117,6 +117,11 @@ don't offer saved personal info (shared/formFields.ts; forms read them back by d
 Removed people (red) restores ticked
 people to their old team or a team you pick, or deletes them for good: that deletes them and
 their past schedule straight away and can't be undone. Back up the database before using it.
+
+**Settings.** The code table has a tick, No. (row number, not saved), Code, Утга and Description.
+Click a row to edit it; tick rows and press **Delete (n)** to delete them after a confirmation.
+A code in use (saved days in any year, days on screen, or S and R from rosters) can be
+neither deleted nor renamed. Undo and Redo, top left, cover add, edit and delete.
 
 **Colours.** Every colour comes from the named colours in `src/index.css`, so the app stays
 consistent; don't add new hex values. Green is the main action and the selection, red removes

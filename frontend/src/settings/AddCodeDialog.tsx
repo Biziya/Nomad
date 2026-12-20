@@ -1,106 +1,26 @@
-import { useState } from 'react'
 import type { Entry } from '../data'
 import { Modal } from '../components/Modal'
-
-const palette = [
-  '#bcf0cf',
-  '#ffe0a1',
-  '#fff2a5',
-  '#c9dcfa',
-  '#bcb7f5',
-  '#ffa9af',
-  '#adf1ef',
-  '#ebd8f5',
-]
+import { CodeForm } from './CodeForm'
+import { codeProblem } from './codeEdits'
 
 /** Add code: a new code with its colour and Mongolian and English descriptions. */
 export function AddCodeDialog({
-  lookup,
+  taken,
   add,
   onSave,
 }: {
-  lookup: Record<string, Entry>
+  /** Codes already shown or saved. */
+  taken: string[]
   add: (v: boolean) => void
   onSave: (item: Entry) => boolean
 }) {
-  const [error, setError] = useState('')
-  const [hex, setHex] = useState(palette[0])
   return (
     <Modal title="Add code" close={() => add(false)}>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault()
-          const values = new FormData(e.currentTarget)
-          const code = String(values.get('code')).trim().toUpperCase()
-          if (lookup[code]) return setError('That code is taken. Try another.')
-          setError('')
-          if (
-            onSave({
-              code,
-              mn: String(values.get('mn')).trim(),
-              en: String(values.get('en')).trim(),
-              color: hex,
-            })
-          )
-            add(false)
-        }}
-      >
-        <label>
-          <span>Code</span>
-          <input
-            onChange={() => setError('')}
-            name="code"
-            required
-            maxLength={5}
-            pattern="[A-Za-z0-9+]{1,5}"
-            title="Use letters, numbers or +"
-          />
-        </label>
-        <label>
-          <span>Утга</span>
-          <input name="mn" required pattern=".*\S.*" />
-        </label>
-        <label>
-          <span>Description</span>
-          <input name="en" required pattern=".*\S.*" />
-        </label>
-        <fieldset>
-          <legend>Color</legend>
-          {palette.map((color, i) => (
-            <input
-              key={color}
-              type="radio"
-              aria-label={'Color ' + (i + 1)}
-              name="preset"
-              value={color}
-              checked={hex.toLowerCase() === color}
-              onChange={() => setHex(color)}
-              style={{ background: color }}
-            />
-          ))}
-        </fieldset>
-        <label htmlFor="hex-color">
-          <span>Hex color</span>
-          <div className="hex">
-            <input
-              aria-label="Custom color"
-              type="color"
-              value={/^#[a-f0-9]{6}$/i.test(hex) ? hex : palette[0]}
-              onChange={(e) => setHex(e.target.value)}
-            />
-            <input
-              id="hex-color"
-              required
-              pattern="#[0-9a-fA-F]{6}"
-              placeholder="#12AB34"
-              value={hex}
-              onChange={(e) => setHex(e.target.value)}
-            />
-          </div>
-        </label>
-        {error && <p role="alert">{error}</p>}
-        <button className="primary">Add code</button>
-      </form>
+      <CodeForm
+        submit="Add code"
+        problem={(code) => codeProblem(code, taken)}
+        onSave={(item) => onSave(item) && add(false)}
+      />
     </Modal>
   )
 }

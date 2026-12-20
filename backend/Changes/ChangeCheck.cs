@@ -19,7 +19,8 @@ public static partial class ChangeCheck
         var codes = changes.Codes ?? [];
         var roster = changes.Roster ?? new RosterChanges();
         var removedCodes = changes.RemovedCodes ?? [];
-        if (cells.Count == 0 && codes.Count == 0 && roster.IsEmpty && removedCodes.Count == 0)
+        if (cells.Count == 0 && codes.Count == 0 && roster.IsEmpty && removedCodes.Count == 0
+            && (changes.EditedCodes ?? []).Count == 0)
             return "There is nothing to save.";
         if (removedCodes.Any(string.IsNullOrWhiteSpace)) return "A code to delete is blank.";
         if (removedCodes.FirstOrDefault(c => codes.Any(n => n.Code == c)) is { } both)
@@ -46,7 +47,27 @@ public static partial class ChangeCheck
         }
         if (codes.GroupBy(c => c.Code).FirstOrDefault(g => g.Count() > 1) is { } dup)
             return $"Code {dup.Key} is added twice.";
-        return RosterCheck.Problem(roster, cells);
+        return EditProblem(changes.EditedCodes ?? [], removedCodes) ?? RosterCheck.Problem(roster, cells);
+    }
+
+    private static string? EditProblem(IReadOnlyList<EditedCode> edited, IReadOnlyList<string> removed)
+    {
+        foreach (var code in edited)
+        {
+            if (string.IsNullOrWhiteSpace(code.Code) || string.IsNullOrWhiteSpace(code.NewCode))
+                return "An edited code is blank.";
+            if (code.NewCode != code.NewCode.Trim() || code.NewCode.Any(char.IsLower))
+                return $"Code {code.NewCode} must be upper case with no spaces around it.";
+            if (string.IsNullOrWhiteSpace(code.NameMn) || string.IsNullOrWhiteSpace(code.NameEn))
+                return $"Code {code.NewCode} needs both descriptions.";
+            if (!Color().IsMatch(code.Color ?? "")) return $"Code {code.NewCode} has colour \"{code.Color}\"; use #rrggbb.";
+            if (removed.Contains(code.Code)) return $"Code {code.Code} is both edited and deleted.";
+        }
+        if (edited.GroupBy(c => c.Code).FirstOrDefault(g => g.Count() > 1) is { } twice)
+            return $"Code {twice.Key} is edited twice.";
+        if (edited.GroupBy(c => c.NewCode).FirstOrDefault(g => g.Count() > 1) is { } same)
+            return $"Two codes are renamed to {same.Key}.";
+        return null;
     }
 
     [GeneratedRegex("^#[0-9a-fA-F]{6}$")]

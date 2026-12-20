@@ -19,6 +19,8 @@ public sealed class ChangesRepository(Database database)
         await using var tx = await connection.BeginTransactionAsync(cancel);
 
         var codes = await AddCodesAsync(connection, tx, changes.Codes ?? []);
+        // Edits go before the cells, so cells can use a code renamed in the same save.
+        var edited = await CodeEditor.EditAsync(connection, tx, changes.EditedCodes ?? []);
         var (newIds, people) = await RosterWriter.ApplyAsync(connection, tx, changes.Roster);
         var cells = (changes.Cells ?? []).Select(c => c.NewKey is { } key
                 ? c with
@@ -95,7 +97,7 @@ public sealed class ChangesRepository(Database database)
 
         var removedCodes = await RemoveCodesAsync(connection, tx, changes.RemovedCodes ?? []);
         await tx.CommitAsync(cancel);
-        return new SaveResult(cells.Count, codes, people, removedCodes);
+        return new SaveResult(cells.Count, codes, people, removedCodes, edited);
     }
 
     private sealed record DayNow(int Id, int Day, bool Stored, string Code, string? By, DateTime? At, string Roster);

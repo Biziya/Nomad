@@ -12,6 +12,29 @@
   .settings .badge {
     min-width: 60px;
   }
+  /* The code table: tick, No., and rows that open for editing. */
+  .code-table .tick {
+    @apply w-[38px] px-0 text-center;
+  }
+  .code-table input[type='checkbox'] {
+    @apply size-4 cursor-pointer align-middle accent-primary;
+  }
+  .code-table .number {
+    @apply w-[52px] text-right text-muted tabular-nums;
+  }
+  .code-table tbody tr:hover {
+    background: var(--color-hover);
+  }
+  .code-table tr.editable {
+    @apply cursor-pointer;
+  }
+  .code-table tr.ticked {
+    @apply bg-primary-tint;
+  }
+  .code-table tr.editable:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: -2px;
+  }
 
   /* Dialogs and forms */
   dialog {

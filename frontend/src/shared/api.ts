@@ -35,6 +35,8 @@ export type ApiCode = {
   nameEn: string
   color: string
   sortOrder: number
+  /** Saved schedule days using this code, in every year. */
+  uses?: number
 }
 /**
  * One year: each person's days are their roster with stored exceptions on
@@ -105,12 +107,21 @@ export type ChangeSet = {
   codes: { code: string; nameMn: string; nameEn: string; color: string }[]
   roster: RosterChangeSet
   removedCodes: string[]
+  /** Saved codes edited: code is the saved one, newCode equals it unless renamed. */
+  editedCodes: {
+    code: string
+    newCode: string
+    nameMn: string
+    nameEn: string
+    color: string
+  }[]
 }
 export type SaveResult = {
   cells: number
   codes: number
   people: number
   removed: number
+  edited?: number
 }
 export type Conflict = {
   employeeId: number

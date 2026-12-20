@@ -4,13 +4,15 @@ import type { Roster } from '../team/team'
 import type { RenameRecord } from './rosterChanges'
 
 /**
- * Unsaved edits: cells keyed "workerId-dayIndex", codes added or deleted since
+ * Unsaved edits: cells keyed "workerId-dayIndex", codes added, edited or deleted since
  * the last save, and the edited team (null = unchanged) with its renames.
  */
 export type Pending = {
   cells: Record<string, string>
   codes: Entry[]
   removedCodes: string[]
+  /** Saved codes edited on Settings, keyed by their saved code. */
+  editedCodes: Record<string, Entry>
   roster: Roster | null
   renames: RenameRecord[]
 }
@@ -19,6 +21,7 @@ export const nothingPending: Pending = {
   cells: {},
   codes: [],
   removedCodes: [],
+  editedCodes: {},
   roster: null,
   renames: [],
 }
@@ -44,6 +47,7 @@ export function pendingCount(pending: Pending, base: Base, team: number) {
     changedCells(pending.cells, base).length +
     pending.codes.length +
     pending.removedCodes.length +
+    Object.keys(pending.editedCodes).length +
     team
   )
 }
@@ -80,6 +84,13 @@ export function toChangeSet(
     year,
     roster,
     removedCodes: pending.removedCodes,
+    editedCodes: Object.entries(pending.editedCodes).map(([code, e]) => ({
+      code,
+      newCode: e.code,
+      nameMn: e.mn,
+      nameEn: e.en,
+      color: e.color,
+    })),
     cells: changedCells(pending.cells, base)
       .filter((c) => !gone.has(c.id))
       .map((c) => ({

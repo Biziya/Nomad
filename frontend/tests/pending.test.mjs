@@ -38,6 +38,9 @@ const pending = {
     '11-2': '', // already empty: not a change
   },
   removedCodes: [],
+  editedCodes: {
+    V: { code: 'VV', mn: 'Чөлөө', en: 'Leave', color: '#bcf0cf' },
+  },
   codes: [{ code: 'YY', mn: 'Шинэ', en: 'New', color: '#abcdef' }],
 }
 
@@ -46,10 +49,15 @@ test('only cells that differ from the database count as changes', () => {
     { id: '11', day: 0, before: 'UB', after: 'R' },
     { id: '12', day: 1, before: '', after: 'S' },
   ])
-  assert.equal(pendingCount(pending, base, 0), 3)
+  assert.equal(pendingCount(pending, base, 0), 4)
   assert.equal(
     pendingCount(
-      { cells: { '11-0': 'UB' }, codes: [], removedCodes: [] },
+      {
+        cells: { '11-0': 'UB' },
+        codes: [],
+        removedCodes: [],
+        editedCodes: {},
+      },
       base,
       0,
     ),
@@ -62,6 +70,15 @@ test('the save request carries before, after and new codes', () => {
     year: 2026,
     roster: noTeam,
     removedCodes: [],
+    editedCodes: [
+      {
+        code: 'V',
+        newCode: 'VV',
+        nameMn: 'Чөлөө',
+        nameEn: 'Leave',
+        color: '#bcf0cf',
+      },
+    ],
     cells: [
       { employeeId: 11, day: 0, before: 'UB', after: 'R' },
       { employeeId: 12, day: 1, before: '', after: 'S' },

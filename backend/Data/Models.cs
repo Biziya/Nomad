@@ -28,7 +28,8 @@ public sealed record RemovedEmployee(
     string Department, string Team, bool TeamActive, DateTime RemovedAt,
     string? JobTitle = null, string? RegisterNo = null);
 
-public sealed record ShiftCode(string Code, string NameMn, string NameEn, string Color, int SortOrder);
+/// <summary>A shift code; Uses counts the schedule days saved with it, in every year.</summary>
+public sealed record ShiftCode(string Code, string NameMn, string NameEn, string Color, int SortOrder, int Uses = 0);
 
 public sealed record Roster(
     IReadOnlyList<Department> Departments, IReadOnlyList<Team> Teams, IReadOnlyList<Employee> Employees);
