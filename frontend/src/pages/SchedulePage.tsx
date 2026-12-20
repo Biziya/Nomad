@@ -31,6 +31,9 @@ export function SchedulePage() {
         names={w.roster.departments}
         selected={w.selected}
         filter={w.filter}
+        clearFilters={
+          w.columnFilters.active ? w.columnFilters.clear : undefined
+        }
       />
       <SelectionBar
         guest={guest}
@@ -58,6 +61,7 @@ export function SchedulePage() {
         touched={w.touched}
         conflicts={w.saver.conflicts}
         exceptions={w.view.exceptions}
+        filters={w.columnFilters}
       />
       {!guest && grid.editing && (
         <CodePicker

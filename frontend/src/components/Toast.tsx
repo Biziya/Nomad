@@ -77,6 +77,18 @@ function Toast({ item, dismiss }: { item: Notice; dismiss: Dismiss }) {
       >
         <strong className="font-semibold">{item.title ?? title}</strong>
         <span className="opacity-90">{item.message}</span>
+        {item.action && (
+          <button
+            type="button"
+            className="justify-self-start p-0 font-semibold text-inherit underline underline-offset-2"
+            onClick={() => {
+              item.action!.run()
+              dismiss(item.id)
+            }}
+          >
+            {item.action.label}
+          </button>
+        )}
       </div>
       <button
         type="button"

@@ -28,11 +28,8 @@
     @apply text-subtle;
   }
   .dropdown-list {
-    @apply absolute top-[calc(100%+4px)] left-0 z-30 m-0 max-h-[260px] min-w-full list-none overflow-auto rounded-[10px] border border-solid border-line bg-white p-1 text-[13px];
+    @apply fixed z-[60] m-0 max-h-[260px] list-none overflow-auto rounded-[10px] border border-solid border-line bg-white p-1 text-[13px];
     box-shadow: 0 10px 30px #14233426;
-  }
-  .dropdown[data-up] .dropdown-list {
-    @apply top-auto bottom-[calc(100%+4px)];
   }
   .dropdown-list li {
     @apply flex cursor-pointer items-center gap-2 rounded-[7px] py-[7px] pr-3 pl-2 whitespace-nowrap text-ink;

@@ -41,8 +41,8 @@ every pull request. Try your change against `nomad_test`, never the real databas
 
 ## How saving works
 
-Your edits show at once with an amber mark, and the blue **Save to database** button in the
-header counts them. Nothing reaches the database until you press it (or Ctrl+S); then everything
+Your edits show at once with an amber mark, and the green **Save to database** button in the
+header counts them (it is faded while there is nothing to save). Nothing reaches the database until you press it (or Ctrl+S); then everything
 is saved in one go, or nothing is. Undo and redo (Ctrl+Z, Ctrl+Y) work until you save.
 
 If someone else saved the same day first, nothing is saved. That day gets a red outline and shows
@@ -106,14 +106,20 @@ and unique. Register No is optional: 10 capitals and digits (like УБ90010112),
 
 **People & teams.** Departments & teams has a checkbox per worker and per team; the bar above the
 list moves the ticked people to another department / team or removes them, each with one review.
-All workers lists everyone in one table with the same bar. Removed people (red) restores ticked
+All workers lists everyone in one table with the same bar, and **+ Add new worker** (blue) opens
+the worker form in a pop-up (the same form as Edit worker). On All workers and Removed people
+every column sorts (click its name) and filters (its ▾ arrow): an Excel-style menu of the
+column's values that follows the other filters. The header checkbox ticks every row shown.
+The Schedule has the same filter on its Department, Team, Job title, Employee name and Worker ID
+columns; they hide people and stay until you clear them (sessionStorage). Worker form fields
+have made-up names so browsers don't offer saved personal info. Removed people (red) restores ticked
 people to their old team or a team you pick, or deletes them for good: that deletes them and
 their past schedule straight away and can't be undone. Back up the database before using it.
 
 **Colours.** Every colour comes from the named colours in `src/index.css`, so the app stays
 consistent; don't add new hex values. Green is the main action and the selection, red removes
-or clears, and amber only marks unsaved edits. Blue is kept for Save to database alone, so it
-always stands out.
+or clears, and amber only marks unsaved edits. Save to database is always solid green (faded
+when there is nothing to save); blue is kept for + Add new worker.
 
 **Buttons.** There are four styles in `src/styles/buttons.css`: primary (solid green, the one
 main action in a place), secondary (grey outline), danger (red) and icon-only. Bar buttons are

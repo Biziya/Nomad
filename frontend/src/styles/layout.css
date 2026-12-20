@@ -119,9 +119,6 @@
     @apply h-auto w-auto gap-1 rounded-[6px] border-0 bg-transparent px-[6px] py-[2px] text-[14px];
     box-shadow: none;
   }
-  .access-level .dropdown-list {
-    @apply right-0 left-auto text-left;
-  }
 
   .schedule td button[aria-pressed='true'] {
     cursor: move;

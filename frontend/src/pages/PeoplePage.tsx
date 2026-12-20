@@ -2,14 +2,15 @@ import { useWorkspace } from '../app/workspace'
 import { ManageTeam } from '../team/ManageTeam'
 import { mergeRoster } from '../team/team'
 
-/** People & teams (managers): departments and teams, add a worker, all workers, removed people. */
+/** People & teams (managers): departments and teams, all workers, removed people. */
 export function PeoplePage() {
-  const { roster, team, controls, selected, filter } = useWorkspace()
+  const { roster, team, controls, selected, filter, notify } = useWorkspace()
   return (
     <div className="people-page">
       <ManageTeam
         key={team.revision}
         controls={controls}
+        notify={notify}
         drag={team.drag}
         roster={roster}
         edit={team.setTarget}

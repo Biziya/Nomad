@@ -1,7 +1,11 @@
 import { useMemo, useState } from 'react'
 import { useToast } from '../shared/useToast'
 import { useUndo } from '../shared/useUndo'
-import { groupWorkers } from '../schedule/groups'
+import { filterGroups, groupWorkers } from '../schedule/groups'
+import {
+  scheduleFilters,
+  useScheduleFilters,
+} from '../schedule/useScheduleFilters'
 import { today, monthDays, daysIn } from '../schedule/calendar'
 import { useRange } from '../schedule/useRange'
 import { validateSchedule } from '../schedule/rules'
@@ -73,7 +77,9 @@ export function useWorkspaceState({
     () => Object.fromEntries(entries.map((c) => [c.code, c])),
     [entries],
   )
-  const groups = useMemo(
+  const columns = useScheduleFilters()
+  // Everyone the search and departments show, then the column filters.
+  const pool = useMemo(
     () =>
       groupWorkers(
         roster,
@@ -83,6 +89,10 @@ export function useWorkspaceState({
         daysIn(year),
       ),
     [roster, selected, query, view, year],
+  )
+  const groups = useMemo(
+    () => filterGroups(pool, columns.filters),
+    [pool, columns.filters],
   )
   const touched = useMemo(() => touchedPeople(unsaved.team), [unsaved.team])
   const days = useMemo(() => monthDays(year, month), [year, month])
@@ -104,6 +114,11 @@ export function useWorkspaceState({
     }
   }
   const grid = useRange(rows, days[0].index, days.length, cells, saveCells)
+  const columnFilters = scheduleFilters(
+    columns,
+    pool.flatMap((g) => g.employees),
+    grid.reset,
+  )
   const route = useRoute({ guest, manager }, () => grid.reset())
   const saver = useSave({ unsaved, roster, notify, reload, year, undoStack })
   // The one Save to database (header, Ctrl+S): unsaved edits first; on the
@@ -172,6 +187,8 @@ export function useWorkspaceState({
     selected,
     filter,
     groups,
+    /** Schedule column filters (Department, Team, Job title, name, Worker ID). */
+    columnFilters,
     rows,
     days,
     touched,

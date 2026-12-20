@@ -11,6 +11,7 @@
 @import './styles/actions.css';
 @import './styles/preview.css';
 @import './styles/people.css';
+@import './styles/filters.css';
 
 @source not './shifts.json';
 

@@ -40,7 +40,7 @@ export function Placement({
         <label>
           <span>New department name</span>
           <input type="hidden" name="newDepartment" value="yes" />
-          <input name="Department" required />
+          <input name="Department" required autoComplete="off" />
         </label>
       )}
       {mode !== 'Team' && options.length > 0 && (
@@ -61,7 +61,7 @@ export function Placement({
         <label>
           <span>New team name</span>
           <input type="hidden" name="newTeam" value="yes" />
-          <input name="Team" required />
+          <input name="Team" required autoComplete="off" />
         </label>
       )}
     </>

@@ -1,13 +1,7 @@
-import {
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react'
+import { useCallback, useEffect, useId, useState, type ReactNode } from 'react'
 import { Check, ChevronDown } from 'lucide-react'
 import { dropdownKey } from './dropdownKeys'
+import { usePortalMenu } from './usePortalMenu'
 
 export type DropdownOption = { value: string; label?: ReactNode; text?: string }
 
@@ -27,6 +21,7 @@ export function Dropdown({
   placeholder = 'Choose…',
   disabled,
   className = '',
+  align = 'left',
 }: {
   value: string
   options: DropdownOption[]
@@ -40,45 +35,31 @@ export function Dropdown({
   placeholder?: string
   disabled?: boolean
   className?: string
+  /** Line the list up with the button's right edge instead of its left. */
+  align?: 'left' | 'right'
 }) {
   const id = useId()
-  const root = useRef<HTMLDivElement>(null)
   const chosen = options.findIndex((o) => o.value === value)
   const [state, setState] = useState({ open: false, active: chosen })
   const texts = options.map((o) => o.text ?? o.value)
   const shown = options[chosen]
 
-  // Clicking anywhere else closes it.
-  useEffect(() => {
-    if (!state.open) return
-    const away = (e: PointerEvent) => {
-      if (!root.current?.contains(e.target as Node))
-        setState((s) => ({ ...s, open: false }))
-    }
-    document.addEventListener('pointerdown', away)
-    return () => document.removeEventListener('pointerdown', away)
-  }, [state.open])
-
-  // Open upwards when the list would run past the bottom of its window,
-  // popover card or the page, and there is room above.
-  const [up, setUp] = useState(false)
-  useLayoutEffect(() => {
-    const list = root.current?.querySelector('.dropdown-list')
-    if (!state.open || !list) return setUp(false)
-    const box = list.getBoundingClientRect()
-    const frame = root.current!.closest('dialog, [popover]')
-    const bottom = frame ? frame.getBoundingClientRect().bottom : innerHeight
-    const top = root.current!.getBoundingClientRect().top
-    setUp(box.bottom > bottom - 4 && top - box.height > 8)
-  }, [state.open])
+  // The list sits in a portal above sticky headers; clicking elsewhere,
+  // scrolling or resizing closes it.
+  const shut = useCallback(() => setState((s) => ({ ...s, open: false })), [])
+  const menu = usePortalMenu<HTMLDivElement, HTMLUListElement>(
+    state.open,
+    shut,
+    align,
+  )
 
   // Keep the highlighted item in view while moving with the keyboard.
   useEffect(() => {
     if (state.open)
-      root.current
+      menu.menu.current
         ?.querySelector('[data-active]')
         ?.scrollIntoView({ block: 'nearest' })
-  }, [state])
+  }, [state, menu.menu])
 
   function pick(at: number) {
     setState({ open: false, active: at })
@@ -87,10 +68,10 @@ export function Dropdown({
 
   return (
     <div
-      ref={root}
+      ref={menu.anchor}
       className={'dropdown ' + className}
       data-open={state.open || undefined}
-      data-up={up || undefined}
+      data-up={(state.open && menu.up) || undefined}
     >
       {name !== undefined && <input type="hidden" name={name} value={value} />}
       <button
@@ -126,8 +107,15 @@ export function Dropdown({
         </span>
         <ChevronDown aria-hidden="true" />
       </button>
-      {state.open && (
-        <ul id={id} role="listbox" className="dropdown-list" tabIndex={-1}>
+      {menu.portal(
+        <ul
+          ref={menu.menu}
+          id={id}
+          role="listbox"
+          className="dropdown-list"
+          tabIndex={-1}
+          style={menu.style}
+        >
           {options.map((o, i) => (
             <li
               key={o.value}
@@ -143,7 +131,7 @@ export function Dropdown({
               {o.label ?? o.value}
             </li>
           ))}
-        </ul>
+        </ul>,
       )}
     </div>
   )
