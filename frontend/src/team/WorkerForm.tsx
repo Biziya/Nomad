@@ -6,7 +6,7 @@ import { RosterFields } from './RosterFields'
 
 /**
  * The one worker form, for Add new worker and Edit worker: Department, Team,
- * Surname*, Given name*, Worker ID*, Register No, Work phone, Job title and
+ * Surname*, Given name*, Worker ID, Register No, Work phone, Job title and
  * Roster. Put it inside a <form autoComplete="off">; readWorkerForm reads it.
  */
 export function WorkerForm({

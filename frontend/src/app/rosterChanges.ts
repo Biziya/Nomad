@@ -1,4 +1,4 @@
-import type { PersonValues, RosterChangeSet } from '../shared/api'
+import type { PersonValues, RosterChangeSet, RosterOrder } from '../shared/api'
 import type { Roster, Unit, Worker } from '../team/team'
 // A copy of pending.ts's isSaved: Node's test runner can't follow a runtime import without its extension.
 const isSaved = (id: string) => /^\d+$/.test(id)
@@ -71,13 +71,84 @@ const values = (w: Worker): PersonValues => ({
   team: w.team,
   surname: w.surname,
   givenName: w.givenName,
-  workerId: w.workerId,
+  workerId: w.workerId || null,
   workPhone: w.phone || null,
   roster: w.roster || null,
   cycleStart: w.cycleStart || null,
   jobTitle: w.jobTitle || null,
   registerNo: w.registerNo || null,
 })
+
+function orderOf(roster: Roster): RosterOrder {
+  const people = new Map<string, string[]>()
+  for (const w of roster.workers) {
+    const key = unitKey(w.department, w.team)
+    if (!people.has(key)) people.set(key, [])
+    people.get(key)!.push(w.id)
+  }
+  return {
+    departments: roster.departments,
+    teams: roster.departments.flatMap((department) =>
+      roster.teams
+        .filter((t) => t.department === department)
+        .map((t) => ({
+          ...t,
+          people: people.get(unitKey(department, t.name)) ?? [],
+        })),
+    ),
+  }
+}
+
+// Removals keep relative order. Newly created items normally append.
+function reordered<T>(items: T[], original: T[]) {
+  const rank = new Map(original.map((v, i) => [v, i]))
+  let last = -1
+  return items.some((item) => {
+    const i = rank.get(item) ?? original.length
+    const changed = i < last
+    last = i
+    return changed
+  })
+}
+
+function orderChange(
+  base: Roster,
+  next: Roster,
+  from: ReturnType<typeof origins>,
+) {
+  const before = orderOf(base)
+  const after = orderOf(next)
+  if (
+    reordered(
+      next.departments.map((d) => from.departments.get(d)),
+      base.departments,
+    )
+  )
+    return { before, after }
+  for (const d of next.departments) {
+    const units = next.teams.filter((t) => t.department === d)
+    if (
+      reordered(
+        units.map((t) => from.teams.get(unitKey(d, t.name))),
+        base.teams,
+      )
+    )
+      return { before, after }
+  }
+  for (const team of after.teams) {
+    const old = from.teams.get(unitKey(team.department, team.name))
+    const previous =
+      before.teams.find(
+        (t) => t.department === old?.department && t.name === old.name,
+      )?.people ?? []
+    const members = new Set(previous)
+    if (
+      reordered(team.people, previous) ||
+      team.people.some((id) => isSaved(id) && !members.has(id))
+    )
+      return { before, after }
+  }
+}
 
 /** The team part of a Save: what differs between the database's roster and the screen's. */
 export function rosterChanges(
@@ -102,6 +173,7 @@ export function rosterChanges(
   const kept = new Set(next.workers.map((w) => w.id))
   const units = new Set(next.teams.map((t) => unitKey(t.department, t.name)))
   return {
+    order: orderChange(base, next, from),
     // A saved id the database didn't list is a removed person coming back.
     restoredEmployees: next.workers
       .filter((w) => isSaved(w.id) && !saved.has(w.id))
@@ -172,7 +244,10 @@ export function rosterChanges(
 
 /** Rows to mark as unsaved in the grid: new people (by key) and edited ones. */
 export function touchedPeople(set: RosterChangeSet) {
+  const before = set.order?.before.teams.flatMap((t) => t.people) ?? []
+  const after = set.order?.after.teams.flatMap((t) => t.people) ?? []
   return new Set([
+    ...after.filter((id, i) => before[i] !== id),
     ...set.newEmployees.map((e) => e.key),
     ...set.employeeEdits.map((e) => String(e.id)),
   ])
@@ -180,6 +255,7 @@ export function touchedPeople(set: RosterChangeSet) {
 
 export function rosterCount(set: RosterChangeSet) {
   return (
+    (set.order ? 1 : 0) +
     set.departments.length +
     set.teams.length +
     set.renames.length +

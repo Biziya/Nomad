@@ -10,14 +10,14 @@ public sealed class RosterRepository(Database database)
         await using var connection = await database.OpenAsync(cancel);
         using var results = await connection.QueryMultipleAsync(new CommandDefinition("""
             SELECT id, name, sort_order AS SortOrder
-              FROM departments WHERE archived_at IS NULL ORDER BY sort_order, name;
+              FROM departments WHERE archived_at IS NULL ORDER BY sort_order, id;
             SELECT id, department_id AS DepartmentId, name
-              FROM teams WHERE archived_at IS NULL ORDER BY department_id, id;
+              FROM teams WHERE archived_at IS NULL ORDER BY department_id, sort_order, id;
             SELECT id, team_id AS TeamId, surname, given_name AS GivenName,
                    worker_id AS WorkerId, work_phone AS WorkPhone,
                    roster, to_char(cycle_start, 'YYYY-MM-DD') AS CycleStart, job_title AS JobTitle,
                    register_no AS RegisterNo
-              FROM employees WHERE archived_at IS NULL ORDER BY team_id, id;
+              FROM employees WHERE archived_at IS NULL ORDER BY team_id, sort_order, id;
             """, cancellationToken: cancel));
         return new Roster(
             (await results.ReadAsync<Department>()).AsList(),

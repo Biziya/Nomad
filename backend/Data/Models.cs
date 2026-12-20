@@ -12,7 +12,7 @@ public sealed record Team(int Id, int DepartmentId, string Name);
 /// 10-character register number.
 /// </summary>
 public sealed record Employee(
-    int Id, int TeamId, string Surname, string GivenName, string WorkerId, string? WorkPhone,
+    int Id, int TeamId, string Surname, string GivenName, string? WorkerId, string? WorkPhone,
     string? Roster = null, string? CycleStart = null, string? JobTitle = null, string? RegisterNo = null);
 
 /// <summary>The rosters a person can follow, and their site and rest days.</summary>
@@ -24,7 +24,7 @@ public static class Rosters
 
 /// <summary>A removed person; TeamActive is false when their team was removed too.</summary>
 public sealed record RemovedEmployee(
-    int Id, string Surname, string GivenName, string WorkerId, string? WorkPhone,
+    int Id, string Surname, string GivenName, string? WorkerId, string? WorkPhone,
     string Department, string Team, bool TeamActive, DateTime RemovedAt,
     string? JobTitle = null, string? RegisterNo = null);
 

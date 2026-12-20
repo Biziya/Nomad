@@ -63,3 +63,65 @@ export function affectedRows<T>(rows: T[], ...ranges: Range[]) {
   const boxes = ranges.map(bounds)
   return rows.filter((_, i) => boxes.some((b) => i >= b.top && i <= b.bottom))
 }
+
+type GridRow = Pick<Employee, 'id' | 'days'>
+
+export function blockFromRange(
+  rows: GridRow[],
+  offset: number,
+  changes: Changes,
+  range: Range,
+) {
+  const { top, bottom, left, right } = bounds(range)
+  return rows.slice(top, bottom + 1).map((row) =>
+    Array.from({ length: right - left + 1 }, (_, i) => {
+      const day = offset + left + i
+      return changes[row.id + '-' + day] ?? row.days[day] ?? ''
+    }),
+  )
+}
+
+export function readBlock(text: string) {
+  // Excel terminates the final row with CRLF. Do not trim empty cells.
+  return text
+    .replace(/\r\n?/g, '\n')
+    .replace(/\n$/, '')
+    .split('\n')
+    .map((line) => line.split('\t').map((cell) => cell.trim()))
+}
+
+export function pasteBlock(
+  rows: GridRow[],
+  offset: number,
+  width: number,
+  changes: Changes,
+  selection: Range,
+  block: string[][],
+  codes: Set<string>,
+) {
+  const height = block.length
+  const columns = block[0]?.length
+  if (!columns || block.some((row) => row.length !== columns))
+    throw Error('Copy a rectangular block of cells.')
+  const unknown = new Set(
+    block.flat().filter((code) => code && !codes.has(code)),
+  )
+  if (unknown.size)
+    throw Error(
+      'Unknown shift codes: ' +
+        [...unknown].join(', ') +
+        '. Nothing was pasted.',
+    )
+  const { top, bottom, left, right } = bounds(selection)
+  const end = {
+    row: Math.min(rows.length - 1, Math.max(bottom, top + height - 1)),
+    col: Math.min(width - 1, Math.max(right, left + columns - 1)),
+  }
+  const range = { start: { row: top, col: left }, end }
+  const next = { ...changes }
+  each(range, ({ row, col }) => {
+    next[rows[row].id + '-' + (offset + col)] =
+      block[(row - top) % height][(col - left) % columns]
+  })
+  return { next, range, count: (end.row - top + 1) * (end.col - left + 1) }
+}

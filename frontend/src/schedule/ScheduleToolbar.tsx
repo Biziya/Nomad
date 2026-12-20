@@ -1,8 +1,10 @@
-import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
+import { ChevronLeft, ChevronRight, GripVertical, Search } from 'lucide-react'
 import { DepartmentFilter } from './DepartmentFilter'
+import { ExportButton } from './ExportButton'
 import { MonthPicker } from './MonthPicker'
 import { today, thisYear, firstYear, lastYear, stepMonth } from './calendar'
 type Props = {
+  arrange?: { active: boolean; disabled: boolean; toggle: () => void }
   month: number
   year: number
   /** Opens a month, maybe in another year (asks first if edits are unsaved). */
@@ -18,6 +20,7 @@ type Props = {
   clearFilters?: () => void
 }
 export function ScheduleToolbar({
+  arrange,
   month,
   year,
   go,
@@ -65,10 +68,29 @@ export function ScheduleToolbar({
             month: 'short',
           })}
         </button>
+        {arrange && (
+          <button
+            className="control aria-pressed:bg-primary-soft aria-pressed:text-primary"
+            aria-pressed={arrange.active}
+            disabled={arrange.disabled}
+            title={
+              arrange.disabled
+                ? 'Clear search and filters to arrange'
+                : undefined
+            }
+            onClick={arrange.toggle}
+          >
+            <GripVertical /> Arrange order
+          </button>
+        )}
       </div>
       <div className="filters">
         {clearFilters && (
-          <button type="button" className="clear-filters" onClick={clearFilters}>
+          <button
+            type="button"
+            className="clear-filters"
+            onClick={clearFilters}
+          >
             Clear all filters
           </button>
         )}
@@ -93,6 +115,7 @@ export function ScheduleToolbar({
             filter(next.length === names.length ? null : next)
           }}
         />
+        <ExportButton />
       </div>
     </div>
   )

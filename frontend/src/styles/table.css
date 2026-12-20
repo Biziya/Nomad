@@ -107,7 +107,11 @@
     @apply text-[11px];
     background: var(--tint);
     color: var(--ink);
+    font-weight: 650;
     letter-spacing: 1.4px;
+  }
+  .schedule .rename {
+    font-weight: inherit;
   }
   .dept span {
     writing-mode: vertical-rl;
@@ -131,14 +135,14 @@
   tbody .phone,
   tbody .reg {
     background: color-mix(in srgb, var(--tint) 40%, white);
-    font-weight: 530;
+    font-weight: 600;
   }
   tbody .title,
   tbody .reg,
   tbody .phone {
-    color: var(--color-muted);
+    color: var(--color-ink);
     font-size: 11.5px;
-    font-weight: 440;
+    font-weight: 500;
   }
   tbody + tbody tr:first-child > * {
     border-top: 1px solid var(--color-line-strong);
@@ -165,7 +169,7 @@
   .schedule td button,
   .column-codes span {
     @apply w-full p-0 text-[11px] whitespace-nowrap;
-    font-weight: 560;
+    font-weight: 650;
   }
   @media (max-width: 1460px) {
     .schedule td button,
@@ -250,5 +254,22 @@
   /* The person's roster (14/14 or 5/4) after their name. */
   .roster-tag {
     @apply ml-[6px] rounded-[4px] bg-primary-tint px-[4px] py-px text-[10px] font-semibold whitespace-nowrap text-primary;
+  }
+}
+
+@layer components {
+  .schedule tr[data-placement='above'] td button,
+  .schedule [data-placement='above'],
+  .schedule tr[data-placement='above'] > :not(.dept) {
+    box-shadow: inset 0 2px var(--color-primary);
+  }
+  .schedule tr[data-placement='below'] td button,
+  .schedule [data-placement='below'],
+  .schedule tr[data-placement='below'] > :not(.dept) {
+    box-shadow: inset 0 -2px var(--color-primary);
+  }
+  .schedule .dept [data-grip] {
+    @apply sticky top-[90px] mx-auto flex;
+    z-index: 1;
   }
 }

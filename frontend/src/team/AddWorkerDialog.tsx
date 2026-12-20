@@ -47,7 +47,7 @@ export function AddWorkerDialog({
   function save(target: HTMLFormElement) {
     const { values, roster: kind, cycleStart, newDepartment, newTeam } =
       readWorkerForm(target)
-    const [department, surname, givenName, id, , team] = values
+    const [department, surname, givenName, , , team] = values
     const names = roster.departments
     if (
       newDepartment &&
@@ -57,8 +57,8 @@ export function AddWorkerDialog({
     if (!team) return setProblem('Enter a team name.')
     if (newTeam && findTeam(roster.teams, department, team))
       return setProblem('This team already exists.')
-    if (!surname || !givenName || !id)
-      return setProblem('Enter a surname, given name and worker ID.')
+    if (!surname || !givenName)
+      return setProblem('Enter a surname and given name.')
     try {
       const batch = parseTeam(
         [headers, values],

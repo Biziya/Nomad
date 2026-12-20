@@ -1,3 +1,4 @@
+import { renameDepartment, renameTeam } from './rename'
 import { Trash2 } from 'lucide-react'
 import { Review, type Change } from '../components/Review'
 import { useState } from 'react'
@@ -6,8 +7,6 @@ import {
   headers,
   updateWorker,
   withRoster,
-  renameDepartment,
-  renameTeam,
   removeEmpty,
   removeWorker,
   type Roster,

@@ -32,13 +32,13 @@ public static class RosterCheck
             var who = $"{p.Surname} {p.GivenName}".Trim();
             if ((string.IsNullOrWhiteSpace(p.Surname) && !noSurname) || string.IsNullOrWhiteSpace(p.GivenName))
                 return $"Person {p.WorkerId} needs a surname and given name.";
-            if (string.IsNullOrWhiteSpace(p.WorkerId)) return $"{who} has no worker ID.";
             if (string.IsNullOrWhiteSpace(p.Department) || string.IsNullOrWhiteSpace(p.Team)) return $"{who} needs a team.";
             if (RosterProblem(p.Roster, p.CycleStart) is { } problem) return $"{who}: {problem}";
             if (phone && PhoneProblem(p.WorkPhone) is { } wrong) return $"{who}: {wrong}";
             if (RegisterNoProblem(p.RegisterNo) is { } bad) return $"{who}: {bad}";
         }
-        if (people.Select(p => p.Values).GroupBy(p => p.WorkerId).FirstOrDefault(g => g.Count() > 1) is { } twice)
+        if (people.Select(p => p.Values.WorkerId?.Trim()).Where(id => !string.IsNullOrEmpty(id))
+                .GroupBy(id => id).FirstOrDefault(g => g.Count() > 1) is { } twice)
             return $"Worker ID {twice.Key} is used twice.";
         if (people.Select(p => p.Values.RegisterNo?.Trim().ToUpperInvariant() ?? "").Where(n => n != "")
                 .GroupBy(n => n).FirstOrDefault(g => g.Count() > 1) is { } sameNumber)
@@ -66,11 +66,19 @@ public static class RosterCheck
         var keys = (roster.NewEmployees ?? []).Select(p => p.Key).ToList();
         if (keys.Any(string.IsNullOrWhiteSpace) || keys.Distinct().Count() != keys.Count)
             return "Each new person needs a different key.";
+        if (roster.Order is { } order && (!Valid(order.Before) || !Valid(order.After)))
+            return "The schedule order is incomplete. Refresh and try again.";
         var known = keys.ToHashSet();
         if (cells.FirstOrDefault(c => c.NewKey is { } k && !known.Contains(k)) is { } orphan)
             return $"A cell names new person \"{orphan.NewKey}\", who isn't in this save.";
         return null;
     }
+
+    private static bool Valid(RosterOrder? order) =>
+        order is { Departments: not null, Teams: not null } &&
+        !order.Departments.Any(string.IsNullOrWhiteSpace) &&
+        order.Teams.All(t => t is { People: not null } && !string.IsNullOrWhiteSpace(t.Department)
+            && !string.IsNullOrWhiteSpace(t.Name) && !t.People.Any(string.IsNullOrWhiteSpace));
 
     /// <summary>A work phone is empty or exactly 8 digits.</summary>
     public static string? PhoneProblem(string? phone)

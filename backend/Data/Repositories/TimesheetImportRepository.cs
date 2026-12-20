@@ -90,6 +90,7 @@ public sealed class TimesheetImportRepository(Database database, IReadOnlyList<A
             SELECT e.id, e.worker_id AS RegisterNo, e.given_name AS GivenName, e.surname, e.job_title AS JobTitle,
                    d.name AS Department, t.name AS Team, e.archived_at IS NOT NULL AS Removed
               FROM employees e JOIN teams t ON t.id = e.team_id JOIN departments d ON d.id = t.department_id
+             WHERE NULLIF(btrim(e.worker_id), '') IS NOT NULL
             """, transaction: tx);
         var codes = await connection.QueryAsync<KnownCode>(
             "SELECT code, name_mn AS NameMn, name_en AS NameEn, color FROM shift_codes ORDER BY sort_order, code", transaction: tx);
@@ -138,7 +139,7 @@ public sealed class TimesheetImportRepository(Database database, IReadOnlyList<A
             new { departmentId, GeneralTeam }, tx);
         if (teamId is { } existing) return existing;
         var made = await connection.ExecuteScalarAsync<int>(
-            "INSERT INTO teams (department_id, name) VALUES (@departmentId, @GeneralTeam) RETURNING id", new { departmentId, GeneralTeam }, tx);
+            "INSERT INTO teams (department_id, name, sort_order) SELECT @departmentId, @GeneralTeam, coalesce(max(sort_order), 0) + 1 FROM teams RETURNING id", new { departmentId, GeneralTeam }, tx);
         undo.Team = made;
         return made;
     }
@@ -154,8 +155,8 @@ public sealed class TimesheetImportRepository(Database database, IReadOnlyList<A
             if (p.Status == PreviewPerson.New)
             {
                 var id = await connection.ExecuteScalarAsync<int>("""
-                    INSERT INTO employees (team_id, surname, given_name, worker_id, job_title)
-                    VALUES (@team, @Surname, @GivenName, @EmployeeCode, @title) RETURNING id
+                    INSERT INTO employees (team_id, surname, given_name, worker_id, job_title, sort_order)
+                    SELECT @team, @Surname, @GivenName, @EmployeeCode, @title, coalesce(max(sort_order), 0) + 1 FROM employees RETURNING id
                     """, new { team, p.Surname, p.GivenName, p.EmployeeCode, title }, tx);
                 undo.Added.Add(id);
                 ids[p.EmployeeCode] = id;

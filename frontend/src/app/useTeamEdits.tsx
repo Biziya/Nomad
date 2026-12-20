@@ -59,7 +59,7 @@ export function useTeamEdits({
     /** Changes after an undone team step, so the People page redraws. */
     revision,
     refreshDirectory: () => refreshDirectory((n) => n + 1),
-    busy: !!(target || transfer || drag.worker),
+    busy: !!(target || transfer || drag.item || drag.worker),
     /** Drop targets (schedule only), the move prompt and the edit dialog. */
     dialogs: (onSchedule: boolean) =>
       manager && (

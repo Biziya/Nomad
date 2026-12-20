@@ -1,6 +1,10 @@
-import { useState, useRef, type PointerEvent } from 'react'
+import type { Notify } from '../shared/toasts'
+import { useState, useRef, type PointerEvent, useEffect } from 'react'
 import {
   applyRange,
+  blockFromRange,
+  pasteBlock,
+  readBlock,
   affectedRows,
   shiftRange,
   bounds,
@@ -63,6 +67,35 @@ export function useRange(
     edit(false)
     return true
   }
+  function copySelection() {
+    return range && blockFromRange(rows, offset, changes, range)
+  }
+
+  function paste(block: string[][], codes: Set<string>, notify: Notify) {
+    if (!range) return
+    try {
+      const result = pasteBlock(
+        rows,
+        offset,
+        width,
+        changes,
+        range,
+        block,
+        codes,
+      )
+      if (commit(result.next, undefined, result.range)) {
+        select(result.range)
+        notify(
+          'success',
+          result.count +
+            (result.count === 1 ? ' cell pasted.' : ' cells pasted.'),
+        )
+      }
+    } catch (error) {
+      notify('warning', (error as Error).message)
+    }
+  }
+
   function assign(code: string) {
     if (!range) return
     commit(
@@ -164,9 +197,65 @@ export function useRange(
     editing,
     edit,
     assign,
+    copy: copySelection,
+    paste,
     reset,
     events,
     target,
     code: range && count === 1 ? value(range.start) : null,
   }
+}
+
+// Native copy/paste events carry clipboard text even on the HTTP deployment.
+export function useGridClipboard(
+  grid: ReturnType<typeof useRange>,
+  guest: boolean,
+  codes: string[],
+  notify: Notify,
+) {
+  const remembered = useRef<string[][] | null>(null)
+  useEffect(() => {
+    if (guest || !grid.range || grid.editing) return
+    function ignore(event: Event) {
+      return (
+        event.defaultPrevented ||
+        document.querySelector('dialog[open]') ||
+        (event.target instanceof Element &&
+          event.target.closest('input,textarea,select,[contenteditable]'))
+      )
+    }
+    function copy(event: ClipboardEvent) {
+      if (ignore(event)) return
+      const block = grid.copy()
+      if (!block) return
+      event.preventDefault()
+      remembered.current = block
+      event.clipboardData?.setData(
+        'text/plain',
+        block.map((row) => row.join('\t')).join('\n') + '\n',
+      )
+    }
+    function paste(event: ClipboardEvent) {
+      if (ignore(event)) return
+      const data = event.clipboardData
+      if (data?.types.length && !data.types.includes('text/plain')) return
+      const block = data?.types.includes('text/plain')
+        ? readBlock(data.getData('text/plain'))
+        : remembered.current
+      if (!block) return
+      event.preventDefault()
+      grid.paste(block, new Set(codes), notify)
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !ignore(event)) grid.reset()
+    }
+    window.addEventListener('copy', copy)
+    window.addEventListener('paste', paste)
+    window.addEventListener('keydown', escape)
+    return () => {
+      window.removeEventListener('copy', copy)
+      window.removeEventListener('paste', paste)
+      window.removeEventListener('keydown', escape)
+    }
+  }, [grid, guest, codes, notify])
 }

@@ -70,8 +70,8 @@ test('edit rejects normalized duplicate registers and accepts own register', () 
     '',
   )
 })
-test('worker and Excel require surname, given name, register', () => {
-  for (const i of [1, 2, 3]) {
+test('worker and Excel require surname and given name', () => {
+  for (const i of [1, 2]) {
     const row = ['A', 'X', 'Y', 'ABC', '', 'West']
     row[i] = ''
     assert.throws(() => updateWorker(roster, worker, row))
@@ -161,4 +161,33 @@ test('the job title is read from an import column when there is one', () => {
     [],
   )
   assert.equal(team.workers[0].jobTitle, 'Geologist')
+})
+
+test('blank worker IDs can repeat, be cleared and stay blank on edits', () => {
+  const batch = parseTeam(
+    [headers, ['A', 'X', 'One'], ['A', 'X', 'Two', ' ']],
+    [],
+    [''],
+  )
+  assert.deepEqual(
+    batch.workers.map((w) => w.workerId),
+    ['', ''],
+  )
+  const row = ['A', 'X', 'One', '', '', 'North']
+  assert.equal(updateWorker(roster, worker, row).updated.workerId, '')
+  row[1] = ''
+  assert.equal(
+    updateWorker(roster, { ...worker, surname: '' }, row).updated.surname,
+    '',
+  )
+})
+
+test('new people get distinct non-database keys on HTTP without randomUUID', (t) => {
+  t.mock.method(crypto, 'randomUUID', () => {
+    throw Error('HTTPS only')
+  })
+  const row = ['A', 'Test', 'Worker']
+  const { workers } = parseTeam([headers, row, row], [], [])
+  assert.notEqual(workers[0].id, workers[1].id)
+  assert.match(workers[0].id, /^new_/)
 })

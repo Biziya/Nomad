@@ -7,6 +7,9 @@ import {
   includes,
   shiftRange,
   applyRange,
+  blockFromRange,
+  pasteBlock,
+  readBlock,
 } from '../src/schedule/range.ts'
 const p = (row, col) => ({ row, col })
 const source = { start: p(0, 1), end: p(0, 0) }
@@ -109,4 +112,70 @@ test('moving UB onto a different worker’s weekend rejects the whole draft', ()
     /weekend/,
   )
   assert.deepEqual(before, { 'a-0': 'UB' })
+})
+
+const codes = new Set(['S', 'R', 'AL'])
+
+test('copy reads reverse selections and unsaved clears at the month offset', () => {
+  assert.deepEqual(blockFromRange(rows, 1, { 'a-1': 'R', 'a-2': '' }, source), [
+    ['R', ''],
+  ])
+})
+
+test('Excel line endings and empty cells survive paste', () => {
+  assert.deepEqual(readBlock('S\t\r\n\tR\r\n'), [
+    ['S', ''],
+    ['', 'R'],
+  ])
+  assert.deepEqual(readBlock('\n\n'), [[''], ['']])
+  assert.deepEqual(readBlock(''), [['']])
+})
+
+test('paste repeats over the selection, clears blanks and keeps unrelated changes', () => {
+  const area = { start: p(1, 2), end: p(0, 0) }
+  const before = { 'a-0': 'S', 'a-2': 'AL' }
+  const result = pasteBlock(rows, 1, 3, before, area, [['R', '']], codes)
+  assert.deepEqual(result.next, {
+    'a-0': 'S',
+    'a-1': 'R',
+    'a-2': '',
+    'a-3': 'R',
+    'b-1': 'R',
+    'b-2': '',
+    'b-3': 'R',
+  })
+  assert.equal(result.count, 6)
+  assert.equal(before['a-2'], 'AL')
+})
+
+test('paste grows from one cell and clips both edges', () => {
+  const at = { start: p(1, 2), end: p(1, 2) }
+  const result = pasteBlock(
+    rows,
+    0,
+    4,
+    {},
+    at,
+    [
+      ['AL', 'S', 'R'],
+      ['S', 'S', ''],
+    ],
+    codes,
+  )
+  assert.deepEqual(result.next, { 'b-2': 'AL', 'b-3': 'S' })
+  assert.equal(result.count, 2)
+  assert.deepEqual(result.range.end, p(1, 3))
+})
+
+test('unknown codes anywhere reject the entire paste before clipping', () => {
+  const before = { 'a-0': 'S' }
+  assert.throws(
+    () => pasteBlock(rows, 0, 2, before, source, [['R', 'BAD', 'NO']], codes),
+    /BAD, NO/,
+  )
+  assert.deepEqual(before, { 'a-0': 'S' })
+  assert.throws(
+    () => pasteBlock(rows, 0, 2, before, source, [['S'], ['R', 'S']], codes),
+    /rectangular/,
+  )
 })

@@ -1,15 +1,18 @@
+import { renameDepartment, renameTeam } from '../src/team/rename.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   renameOf,
   rosterChanges,
   rosterCount,
+  touchedPeople,
 } from '../src/app/rosterChanges.ts'
 import { toChangeSet } from '../src/app/pending.ts'
 import {
   moveWorker,
-  renameDepartment,
-  renameTeam,
+  moveWorkerTo,
+  moveTeam,
+  moveDepartment,
   mergeRoster,
   removeEmpty,
   removeWorker,
@@ -245,4 +248,49 @@ test('a new roster is an edit', () => {
   ])
   assert.equal(set.employeeEdits[0].after.roster, '5/4')
   assert.equal(set.employeeEdits[0].after.cycleStart, '2027-01-16')
+})
+
+test('order is local to each group and reversible without changing the original', () => {
+  const start = {
+    departments: ['GEOLOGY', 'Field'],
+    teams: [...base.teams, { department: 'Field', name: 'General' }],
+    workers: [
+      altan,
+      { ...altan, id: '12' },
+      { ...altan, id: '13', department: 'Field' },
+    ],
+  }
+  assert.equal(moveTeam(start, start.teams[2], 1), start)
+  assert.equal(moveDepartment(start, 'Field', 2), start)
+  const first = moveWorkerTo(start, '12', start.teams[0], 0)
+  const back = moveWorkerTo(first, '12', start.teams[0], 1)
+  assert.equal(rosterCount(rosterChanges(start, back, [])), 0)
+  const ordered = moveTeam(moveDepartment(first, 'Field', 0), start.teams[1], 0)
+  const changes = rosterChanges(start, ordered, [])
+  assert.equal(rosterCount(changes), 1)
+  assert.deepEqual(changes.order.after.departments, ['Field', 'GEOLOGY'])
+  assert.deepEqual(
+    changes.order.after.teams.map((t) => t.name),
+    ['General', 'Drilling', 'General'],
+  )
+  assert.deepEqual(changes.order.after.teams[2].people, ['12', '11'])
+  assert.ok(touchedPeople(changes).has('11'))
+  const moved = moveWorkerTo(ordered, '12', start.teams[2], 0)
+  const transfer = rosterChanges(start, moved, [])
+  assert.deepEqual(transfer.order.after.teams[0].people, ['12', '13'])
+  assert.equal(transfer.employeeEdits[0].after.department, 'Field')
+  assert.equal(start.workers[1].department, 'GEOLOGY')
+  assert.equal(
+    moveWorkerTo(start, '11', { department: 'Field', name: 'Missing' }, 0),
+    start,
+  )
+  assert.equal(
+    moveWorkerTo(
+      start,
+      '11',
+      { department: 'Field', name: 'general' },
+      0,
+    ).workers.find((w) => w.id === '11').team,
+    'General',
+  )
 })

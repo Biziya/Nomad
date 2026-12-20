@@ -13,14 +13,19 @@ public sealed record RosterChanges(
     IReadOnlyList<EmployeeRemoval>? RemovedEmployees = null,
     IReadOnlyList<EmployeeRestore>? RestoredEmployees = null,
     IReadOnlyList<ImportTeam>? RemovedTeams = null,
-    IReadOnlyList<string>? RemovedDepartments = null)
+    IReadOnlyList<string>? RemovedDepartments = null,
+    OrderChange? Order = null)
 {
-    public bool IsEmpty =>
+    public bool IsEmpty => Order is null &&
         (Departments?.Count ?? 0) + (Teams?.Count ?? 0) + (Renames?.Count ?? 0)
         + (NewEmployees?.Count ?? 0) + (EmployeeEdits?.Count ?? 0)
         + (RemovedEmployees?.Count ?? 0) + (RestoredEmployees?.Count ?? 0)
         + (RemovedTeams?.Count ?? 0) + (RemovedDepartments?.Count ?? 0) == 0;
 }
+
+public sealed record OrderChange(RosterOrder Before, RosterOrder After);
+public sealed record RosterOrder(string[] Departments, OrderedTeam[] Teams);
+public sealed record OrderedTeam(string Department, string Name, string[] People);
 
 /// <summary>
 /// Kind is "department" or "team". For a team, Department is its department's
@@ -34,7 +39,7 @@ public sealed record Rename(string Kind, string Department, string From, string 
 /// RegisterNo, when set, is 10 capitals and digits (RosterCheck).
 /// </summary>
 public sealed record PersonValues(
-    string Department, string Team, string Surname, string GivenName, string WorkerId, string? WorkPhone,
+    string Department, string Team, string Surname, string GivenName, string? WorkerId, string? WorkPhone,
     string? Roster = null, string? CycleStart = null, string? JobTitle = null, string? RegisterNo = null);
 
 /// <summary>Key is the screen's temporary id; cells for this person use it as NewKey.</summary>
