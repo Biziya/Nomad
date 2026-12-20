@@ -1,6 +1,7 @@
 import { headers, type Roster, type Worker } from './team'
 import { Placement } from './Placement'
-import { fieldName, WorkerFields } from './WorkerFields'
+import { WorkerFields } from './WorkerFields'
+import { readFields } from '../shared/formFields'
 import { RosterFields } from './RosterFields'
 
 /**
@@ -39,10 +40,10 @@ export function WorkerForm({
  * department or team was asked for.
  */
 export function readWorkerForm(form: HTMLFormElement) {
+  const get = readFields(form)
   const data = new FormData(form)
-  const get = (key: string) => String(data.get(key) ?? '').trim()
   return {
-    values: headers.map((h) => get(fieldName[h] ?? h)),
+    values: headers.map((h) => get(h)),
     roster: get('Roster'),
     cycleStart: get('Cycle start'),
     newDepartment: data.has('newDepartment'),
