@@ -26,7 +26,7 @@ export function groupWorkers(
               days: daysOf(worker.id) ?? blank,
             }))
             .filter((e) =>
-              [e.name, e.register, e.phone, e.team, e.jobTitle ?? '']
+              [e.name, e.workerId, e.registerNo ?? '', e.phone, e.team, e.jobTitle ?? '']
                 .join(' ')
                 .toLowerCase()
                 .includes(term),

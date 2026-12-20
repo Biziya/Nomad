@@ -8,10 +8,12 @@ public sealed record Team(int Id, int DepartmentId, string Name);
 /// Roster is "14/14", "5/4" or null; CycleStart ("2027-01-16") is the first
 /// site day the rotation counts from, set exactly when Roster is.
 /// JobTitle comes from the timesheet import or the Edit worker dialog.
+/// WorkerId is the company code (AMNS062); RegisterNo is the optional
+/// 10-character register number.
 /// </summary>
 public sealed record Employee(
-    int Id, int TeamId, string Surname, string GivenName, string RegisterNo, string? WorkPhone,
-    string? Roster = null, string? CycleStart = null, string? JobTitle = null);
+    int Id, int TeamId, string Surname, string GivenName, string WorkerId, string? WorkPhone,
+    string? Roster = null, string? CycleStart = null, string? JobTitle = null, string? RegisterNo = null);
 
 /// <summary>The rosters a person can follow, and their site and rest days.</summary>
 public static class Rosters
@@ -22,8 +24,9 @@ public static class Rosters
 
 /// <summary>A removed person; TeamActive is false when their team was removed too.</summary>
 public sealed record RemovedEmployee(
-    int Id, string Surname, string GivenName, string RegisterNo, string? WorkPhone,
-    string Department, string Team, bool TeamActive, DateTime RemovedAt);
+    int Id, string Surname, string GivenName, string WorkerId, string? WorkPhone,
+    string Department, string Team, bool TeamActive, DateTime RemovedAt,
+    string? JobTitle = null, string? RegisterNo = null);
 
 public sealed record ShiftCode(string Code, string NameMn, string NameEn, string Color, int SortOrder);
 

@@ -196,17 +196,4 @@
   .review-buttons button {
     padding-inline: 16px;
   }
-  /* Removed people, with a team picker and Restore */
-  .removed-people {
-    @apply m-0 max-h-[62vh] list-none overflow-auto p-0;
-  }
-  .removed-people li {
-    @apply flex flex-wrap items-center gap-3 border-0 border-t border-solid border-line py-[10px];
-  }
-  .removed-people li > span {
-    @apply flex min-w-[180px] flex-1 flex-col;
-  }
-  .removed-people small {
-    @apply text-muted;
-  }
 }

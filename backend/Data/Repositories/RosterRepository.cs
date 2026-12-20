@@ -14,8 +14,9 @@ public sealed class RosterRepository(Database database)
             SELECT id, department_id AS DepartmentId, name
               FROM teams WHERE archived_at IS NULL ORDER BY department_id, id;
             SELECT id, team_id AS TeamId, surname, given_name AS GivenName,
-                   register_no AS RegisterNo, work_phone AS WorkPhone,
-                   roster, to_char(cycle_start, 'YYYY-MM-DD') AS CycleStart, job_title AS JobTitle
+                   worker_id AS WorkerId, work_phone AS WorkPhone,
+                   roster, to_char(cycle_start, 'YYYY-MM-DD') AS CycleStart, job_title AS JobTitle,
+                   register_no AS RegisterNo
               FROM employees WHERE archived_at IS NULL ORDER BY team_id, id;
             """, cancellationToken: cancel));
         return new Roster(
@@ -29,9 +30,10 @@ public sealed class RosterRepository(Database database)
     {
         await using var connection = await database.OpenAsync(cancel);
         return (await connection.QueryAsync<RemovedEmployee>(new CommandDefinition("""
-            SELECT e.id, e.surname, e.given_name AS givenname, e.register_no AS registerno,
+            SELECT e.id, e.surname, e.given_name AS givenname, e.worker_id AS workerid,
                    e.work_phone AS workphone, d.name AS department, t.name AS team,
-                   t.archived_at IS NULL AND d.archived_at IS NULL AS teamactive, e.archived_at AS removedat
+                   t.archived_at IS NULL AND d.archived_at IS NULL AS teamactive, e.archived_at AS removedat,
+                   e.job_title AS jobtitle, e.register_no AS registerno
               FROM employees e
               JOIN teams t ON t.id = e.team_id
               JOIN departments d ON d.id = t.department_id

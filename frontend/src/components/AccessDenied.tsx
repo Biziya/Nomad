@@ -14,14 +14,14 @@ export function AccessDenied({ me, retry }: { me: Me; retry: () => void }) {
       >
         <ShieldAlert className="size-10 text-red-600" />
         <h1 className="text-[20px] font-[680]">
-          You don’t have access to Nomad
+          You don’t have access to Team Planning
         </h1>
         <p className="text-[14px]">
           Signed in as <strong>{me.account}</strong>
         </p>
         <p className="text-[13px] text-muted">
           Ask IT to add you to{' '}
-          {me.accessGroup ? <strong>{me.accessGroup}</strong> : 'the Nomad group'}.
+          {me.accessGroup ? <strong>{me.accessGroup}</strong> : 'the Team Planning group'}.
           Then sign out of Windows and back in, and press Check again.
         </p>
         <button className="primary mt-2" onClick={retry}>

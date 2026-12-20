@@ -31,14 +31,18 @@ public static class RosterCheck
         {
             var who = $"{p.Surname} {p.GivenName}".Trim();
             if ((string.IsNullOrWhiteSpace(p.Surname) && !noSurname) || string.IsNullOrWhiteSpace(p.GivenName))
-                return $"Person {p.RegisterNo} needs a surname and given name.";
-            if (string.IsNullOrWhiteSpace(p.RegisterNo)) return $"{who} has no register number.";
+                return $"Person {p.WorkerId} needs a surname and given name.";
+            if (string.IsNullOrWhiteSpace(p.WorkerId)) return $"{who} has no worker ID.";
             if (string.IsNullOrWhiteSpace(p.Department) || string.IsNullOrWhiteSpace(p.Team)) return $"{who} needs a team.";
             if (RosterProblem(p.Roster, p.CycleStart) is { } problem) return $"{who}: {problem}";
             if (phone && PhoneProblem(p.WorkPhone) is { } wrong) return $"{who}: {wrong}";
+            if (RegisterNoProblem(p.RegisterNo) is { } bad) return $"{who}: {bad}";
         }
-        if (people.Select(p => p.Values).GroupBy(p => p.RegisterNo).FirstOrDefault(g => g.Count() > 1) is { } twice)
-            return $"Register number {twice.Key} is used twice.";
+        if (people.Select(p => p.Values).GroupBy(p => p.WorkerId).FirstOrDefault(g => g.Count() > 1) is { } twice)
+            return $"Worker ID {twice.Key} is used twice.";
+        if (people.Select(p => p.Values.RegisterNo?.Trim().ToUpperInvariant() ?? "").Where(n => n != "")
+                .GroupBy(n => n).FirstOrDefault(g => g.Count() > 1) is { } sameNumber)
+            return $"Register No {sameNumber.Key} is used twice.";
 
         var edits = roster.EmployeeEdits ?? [];
         if (edits.FirstOrDefault(e => e.Before == e.After) is { } same)
@@ -76,6 +80,18 @@ public static class RosterCheck
             ? null
             : $"phone {text} isn't 8 digits.";
     }
+
+    /// <summary>A register number is empty or 10 capitals and digits (Latin or Mongolian Cyrillic).</summary>
+    public static string? RegisterNoProblem(string? registerNo)
+    {
+        var text = registerNo?.Trim().ToUpperInvariant() ?? "";
+        return text == "" || (text.Length == 10 && text.All(c => char.IsAsciiDigit(c) || char.IsAsciiLetterUpper(c) || Cyrillic.Contains(c)))
+            ? null
+            : $"Register No {text} isn't 10 letters and digits.";
+    }
+
+    // The capitals the register number may use besides A–Z (matches 010_worker_id.sql).
+    private const string Cyrillic = "АБВГДЕЁЖЗИЙКЛМНОӨПРСТУҮФХЦЧШЩЪЫЬЭЮЯ";
 
     /// <summary>A roster is 14/14 or 5/4 with a cycle start date; no roster has no date.</summary>
     public static string? RosterProblem(string? roster, string? cycleStart)

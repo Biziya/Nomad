@@ -73,7 +73,7 @@ internal static class TimesheetUndo
         foreach (var p in data.Updated)
             await connection.ExecuteAsync("""
                 UPDATE employees SET given_name = @GivenName, surname = @Surname, job_title = @JobTitle,
-                       register_no = coalesce(@RegisterNo, register_no), updated_at = now()
+                       worker_id = coalesce(@RegisterNo, worker_id), updated_at = now()
                  WHERE id = @Id
                 """, p, tx);
 
@@ -116,7 +116,7 @@ internal static class TimesheetUndo
         foreach (var p in data.Updated)
         {
             var current = await connection.QueryFirstAsync<(string Given, string Surname, string? Title, string Code)>(
-                "SELECT given_name, surname, job_title, register_no FROM employees WHERE id = @Id", p, tx);
+                "SELECT given_name, surname, job_title, worker_id FROM employees WHERE id = @Id", p, tx);
             if (current != (p.NewGiven, p.NewSurname, p.NewTitle, p.NewRegisterNo ?? current.Code))
                 throw new ChangeRefusedException($"{(p.NewGiven + " " + p.NewSurname).Trim()} was edited after this import, so it can't be undone.");
         }

@@ -14,7 +14,7 @@ public class RosterChangesTests
         await Migrator.MigrateAsync(database);
         await new BrowserImportRepository(database).ImportAsync(Sample.Import(), "test");
         var roster = await new RosterRepository(database).GetAsync();
-        return (database, roster.Employees.Single(e => e.RegisterNo == "DE26010001"));
+        return (database, roster.Employees.Single(e => e.WorkerId == "DE26010001"));
     }
 
     private static readonly PersonValues Altan = new("GEOLOGY", "General", "A.", "Altan", "DE26010001", "99112233");
@@ -42,7 +42,7 @@ public class RosterChangesTests
 
         Assert.Equal(new SaveResult(1, 0, 1), result);
         Assert.Contains("DRILLING / Rig 1", await UnitsAsync(database));
-        var saved = (await new RosterRepository(database).GetAsync()).Employees.Single(e => e.RegisterNo == "DE26010009");
+        var saved = (await new RosterRepository(database).GetAsync()).Employees.Single(e => e.WorkerId == "DE26010009");
         Assert.Null(saved.WorkPhone);
         Assert.Equal("S", (await new ScheduleRepository(database).GetYearAsync(2026)).Days[saved.Id][4]);
     }
@@ -88,8 +88,8 @@ public class RosterChangesTests
         Assert.DoesNotContain("NEW / General", await UnitsAsync(database));
 
         var register = await Assert.ThrowsAsync<ChangeRefusedException>(() => SaveAsync(database,
-            new RosterChanges(EmployeeEdits: [new(altan.Id, Altan, Altan with { RegisterNo = "DE26010002" })])));
-        Assert.Equal("Register number DE26010002 is already used.", register.Message);
+            new RosterChanges(EmployeeEdits: [new(altan.Id, Altan, Altan with { WorkerId = "DE26010002" })])));
+        Assert.Equal("Worker ID DE26010002 is already used.", register.Message);
 
         var rename = await Assert.ThrowsAsync<ChangeRefusedException>(() =>
             SaveAsync(database, new RosterChanges(Renames: [new("department", "", "GONE", "X")])));

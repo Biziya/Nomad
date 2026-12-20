@@ -16,7 +16,10 @@ const pages: { route: Route; label: string; icon: ReactNode }[] = [
   { route: 'settings', label: 'Settings', icon: <Settings /> },
 ]
 
-/** The left sidebar: the pages this role may open, Online or Offline, and the version. */
+/**
+ * The left sidebar: "Team Planning" (a T in a green square when collapsed),
+ * the pages this role may open, then Online or Offline and the version on one row.
+ */
 export function Sidebar({
   collapsed,
   toggle,
@@ -38,13 +41,10 @@ export function Sidebar({
         aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
         onClick={() => toggle(!collapsed)}
       >
-        <svg viewBox="0 0 36 34" aria-hidden="true">
-          <path
-            fill="#00886c"
-            d="M0 29 14 4h7L7 29zm11 0L23 8l13 21h-8l-5-9-5 9z"
-          />
-        </svg>
-        <span>Nomad</span>
+        <b className="brand-mark" aria-hidden="true">
+          T
+        </b>
+        <span>Team Planning</span>
         {collapsed ? <ChevronsRight /> : <ChevronsLeft />}
       </button>
       <nav>
@@ -63,10 +63,10 @@ export function Sidebar({
             </a>
           ))}
       </nav>
-      <BackendStatus />
-      <small className="border-0 text-left text-[11px] text-subtle min-[691px]:border-t min-[691px]:border-solid min-[691px]:border-line min-[691px]:pt-4">
-        v0.0.0.1
-      </small>
+      <div className="sidebar-foot">
+        <BackendStatus />
+        <span className="text-[11px] text-subtle">v0.1.0.0</span>
+      </div>
     </aside>
   )
 }
@@ -104,7 +104,7 @@ function BackendStatus() {
     <div
       role="status"
       title={'Backend · ' + label}
-      className="flex items-center gap-2 py-3 text-[12px] font-medium text-muted [.compact_&]:justify-center"
+      className="flex items-center gap-2 text-[12px] font-medium text-muted [.compact_&]:justify-center"
     >
       <i aria-hidden="true" className={'size-2 rounded-full ' + dot} />
       <div className="[.compact_&]:sr-only">{label}</div>

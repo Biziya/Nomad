@@ -1,70 +1,164 @@
-import { useEffect, useState } from 'react'
-import { RotateCcw } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { RotateCcw, Trash2 } from 'lucide-react'
 import { api, type RemovedPerson } from '../shared/api'
-import { Dropdown } from '../components/Dropdown'
-import type { Roster, Unit } from './team'
-
-const unitKey = (u: Unit) => u.department + ' / ' + u.name
+import { Modal } from '../components/Modal'
+import { Review } from '../components/Review'
+import { PeopleTable, type PersonRow } from './PeopleTable'
+import { SelectAll, SelectionBar } from './SelectionBar'
+import { TeamPicker } from './TeamPicker'
+import { nameList, restoredWorker, restoreToOldTeams, unitLabel } from './bulk'
+import { fullName, type Roster, type Unit, type Worker } from './team'
 
 /**
- * People removed in earlier saves. Restore puts one back in a team as an
- * unsaved change; their past schedule comes back with them once saved.
+ * People removed in earlier saves, in a light red box. Tick people to restore
+ * them to their old team or to a team you pick (unsaved until Save to
+ * database), or to delete them for good: that deletes them and their past
+ * schedule straight away and can't be undone.
  */
 export function RemovedPeople({
   roster,
   restore,
 }: {
   roster: Roster
-  restore: (person: RemovedPerson, unit: Unit) => void
+  restore: (workers: Worker[], message: string) => boolean
 }) {
   const [people, setPeople] = useState<RemovedPerson[] | null>(null)
   const [problem, setProblem] = useState('')
-  const [chosen, choose] = useState<Record<number, string>>({})
-  useEffect(() => {
-    api.removed().then(setPeople, (e: Error) => setProblem(e.message))
-  }, [])
+  const [note, setNote] = useState('')
+  const [ticked, setTicked] = useState<Set<string>>(new Set())
+  const [unit, setUnit] = useState<Unit | null>(null)
+  const [deleting, setDeleting] = useState<RemovedPerson[] | null>(null)
+  const [busy, setBusy] = useState(false)
+  const load = useCallback(
+    () => api.removed().then(setPeople, (e: Error) => setProblem(e.message)),
+    [],
+  )
+  useEffect(() => void load(), [load])
 
-  if (problem) return <p role="alert">{problem}</p>
+  if (problem && !people) return <p role="alert">{problem}</p>
   if (!people) return <p>Loading removed people…</p>
   const back = new Set(roster.workers.map((w) => w.id))
   const shown = people.filter((p) => !back.has(String(p.id)))
-  if (!shown.length) return <p>No one has been removed.</p>
-  const teams = new Map(roster.teams.map((t) => [unitKey(t), t]))
+  const chosen = shown.filter((p) => ticked.has(String(p.id)))
+  const rows: PersonRow[] = shown.map((p) => ({
+    key: String(p.id),
+    department: p.department,
+    team: p.team,
+    note: p.teamActive ? '' : '(team removed)',
+    jobTitle: p.jobTitle ?? '',
+    name: fullName(p),
+    workerId: p.workerId,
+    registerNo: p.registerNo ?? '',
+    phone: p.workPhone ?? '',
+  }))
+  const keys = rows.map((r) => r.key)
+  function set(next: string[], on: boolean) {
+    setTicked((old) => {
+      const copy = new Set(old)
+      for (const k of next) {
+        if (on) copy.add(k)
+        else copy.delete(k)
+      }
+      return copy
+    })
+  }
+  const clear = () => {
+    setTicked(new Set())
+    setProblem('')
+    setNote('')
+  }
+
+  function restoreOld() {
+    const { back: workers, homeless } = restoreToOldTeams(roster, chosen)
+    if (workers.length) restore(workers, count(workers.length) + ' restored.')
+    setTicked(new Set(homeless.map((p) => String(p.id))))
+    setNote(
+      homeless.length
+        ? nameList(homeless) +
+            ': their old team is gone. Pick a team and use Restore to.'
+        : '',
+    )
+  }
+  function restoreTo(to: Unit) {
+    if (restore(chosen.map((p) => restoredWorker(p, to)), count(chosen.length) + ' restored to ' + unitLabel(to) + '.'))
+      clear()
+  }
+  async function deleteForGood(list: RemovedPerson[]) {
+    setBusy(true)
+    try {
+      await api.deleteRemoved(list.map((p) => p.id))
+      setDeleting(null)
+      clear()
+      setNote(count(list.length) + ' deleted for good.')
+      await load()
+    } catch (e) {
+      setDeleting(null)
+      setProblem((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
-    <ul className="removed-people">
-      {shown.map((p) => {
-        const old = unitKey({ department: p.department, name: p.team })
-        const value = chosen[p.id] ?? (teams.has(old) ? old : '')
-        return (
-          <li key={p.id}>
-            <span>
-              <strong>
-                {p.surname} {p.givenName}
-              </strong>
-              <small>
-                {p.registerNo} · was in {old}
-                {p.teamActive ? '' : ' (team removed)'}
-              </small>
-            </span>
-            <Dropdown
-              className="w-[230px]"
-              label={'Team for ' + p.surname + ' ' + p.givenName}
-              value={value}
-              placeholder="Choose a team"
-              options={[...teams.keys()].map((key) => ({ value: key }))}
-              onChange={(key) => choose({ ...chosen, [p.id]: key })}
-            />
-            <button
-              type="button"
-              className="control"
-              disabled={!value}
-              onClick={() => restore(p, teams.get(value)!)}
-            >
-              <RotateCcw /> Restore
-            </button>
-          </li>
-        )
-      })}
-    </ul>
+    <section className="people-list removed-box" aria-label="Removed people">
+      <SelectionBar
+        count={chosen.length}
+        clear={clear}
+        danger
+        hint="Tick people to restore them or delete them for good."
+      >
+        <button type="button" className="control" onClick={restoreOld}>
+          <RotateCcw /> Restore to old team
+        </button>
+        <span className="text-[13px] text-muted">or to</span>
+        <TeamPicker roster={roster} value={unit} onChange={setUnit} />
+        <button
+          type="button"
+          className="control"
+          disabled={!unit}
+          onClick={() => unit && restoreTo(unit)}
+        >
+          <RotateCcw /> Restore
+        </button>
+        <button
+          type="button"
+          className="control danger-action"
+          onClick={() => setDeleting(chosen)}
+        >
+          <Trash2 /> Delete for good
+        </button>
+      </SelectionBar>
+      {problem && <p role="alert">{problem}</p>}
+      {note && <p role="status">{note}</p>}
+      <div className="people-head">
+        <strong>Removed people</strong>
+        <small>Restored people come back with their past schedule once saved.</small>
+        <SelectAll
+          disabled={!rows.length}
+          all={() => set(keys, true)}
+          none={() => set(keys, false)}
+        />
+      </div>
+      <PeopleTable rows={rows} ticked={ticked} set={set} empty="No one has been removed." />
+      {deleting && (
+        <Modal
+          icon={Trash2}
+          title={'Delete ' + count(deleting.length) + ' for good?'}
+          close={() => !busy && setDeleting(null)}
+        >
+          <Review
+            changes={[{ label: 'People', after: nameList(deleting) }]}
+            note="This cannot be undone. They and their past schedule are deleted from the database now, not at Save to database."
+            action={busy ? 'Deleting…' : 'Delete for good'}
+            cancel="Cancel"
+            danger
+            onCancel={() => !busy && setDeleting(null)}
+            onAccept={() => !busy && void deleteForGood(deleting)}
+          />
+        </Modal>
+      )}
+    </section>
   )
 }
+
+const count = (n: number) => (n === 1 ? '1 person' : n + ' people')

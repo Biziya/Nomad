@@ -24,6 +24,7 @@ public static class DatabaseSetup
             builder.Services.AddSingleton<BrowserImportRepository>();
             builder.Services.AddSingleton<ChangesRepository>();
             builder.Services.AddSingleton<UserRepository>();
+            builder.Services.AddSingleton<PeopleDeletion>();
             builder.Services.AddSingleton(services => new TimesheetImportRepository(services.GetRequiredService<Database>(),
                 services.GetRequiredService<IOptions<TimesheetOptions>>().Value.Allowances));
         }

@@ -40,7 +40,7 @@ public class TimesheetImportTests
     {
         await using var connection = await database.OpenAsync();
         return (await connection.QueryAsync<(string, int, string, string, string?, string, string)>("""
-            SELECT e.register_no, e.id, e.surname, e.given_name, e.job_title, d.name, t.name
+            SELECT e.worker_id, e.id, e.surname, e.given_name, e.job_title, d.name, t.name
               FROM employees e JOIN teams t ON t.id = e.team_id JOIN departments d ON d.id = t.department_id
             """)).ToDictionary(p => p.Item1, p => (p.Item2, p.Item3, p.Item4, p.Item5, p.Item6, p.Item7));
     }

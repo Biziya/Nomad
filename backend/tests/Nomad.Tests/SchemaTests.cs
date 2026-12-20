@@ -16,7 +16,7 @@ public class SchemaTests
         await connection.ExecuteAsync("""
             INSERT INTO departments (name) VALUES ('GEOLOGY');
             INSERT INTO teams (department_id, name) VALUES (1, 'General');
-            INSERT INTO employees (team_id, surname, given_name, register_no)
+            INSERT INTO employees (team_id, surname, given_name, worker_id)
               VALUES (1, 'A.', 'Altan', 'DE26010001');
             """);
         return connection;
@@ -39,7 +39,7 @@ public class SchemaTests
     {
         await using var connection = await SeededAsync();
         var error = await Assert.ThrowsAsync<PostgresException>(() => connection.ExecuteAsync("""
-            INSERT INTO employees (team_id, surname, given_name, register_no)
+            INSERT INTO employees (team_id, surname, given_name, worker_id)
             VALUES (1, 'B.', 'Bold', 'DE26010001')
             """));
         Assert.Equal(PostgresErrorCodes.UniqueViolation, error.SqlState);
