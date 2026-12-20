@@ -1,4 +1,6 @@
+using System.Runtime.CompilerServices;
 using System.Security.Claims;
+using Microsoft.Extensions.Configuration;
 using Nomad.Api.Auth;
 
 namespace Nomad.Tests;
@@ -58,6 +60,25 @@ public sealed class RoleTests
         // The Nomad role is its own claim, so IsInRole still means AD groups only.
         Assert.False(principal.IsInRole("Developer"));
     }
+
+    [Fact]
+    public void For_now_the_server_settings_let_every_Windows_user_in_as_Developer()
+    {
+        // Temporary (Auth/README.md): S-1-5-11 is Authenticated Users, in every Windows sign-in.
+        var settings = new ConfigurationBuilder()
+            .AddJsonFile(Path.Combine(BackendFolder(), "appsettings.json"), optional: false).Build();
+        var groups = AuthGroups.From(settings);
+        var anyone = new ClaimsPrincipal(new ClaimsIdentity(
+            [new Claim(ClaimTypes.Name, @"BDOM\Bat.Erdene"), new Claim(ClaimTypes.GroupSid, "S-1-5-11")], "Windows"));
+
+        Assert.True(groups.CheckIsOn);
+        Assert.True(groups.IsMember(anyone));
+        Assert.Equal("Developer", groups.RoleOf(anyone));
+        Assert.False(groups.IsMember(new ClaimsPrincipal(new ClaimsIdentity())));
+    }
+
+    private static string BackendFolder([CallerFilePath] string here = "") =>
+        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(here)!, "..", ".."));
 
     [Fact]
     public async Task RoleClaims_gives_a_non_member_no_role()

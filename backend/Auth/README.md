@@ -28,9 +28,32 @@ access group. Guest has no group of its own.
 The role is worked out from the groups on every request (`RoleClaims`). It is never read from the
 database. `app_users` keeps only the name and `last_seen`; its `role` column is no longer read.
 
+## Temporary: open to everyone
+
+Until the AD groups can be created, `appsettings.json` uses Windows' built-in
+**Authenticated Users** group, SID `S-1-5-11`, as both the access and the Developer group:
+
+```json
+"Auth": {
+  "AccessGroups":    [ "S-1-5-11" ],
+  "DeveloperGroups": [ "S-1-5-11" ],
+  "ManagerGroups":   []
+}
+```
+
+- Everyone signed in to Windows gets in as **Developer**, so they can read and edit shifts.
+- Windows sign-in still runs, so saves still record the account (`BDOM\name`). People with no
+  Windows sign-in still get `401`.
+- Nobody is Manager, because `ManagerGroups` is empty.
+
+To go back once the groups exist:
+1. Ask IT to create the groups in AD (security groups, Global scope) and add the people.
+2. Put the three names back, as shown in Settings below, and remove the `//Auth` note.
+3. Run `.\publish.ps1`, copy `appsettings.json` to the server, and recycle the app pool.
+
 ## Settings
 
-In `appsettings.json`:
+In `appsettings.json`, once the AD groups exist:
 
 ```json
 "Auth": {
