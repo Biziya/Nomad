@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { previewRoles, shownRole } from '../src/app/roles.ts'
+import { previewRoles, rolePreviewOn, shownRole } from '../src/app/roles.ts'
 
 test('only a developer may preview other roles', () => {
   assert.deepEqual(previewRoles('Developer'), ['Guest', 'Developer', 'Manager'])
@@ -18,4 +18,14 @@ test('an unknown or missing role acts as Guest', () => {
   assert.equal(shownRole('', 'Manager'), 'Guest')
   assert.equal(shownRole('Admin', null), 'Guest')
   assert.equal(shownRole('Manager', null), 'Manager')
+})
+
+test('the role switch is on in dev, or in a build with VITE_ROLE_PREVIEW=true', () => {
+  assert.equal(rolePreviewOn({ DEV: true }), true)
+  assert.equal(rolePreviewOn({ DEV: false, VITE_ROLE_PREVIEW: 'true' }), true)
+  assert.equal(rolePreviewOn({ DEV: false, VITE_ROLE_PREVIEW: ' TRUE ' }), true)
+  assert.equal(rolePreviewOn({ DEV: false }), false)
+  assert.equal(rolePreviewOn({ DEV: false, VITE_ROLE_PREVIEW: 'false' }), false)
+  assert.equal(rolePreviewOn({ DEV: false, VITE_ROLE_PREVIEW: '' }), false)
+  assert.equal(rolePreviewOn(undefined), false)
 })
