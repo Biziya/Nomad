@@ -67,6 +67,11 @@ the only protection.
 In `npm run dev`, a Developer can switch the view to any role from the user card, to see what
 others see. That only changes the screen; the API still treats them as a Developer.
 
+**Temporary on the server:** `.env.production` sets `VITE_ROLE_PREVIEW=true`, so the built site
+shows the switch too, while everyone signs in as Developer (backend/Auth/README.md, "Temporary:
+open to everyone"). The API lets a Developer save everything, so picking Manager really allows
+People & teams and Import. Once the AD groups exist, remove that line and run `.\publish.ps1`.
+
 ## Folders
 
 - `src/pages/`: one component per page: Schedule, People & teams, Import, Settings.

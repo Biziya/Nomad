@@ -11,6 +11,20 @@ export function previewRoles(real: string | undefined) {
   return roles.includes(real ?? '') ? [real as string] : ['Guest']
 }
 
+type Env = { DEV?: boolean; VITE_ROLE_PREVIEW?: string }
+
+/**
+ * Whether a Developer gets the role switch: always in `npm run dev`, and in a
+ * built site when VITE_ROLE_PREVIEW=true (temporary on the server, see
+ * .env.production). It only changes the screen.
+ */
+export function rolePreviewOn(env: Env | undefined): boolean {
+  if (!env) return false
+  return env.DEV === true || env.VITE_ROLE_PREVIEW?.trim().toLowerCase() === 'true'
+}
+
+export const ROLE_PREVIEW = rolePreviewOn(import.meta.env as Env | undefined)
+
 /**
  * The role the app acts as: the preview when it is allowed, else the real
  * role. Guest while the real role is unknown, so nothing can be edited.

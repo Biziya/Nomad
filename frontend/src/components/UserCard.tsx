@@ -1,14 +1,14 @@
 import { Dropdown } from './Dropdown'
 import { useMe } from '../app/account'
-import { previewRoles } from '../app/roles'
+import { previewRoles, ROLE_PREVIEW } from '../app/roles'
 
 const initials = (name?: string) =>
   name ? name.trim().slice(0, 2).toUpperCase() : '?'
 
 /**
  * Who is signed in, with their role, from the shared /api/me answer
- * (refreshed every minute). Development builds let a Developer preview
- * another role; the server still decides with the real one.
+ * (refreshed every minute). Development builds (or VITE_ROLE_PREVIEW=true)
+ * let a Developer preview another role; the server still decides with the real one.
  */
 export function UserCard({
   role,
@@ -47,14 +47,14 @@ export function UserCard({
           <dt>Domain</dt>
           <dd>{me?.domain || '—'}</dd>
           <dt>
-            {import.meta.env.DEV && choices.length > 1 ? (
+            {ROLE_PREVIEW && choices.length > 1 ? (
               <label htmlFor="access-level">Access level</label>
             ) : (
               'Access level'
             )}
           </dt>
           <dd className="access-level">
-            {import.meta.env.DEV && choices.length > 1 ? (
+            {ROLE_PREVIEW && choices.length > 1 ? (
               <Dropdown
                 id="access-level"
                 align="right"

@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import type { Notify } from '../shared/toasts'
 import { useMe } from './account'
-import { shownRole } from './roles'
+import { ROLE_PREVIEW, shownRole } from './roles'
 
 const KEY = 'nomad.previewRole'
 
 function readPreview() {
-  if (!import.meta.env.DEV) return null
+  if (!ROLE_PREVIEW) return null
   try {
     return sessionStorage.getItem(KEY)
   } catch {
@@ -16,14 +16,14 @@ function readPreview() {
 
 /**
  * The role from the signed-in account (GET /api/me). In development builds
- * a lower role can be previewed for this tab; the server still checks the
- * real role on every save.
+ * (or with VITE_ROLE_PREVIEW=true) another role can be previewed for this
+ * tab; the server still checks the real role on every save.
  */
 export function usePreviewRole(notify: Notify) {
   const me = useMe()
   const [preview, setPreview] = useState(readPreview)
   function choose(next: string) {
-    if (!import.meta.env.DEV) return
+    if (!ROLE_PREVIEW) return
     try {
       sessionStorage.setItem(KEY, next)
       notify(
