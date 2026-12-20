@@ -13,14 +13,19 @@ public sealed record RosterChanges(
     IReadOnlyList<EmployeeRemoval>? RemovedEmployees = null,
     IReadOnlyList<EmployeeRestore>? RestoredEmployees = null,
     IReadOnlyList<ImportTeam>? RemovedTeams = null,
-    IReadOnlyList<string>? RemovedDepartments = null)
+    IReadOnlyList<string>? RemovedDepartments = null,
+    OrderChange? Order = null)
 {
-    public bool IsEmpty =>
+    public bool IsEmpty => Order is null &&
         (Departments?.Count ?? 0) + (Teams?.Count ?? 0) + (Renames?.Count ?? 0)
         + (NewEmployees?.Count ?? 0) + (EmployeeEdits?.Count ?? 0)
         + (RemovedEmployees?.Count ?? 0) + (RestoredEmployees?.Count ?? 0)
         + (RemovedTeams?.Count ?? 0) + (RemovedDepartments?.Count ?? 0) == 0;
 }
+
+public sealed record OrderChange(RosterOrder Before, RosterOrder After);
+public sealed record RosterOrder(string[] Departments, OrderedTeam[] Teams);
+public sealed record OrderedTeam(string Department, string Name, string[] People);
 
 /// <summary>
 /// Kind is "department" or "team". For a team, Department is its department's

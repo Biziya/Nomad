@@ -256,3 +256,18 @@
     @apply ml-[6px] rounded-[4px] bg-primary-tint px-[4px] py-px text-[10px] font-semibold whitespace-nowrap text-primary;
   }
 }
+
+@layer components {
+  .schedule [data-placement='above'],
+  .schedule tr[data-placement='above'] > :not(.dept) {
+    box-shadow: inset 0 2px var(--color-primary);
+  }
+  .schedule [data-placement='below'],
+  .schedule tr[data-placement='below'] > :not(.dept) {
+    box-shadow: inset 0 -2px var(--color-primary);
+  }
+  .schedule .dept [data-grip] {
+    @apply sticky top-[90px] mx-auto flex;
+    z-index: 1;
+  }
+}

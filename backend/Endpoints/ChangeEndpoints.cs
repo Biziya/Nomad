@@ -13,6 +13,8 @@ public static class ChangeEndpoints
     {
         app.MapPost("/api/changes", async (ChangeSet changes, HttpContext context, CancellationToken cancel) =>
         {
+            if (changes.Roster?.Order is not null && context.User.Role() != AppUser.Manager)
+                return Results.Problem(title: "Only managers can arrange the schedule.", statusCode: 403);
             if (ChangeCheck.Problem(changes) is { } problem)
                 return Results.Problem(title: problem, statusCode: StatusCodes.Status400BadRequest);
             if (DatabaseErrors.Get<ChangesRepository>(context) is not { } repository)

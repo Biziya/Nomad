@@ -62,7 +62,12 @@ export type PersonValues = {
   registerNo?: string | null
 }
 /** The team part of a Save; names are as they will be after it. */
+export type RosterOrder = {
+  departments: string[]
+  teams: { department: string; name: string; people: string[] }[]
+}
 export type RosterChangeSet = {
+  order?: { before: RosterOrder; after: RosterOrder }
   departments: string[]
   teams: { department: string; name: string }[]
   renames: {

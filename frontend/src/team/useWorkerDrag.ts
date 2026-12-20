@@ -1,30 +1,47 @@
 import { useState, type DragEvent } from 'react'
 import type { Unit, Worker } from './team'
 
+export type Item =
+  | { kind: 'department'; name: string }
+  | { kind: 'team'; unit: Unit }
+  | { kind: 'person'; worker: Worker }
+
 export function useWorkerDrag(
   enabled: boolean,
   onDrop: (worker: Worker, unit: Unit) => void,
 ) {
-  const [worker, setWorker] = useState<Worker | null>(null)
+  const [dragging, setDragging] = useState<
+    Item | { kind: 'transfer'; worker: Worker } | null
+  >(null)
+  const worker = dragging?.kind === 'transfer' ? dragging.worker : null
+  const item = dragging?.kind === 'transfer' ? null : dragging
   const [over, setOver] = useState<Unit | null>(null)
   function clear() {
-    setWorker(null)
+    setDragging(null)
     setOver(null)
+  }
+  function grip(sourceItem: NonNullable<typeof dragging>) {
+    return {
+      draggable: enabled,
+      onDragStart: (e: DragEvent) => {
+        if (!enabled) return e.preventDefault()
+        e.dataTransfer.effectAllowed = 'move'
+        if (sourceItem.kind === 'transfer')
+          e.dataTransfer.setData(
+            'application/x-nomad-worker',
+            sourceItem.worker.id,
+          )
+        else
+          e.dataTransfer.setData('application/x-nomad-order', sourceItem.kind)
+        setDragging(sourceItem)
+      },
+      onDragEnd: clear,
+    }
   }
   function source(person: Worker) {
     return {
-      draggable: enabled,
+      ...grip({ kind: 'transfer', worker: person }),
       title: 'Drag to another team or click to edit',
-      onDragStart: (e: DragEvent) => {
-        if (!enabled) {
-          e.preventDefault()
-          return
-        }
-        e.dataTransfer.effectAllowed = 'move'
-        e.dataTransfer.setData('application/x-nomad-worker', person.id)
-        setWorker(person)
-      },
-      onDragEnd: clear,
     }
   }
   function destination(unit: Unit) {
@@ -60,5 +77,5 @@ export function useWorkerDrag(
       },
     }
   }
-  return { source, destination, worker }
+  return { source, destination, worker, item, grip, clear }
 }

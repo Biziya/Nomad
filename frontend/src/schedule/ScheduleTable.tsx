@@ -12,7 +12,9 @@ import type { Entry } from '../data'
 import { codeStyle } from '../components/Badge'
 import { ScheduleHead } from './ScheduleHead'
 import type { ScheduleFilters } from './useScheduleFilters'
+import type { useArrange } from './useArrange'
 type Props = {
+  arrange?: ReturnType<typeof useArrange>
   frame: RefObject<HTMLDivElement | null>
   month: number
   groups: ReturnType<typeof groupWorkers>
@@ -35,6 +37,7 @@ type Props = {
   filters: ScheduleFilters
 }
 export function ScheduleTable({
+  arrange,
   frame,
   month,
   groups,
@@ -86,10 +89,23 @@ export function ScheduleTable({
               <tr
                 key={employee.id}
                 data-worker-index={employee.row}
-                {...drag.destination(employee.unit)}
+                {...(arrange
+                  ? arrange.destination({
+                      kind: 'person',
+                      worker: employee.worker,
+                    })
+                  : drag.destination(employee.unit))}
               >
                 {!i && (
-                  <th rowSpan={g.employees.length} className="dept">
+                  <th
+                    rowSpan={g.employees.length}
+                    className="dept"
+                    {...arrange?.destination({
+                      kind: 'department',
+                      name: g.name,
+                    })}
+                  >
+                    {arrange?.handle({ kind: 'department', name: g.name })}
                     <span>
                       {manager ? (
                         <button
@@ -111,10 +127,15 @@ export function ScheduleTable({
                 {g.employees[i - 1]?.team !== employee.team && (
                   <th
                     className="dept team-col"
+                    {...arrange?.destination({
+                      kind: 'team',
+                      unit: employee.unit,
+                    })}
                     rowSpan={
                       g.employees.filter((w) => w.team === employee.team).length
                     }
                   >
+                    {arrange?.handle({ kind: 'team', unit: employee.unit })}
                     <span>
                       {manager ? (
                         <button
@@ -143,10 +164,11 @@ export function ScheduleTable({
                   title={employee.name}
                   data-unsaved={touched.has(employee.id) || undefined}
                 >
+                  {arrange?.handle({ kind: 'person', worker: employee.worker })}
                   {manager ? (
                     <button
                       className="rename"
-                      {...drag.source(employee)}
+                      {...(arrange ? {} : drag.source(employee))}
                       aria-label={'Edit worker ' + employee.name}
                       onClick={() =>
                         edit({

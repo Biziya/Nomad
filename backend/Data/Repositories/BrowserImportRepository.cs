@@ -39,8 +39,8 @@ public sealed class BrowserImportRepository(Database database)
             """, new { names = data.Departments.ToArray() }, tx);
 
         await connection.ExecuteAsync("""
-            INSERT INTO teams (department_id, name)
-            SELECT d.id, t.name
+            INSERT INTO teams (department_id, name, sort_order)
+            SELECT d.id, t.name, t.ord
               FROM unnest(@dept::text[], @name::text[]) WITH ORDINALITY AS t(dept, name, ord)
               JOIN departments d ON d.name = t.dept
              ORDER BY t.ord
@@ -52,8 +52,8 @@ public sealed class BrowserImportRepository(Database database)
 
         var people = data.Employees;
         var employees = await connection.ExecuteAsync("""
-            INSERT INTO employees (team_id, surname, given_name, worker_id, work_phone)
-            SELECT t.id, e.surname, e.given, e.reg, NULLIF(btrim(e.phone), '')
+            INSERT INTO employees (team_id, surname, given_name, worker_id, work_phone, sort_order)
+            SELECT t.id, e.surname, e.given, e.reg, NULLIF(btrim(e.phone), ''), e.ord
               FROM unnest(@dept::text[], @team::text[], @surname::text[], @given::text[],
                           @reg::text[], @phone::text[]) WITH ORDINALITY
                    AS e(dept, team, surname, given, reg, phone, ord)

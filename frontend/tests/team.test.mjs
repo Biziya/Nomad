@@ -164,16 +164,28 @@ test('the job title is read from an import column when there is one', () => {
 })
 
 test('blank worker IDs can repeat, be cleared and stay blank on edits', () => {
-  const batch = parseTeam([headers, ['A','X','One'], ['A','X','Two',' ']], [], [''])
-  assert.deepEqual(batch.workers.map(w => w.workerId), ['', ''])
+  const batch = parseTeam(
+    [headers, ['A', 'X', 'One'], ['A', 'X', 'Two', ' ']],
+    [],
+    [''],
+  )
+  assert.deepEqual(
+    batch.workers.map((w) => w.workerId),
+    ['', ''],
+  )
   const row = ['A', 'X', 'One', '', '', 'North']
   assert.equal(updateWorker(roster, worker, row).updated.workerId, '')
   row[1] = ''
-  assert.equal(updateWorker(roster, { ...worker, surname: '' }, row).updated.surname, '')
+  assert.equal(
+    updateWorker(roster, { ...worker, surname: '' }, row).updated.surname,
+    '',
+  )
 })
 
 test('new people get distinct non-database keys on HTTP without randomUUID', (t) => {
-  t.mock.method(crypto, 'randomUUID', () => { throw Error('HTTPS only') })
+  t.mock.method(crypto, 'randomUUID', () => {
+    throw Error('HTTPS only')
+  })
   const row = ['A', 'Test', 'Worker']
   const { workers } = parseTeam([headers, row, row], [], [])
   assert.notEqual(workers[0].id, workers[1].id)

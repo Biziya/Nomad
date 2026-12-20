@@ -139,7 +139,7 @@ public sealed class TimesheetImportRepository(Database database, IReadOnlyList<A
             new { departmentId, GeneralTeam }, tx);
         if (teamId is { } existing) return existing;
         var made = await connection.ExecuteScalarAsync<int>(
-            "INSERT INTO teams (department_id, name) VALUES (@departmentId, @GeneralTeam) RETURNING id", new { departmentId, GeneralTeam }, tx);
+            "INSERT INTO teams (department_id, name, sort_order) SELECT @departmentId, @GeneralTeam, coalesce(max(sort_order), 0) + 1 FROM teams RETURNING id", new { departmentId, GeneralTeam }, tx);
         undo.Team = made;
         return made;
     }
@@ -155,8 +155,8 @@ public sealed class TimesheetImportRepository(Database database, IReadOnlyList<A
             if (p.Status == PreviewPerson.New)
             {
                 var id = await connection.ExecuteScalarAsync<int>("""
-                    INSERT INTO employees (team_id, surname, given_name, worker_id, job_title)
-                    VALUES (@team, @Surname, @GivenName, @EmployeeCode, @title) RETURNING id
+                    INSERT INTO employees (team_id, surname, given_name, worker_id, job_title, sort_order)
+                    SELECT @team, @Surname, @GivenName, @EmployeeCode, @title, coalesce(max(sort_order), 0) + 1 FROM employees RETURNING id
                     """, new { team, p.Surname, p.GivenName, p.EmployeeCode, title }, tx);
                 undo.Added.Add(id);
                 ids[p.EmployeeCode] = id;

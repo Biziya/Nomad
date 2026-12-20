@@ -1,7 +1,8 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useWorkspace } from '../app/workspace'
 import { scrollToToday } from '../app/shortcuts'
 import { ScheduleToolbar } from '../schedule/ScheduleToolbar'
+import { useArrange } from '../schedule/useArrange'
 import { ScheduleTable } from '../schedule/ScheduleTable'
 import { SelectionBar } from '../schedule/SelectionBar'
 import { CodePicker, pickerTitle } from '../schedule/CodePicker'
@@ -14,6 +15,17 @@ export function SchedulePage() {
   const frame = useRef<HTMLDivElement>(null)
   const jumpToToday = () => scrollToToday(frame.current)
   const restart = useRestart()
+  const [arranging, setArranging] = useState(false)
+  const filtered =
+    !!w.query.trim() ||
+    w.selected !== w.roster.departments ||
+    w.columnFilters.active
+  const active = w.manager && arranging && !filtered
+  if (arranging && !active) setArranging(false)
+  const arrange = useArrange(w.roster, w.team.drag, (next) => {
+    if (active && !w.saver.saving)
+      w.team.updateRoster(next, 'Order updated.', 'schedule order')
+  })
   useEffect(() => {
     if (year === thisYear && month === today.getMonth()) jumpToToday()
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- only a new month should scroll to today
@@ -21,6 +33,18 @@ export function SchedulePage() {
   return (
     <>
       <ScheduleToolbar
+        arrange={
+          w.manager
+            ? {
+                active,
+                disabled: filtered,
+                toggle: () => {
+                  grid.reset()
+                  setArranging(!active)
+                },
+              }
+            : undefined
+        }
         month={month}
         year={year}
         go={w.years.go}
@@ -46,6 +70,7 @@ export function SchedulePage() {
         deselect={grid.reset}
       />
       <ScheduleTable
+        arrange={active ? arrange : undefined}
         frame={frame}
         month={month}
         groups={w.groups}

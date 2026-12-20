@@ -66,11 +66,19 @@ public static class RosterCheck
         var keys = (roster.NewEmployees ?? []).Select(p => p.Key).ToList();
         if (keys.Any(string.IsNullOrWhiteSpace) || keys.Distinct().Count() != keys.Count)
             return "Each new person needs a different key.";
+        if (roster.Order is { } order && (!Valid(order.Before) || !Valid(order.After)))
+            return "The schedule order is incomplete. Refresh and try again.";
         var known = keys.ToHashSet();
         if (cells.FirstOrDefault(c => c.NewKey is { } k && !known.Contains(k)) is { } orphan)
             return $"A cell names new person \"{orphan.NewKey}\", who isn't in this save.";
         return null;
     }
+
+    private static bool Valid(RosterOrder? order) =>
+        order is { Departments: not null, Teams: not null } &&
+        !order.Departments.Any(string.IsNullOrWhiteSpace) &&
+        order.Teams.All(t => t is { People: not null } && !string.IsNullOrWhiteSpace(t.Department)
+            && !string.IsNullOrWhiteSpace(t.Name) && !t.People.Any(string.IsNullOrWhiteSpace));
 
     /// <summary>A work phone is empty or exactly 8 digits.</summary>
     public static string? PhoneProblem(string? phone)

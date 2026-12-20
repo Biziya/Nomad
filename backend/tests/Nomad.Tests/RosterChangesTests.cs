@@ -31,6 +31,29 @@ public class RosterChangesTests
     }
 
     [DatabaseFact]
+    public async Task Order_saves_with_new_people_and_rejects_stale_or_duplicate_positions()
+    {
+        var (database, _) = await ImportedAsync();
+        await using var _db = database;
+        var before = new RosterOrder(["GEOLOGY", "GEOPHYSIC"],
+            [new("GEOLOGY", "General", ["1"]), new("GEOLOGY", "Drilling", ["2"]), new("GEOPHYSIC", "General", ["3"])]);
+        var after = new RosterOrder(["GEOPHYSIC", "GEOLOGY"],
+            [before.Teams[2], before.Teams[1], new("GEOLOGY", "General", ["a", "1", "b"])]);
+        var changes = new RosterChanges(NewEmployees:
+            [new("a", Altan with { WorkerId = null }), new("b", Altan with { WorkerId = "" })],
+            Order: new(before, after));
+        var invalid = after with { Teams = [after.Teams[0], after.Teams[1], new("GEOLOGY", "General", ["1", "1"])] };
+        await Assert.ThrowsAsync<ChangeRefusedException>(() =>
+            SaveAsync(database, changes with { Order = new(before, invalid) }));
+        await SaveAsync(database, changes);
+        var roster = await new RosterRepository(database).GetAsync();
+        Assert.Equal("GEOPHYSIC", roster.Departments[0].Name);
+        Assert.Equal("Drilling", roster.Teams.First(t => t.DepartmentId == 1).Name);
+        Assert.Equal([null, "DE26010001", null], roster.Employees.Where(e => e.TeamId == 1).Select(e => e.WorkerId));
+        await Assert.ThrowsAsync<ChangeRefusedException>(() => SaveAsync(database, changes));
+    }
+
+    [DatabaseFact]
     public async Task New_department_team_and_person_with_cells_save_together()
     {
         var (database, _) = await ImportedAsync();

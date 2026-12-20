@@ -1,10 +1,10 @@
+import { renameDepartment } from '../src/team/rename.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { validateSchedule } from '../src/schedule/rules.ts'
 import {
   parseTeam,
   headers,
-  renameDepartment,
   removeEmpty,
   moveWorker,
 } from '../src/team/team.ts'

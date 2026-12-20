@@ -30,6 +30,18 @@ public class AccessTests
         return (database, new TestApi(database, groups), roster.Employees.Single(e => e.WorkerId == "DE26010001").Id);
     }
 
+    [DatabaseFact]
+    public async Task Only_managers_can_submit_an_order()
+    {
+        var (database, api, _) = await StartAsync(GroupsSet);
+        await using var _db = database;
+        using var _api = api;
+        var order = new RosterOrder([], []);
+        var change = new ChangeSet(2026, [], [], new RosterChanges(Order: new(order, order)));
+        using var response = await api.As(Person, [Devs]).PostAsJsonAsync("/api/changes", change);
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
     // Request, account (null = anonymous), the groups it carries, then the answer with AccessGroups empty and set.
     private static readonly (string Request, string? Account, string Groups, int Off, int On)[] Table =
     [
