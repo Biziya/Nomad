@@ -6,6 +6,8 @@ import type { Roster } from '../team/team'
 export type DatabaseView = {
   roster: Roster
   entries: Entry[]
+  /** Saved schedule days per code, in every year. */
+  uses: Record<string, number>
   days: Map<string, string[]>
   /** Days ("id-day") that differ from the person's roster. */
   exceptions: Set<string>
@@ -50,6 +52,7 @@ export function toView(
       en: c.nameEn,
       color: c.color,
     })),
+    uses: Object.fromEntries(codes.map((c) => [c.code, c.uses ?? 0])),
     days: new Map(Object.entries(schedule.days)),
     exceptions: new Set(
       Object.entries(schedule.exceptions ?? {}).flatMap(([id, list]) =>

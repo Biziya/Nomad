@@ -53,6 +53,8 @@ export function useWorkspaceState({
   const manager = role === 'Manager'
   const [help, showHelp] = useState(false)
   const [addingCode, setAddingCode] = useState(false)
+  // An edit or delete dialog on Settings is open: undo waits.
+  const [codeDialog, setCodeDialog] = useState(false)
   const undoStack = useUndo(role)
   const unsaved = usePending(view, undoStack)
   const roster = unsaved.roster
@@ -149,7 +151,13 @@ export function useWorkspaceState({
   })
   const edits = useEditControls({
     guest,
-    busy: grid.editing || addingCode || help || !!years.asking || saver.saving,
+    busy:
+      grid.editing ||
+      addingCode ||
+      codeDialog ||
+      help ||
+      !!years.asking ||
+      saver.saving,
     undoStack,
     notify,
     team,
@@ -176,6 +184,7 @@ export function useWorkspaceState({
     showHelp,
     addingCode,
     setAddingCode,
+    setCodeDialog,
     unsaved,
     roster,
     cells,

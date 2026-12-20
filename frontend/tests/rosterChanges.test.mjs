@@ -139,6 +139,8 @@ test('a new department, team and person, with cells for the new person', () => {
   const pending = {
     cells: { 'f00d-1-4': 'S', '11-0': 'R' },
     codes: [],
+    removedCodes: [],
+    editedCodes: {},
     roster: next,
     renames: [],
   }

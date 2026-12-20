@@ -1,12 +1,15 @@
 namespace Nomad.Api.Data;
 
 /// <summary>
-/// Everything one Save sends: schedule cells, new codes and team changes,
+/// Everything one Save sends: schedule cells, new, edited and deleted codes and team changes,
 /// written together in one transaction. Day is 0-based within Year (0 = 1 January).
 /// </summary>
 public sealed record ChangeSet(
     int Year, IReadOnlyList<CellChange> Cells, IReadOnlyList<ImportCode> Codes, RosterChanges? Roster = null,
-    IReadOnlyList<string>? RemovedCodes = null);
+    IReadOnlyList<string>? RemovedCodes = null, IReadOnlyList<EditedCode>? EditedCodes = null);
+
+/// <summary>An existing code (Code) with its new values; NewCode equals Code unless it is renamed.</summary>
+public sealed record EditedCode(string Code, string NewCode, string NameMn, string NameEn, string Color);
 
 /// <summary>
 /// Before is what the screen showed when loaded; "" means an empty cell.
@@ -20,7 +23,7 @@ public sealed record CellChange(int EmployeeId, int Day, string Before, string A
 /// </summary>
 public sealed record Conflict(int EmployeeId, int Day, string Expected, string Actual, string? By = null, DateTime? At = null);
 
-public sealed record SaveResult(int Cells, int Codes, int People = 0, int Removed = 0);
+public sealed record SaveResult(int Cells, int Codes, int People = 0, int Removed = 0, int Edited = 0);
 
 /// <summary>Someone else saved some of the same cells or people first; nothing was written.</summary>
 public sealed class ConflictException(IReadOnlyList<Conflict> conflicts, IReadOnlyList<int>? people = null)

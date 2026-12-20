@@ -12,6 +12,7 @@ const size = (set: ChangeSet) =>
   set.cells.length +
   set.codes.length +
   set.removedCodes.length +
+  set.editedCodes.length +
   (set.roster ? rosterCount(set.roster) : 0)
 
 /**

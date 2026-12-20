@@ -4,10 +4,18 @@ import type { Notify } from '../shared/toasts'
 import type { DatabaseView } from './fromDatabase'
 import { codeUses } from './pending'
 import type { usePending } from './usePending'
+import {
+  savedKey,
+  shownCodes,
+  usageOf,
+  withEdit,
+  withoutCodes,
+} from '../settings/codeEdits'
 
 /**
- * Adding and deleting shift codes, with undo, until Save to database;
- * a code can only be deleted while no day on screen uses it.
+ * Adding, editing and deleting shift codes, with undo, until Save to
+ * database. A code in use (saved days, days on screen, or a roster code)
+ * can't be deleted or renamed; see settings/codeEdits.
  */
 export function useCodeEdits({
   view,
@@ -20,34 +28,49 @@ export function useCodeEdits({
 }) {
   const { pending } = unsaved
   const entries = useMemo(
-    () => [
-      ...view.entries.filter((e) => !pending.removedCodes.includes(e.code)),
-      ...pending.codes,
-    ],
-    [view, pending.codes, pending.removedCodes],
+    () => shownCodes(view.entries, pending),
+    [view, pending],
   )
+  /** Codes a new or renamed code can't take: shown ones and saved ones. */
+  const taken = (from?: string) => {
+    const key = from ? savedKey(from, view.entries, pending) : null
+    return [...entries, ...view.entries]
+      .map((e) => e.code)
+      .filter((c) => c !== from && c !== key)
+  }
   return {
     entries,
+    taken,
+    use: (code: string) =>
+      usageOf(
+        code,
+        savedKey(code, view.entries, pending),
+        view.uses,
+        codeUses(code, view.days, pending.cells),
+      ),
     add(item: Entry) {
       const next = { ...pending, codes: [...pending.codes, item] }
       return unsaved.commit('code addition', next)
     },
-    remove(code: string) {
-      const uses = codeUses(code, view.days, pending.cells)
-      if (uses)
-        return notify(
-          'warning',
-          'It is used on ' +
-            uses +
-            (uses === 1 ? ' day' : ' days') +
-            '. Clear those days first.',
-          'Code ' + code + ' is in use',
-        )
-      const added = pending.codes.some((c) => c.code === code)
-      const next = added
-        ? { ...pending, codes: pending.codes.filter((c) => c.code !== code) }
-        : { ...pending, removedCodes: [...pending.removedCodes, code] }
-      unsaved.commit('code deletion', next)
+    edit(from: string, item: Entry) {
+      unsaved.commit('code edit', withEdit(pending, view.entries, from, item))
+      notify(
+        'success',
+        from === item.code ? item.code : from + ' is now ' + item.code + '.',
+        'Code updated',
+      )
+    },
+    remove(codes: string[]) {
+      if (!codes.length) return
+      unsaved.commit(
+        codes.length === 1 ? 'code deletion' : 'deletion of ' + codes.length + ' codes',
+        withoutCodes(pending, view.entries, codes),
+      )
+      notify(
+        'success',
+        'Save to database to keep it, or Undo to bring them back.',
+        codes.length === 1 ? '1 code deleted' : codes.length + ' codes deleted',
+      )
     },
   }
 }

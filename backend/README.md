@@ -64,7 +64,7 @@ sign-in can stand in for Windows (Development and this PC only). See
 | GET    | `/api/me`                    | The signed-in account, its role and `isAuthorized`            |
 | GET    | `/api/roster`                | Departments, teams and current people                         |
 | GET    | `/api/roster/removed`        | People removed earlier, who can be restored                   |
-| GET    | `/api/codes`                 | The shift codes                                               |
+| GET    | `/api/codes`                 | The shift codes, each with `uses`: saved schedule days using it |
 | GET    | `/api/schedule?year=2026`    | Every day of a year, worked out from rosters plus stored days |
 | POST   | `/api/changes`               | Saves everything from one Save to database, or nothing        |
 | POST   | `/api/import/timesheet/preview` | Reads a department timesheet and shows what a save would do |
@@ -104,6 +104,10 @@ window, then start `dotnet watch` again.
 return the result. `Data/` is the only code that writes SQL. `Changes/` checks a save before it
 reaches the database. `Timesheet/` reads department timesheets and checks them; `Excel/` opens uploads. `Auth/` handles Windows sign-in, the AD
 group check and roles ([Auth/README.md](Auth/README.md)). `tests/Nomad.Tests/` is the xUnit test project.
+
+**Code edits.** A save can carry `editedCodes` (saved code, new code, descriptions, colour). A
+code keeps its name while saved schedule days use it, and S and R never change name: the roster
+formula (`nomad_roster_code`) writes them. Descriptions and colour can always change.
 
 **Conflicts.** `POST /api/changes` sends, for each day, the value the screen showed. If the
 database holds something else, someone saved first: nothing is written, and the answer is 409
