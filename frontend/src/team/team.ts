@@ -256,7 +256,8 @@ export function parseTeam(
     if (registerNo) numbers.add(registerNo)
     result.workers.push({
       department,
-      id: crypto.randomUUID(),
+      // randomUUID needs HTTPS. This temporary key also works on the HTTP site.
+      id: 'new_' + crypto.getRandomValues(new Uint8Array(16)).join('_'),
       team: team?.name ?? name,
       surname,
       givenName,

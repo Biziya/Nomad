@@ -171,3 +171,11 @@ test('blank worker IDs can repeat, be cleared and stay blank on edits', () => {
   row[1] = ''
   assert.equal(updateWorker(roster, { ...worker, surname: '' }, row).updated.surname, '')
 })
+
+test('new people get distinct non-database keys on HTTP without randomUUID', (t) => {
+  t.mock.method(crypto, 'randomUUID', () => { throw Error('HTTPS only') })
+  const row = ['A', 'Test', 'Worker']
+  const { workers } = parseTeam([headers, row, row], [], [])
+  assert.notEqual(workers[0].id, workers[1].id)
+  assert.match(workers[0].id, /^new_/)
+})
