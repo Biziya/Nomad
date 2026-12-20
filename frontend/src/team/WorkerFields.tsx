@@ -3,8 +3,8 @@ import { autofillOff, newSeed } from '../shared/formFields'
 import { headers, type Worker } from './team'
 
 /**
- * A worker's fields: surname, given name and worker ID (required), then the
- * optional Register No (10 letters and digits), work phone (8 digits) and job
+ * A worker's fields: surname and given name, then the
+ * optional Worker ID, Register No (10 letters and digits), work phone (8 digits) and job
  * title. Each input gets a random name every time the form opens, so browser
  * autofill can't recognise it (see shared/formFields); readWorkerForm reads
  * them back by their header.
@@ -13,16 +13,16 @@ export function WorkerFields({ worker }: { worker?: Worker }) {
   const [seed] = useState(newSeed)
   const off = (header: string) =>
     autofillOff(header, seed, headers.indexOf(header))
-  const required = [worker?.surname, worker?.givenName, worker?.workerId]
+  const values = [worker?.surname, worker?.givenName, worker?.workerId]
   return (
     <>
       {[1, 2, 3].map((i) => (
         <label key={headers[i]}>
-          <span>{headers[i]}</span>
+          <span>{headers[i]}{i === 3 && ' (optional)'}</span>
           <input
             {...off(headers[i])}
-            defaultValue={required[i - 1]}
-            required
+            defaultValue={values[i - 1]}
+            required={i === 2 || (i === 1 && worker?.surname !== '')}
             type="text"
           />
         </label>

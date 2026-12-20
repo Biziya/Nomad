@@ -42,7 +42,7 @@ export const restoredWorker = (p: RemovedPerson, unit: Unit): Worker => ({
   team: unit.name,
   surname: p.surname,
   givenName: p.givenName,
-  workerId: p.workerId,
+  workerId: p.workerId ?? '',
   registerNo: p.registerNo ?? '',
   phone: p.workPhone ?? '',
   jobTitle: p.jobTitle ?? '',

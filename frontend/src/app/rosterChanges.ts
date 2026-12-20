@@ -71,7 +71,7 @@ const values = (w: Worker): PersonValues => ({
   team: w.team,
   surname: w.surname,
   givenName: w.givenName,
-  workerId: w.workerId,
+  workerId: w.workerId || null,
   workPhone: w.phone || null,
   roster: w.roster || null,
   cycleStart: w.cycleStart || null,

@@ -10,7 +10,7 @@ namespace Nomad.Api.Data.Repositories;
 /// </summary>
 public sealed class PeopleDeletion(Database database)
 {
-    private sealed record Person(int Id, string Name, string WorkerId, bool Removed);
+    private sealed record Person(int Id, string Name, string? WorkerId, bool Removed);
 
     /// <summary>Returns how many people were deleted.</summary>
     public async Task<int> DeleteAsync(IReadOnlyList<int> ids, string by, CancellationToken cancel = default)

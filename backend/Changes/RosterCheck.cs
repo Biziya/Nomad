@@ -32,13 +32,13 @@ public static class RosterCheck
             var who = $"{p.Surname} {p.GivenName}".Trim();
             if ((string.IsNullOrWhiteSpace(p.Surname) && !noSurname) || string.IsNullOrWhiteSpace(p.GivenName))
                 return $"Person {p.WorkerId} needs a surname and given name.";
-            if (string.IsNullOrWhiteSpace(p.WorkerId)) return $"{who} has no worker ID.";
             if (string.IsNullOrWhiteSpace(p.Department) || string.IsNullOrWhiteSpace(p.Team)) return $"{who} needs a team.";
             if (RosterProblem(p.Roster, p.CycleStart) is { } problem) return $"{who}: {problem}";
             if (phone && PhoneProblem(p.WorkPhone) is { } wrong) return $"{who}: {wrong}";
             if (RegisterNoProblem(p.RegisterNo) is { } bad) return $"{who}: {bad}";
         }
-        if (people.Select(p => p.Values).GroupBy(p => p.WorkerId).FirstOrDefault(g => g.Count() > 1) is { } twice)
+        if (people.Select(p => p.Values.WorkerId?.Trim()).Where(id => !string.IsNullOrEmpty(id))
+                .GroupBy(id => id).FirstOrDefault(g => g.Count() > 1) is { } twice)
             return $"Worker ID {twice.Key} is used twice.";
         if (people.Select(p => p.Values.RegisterNo?.Trim().ToUpperInvariant() ?? "").Where(n => n != "")
                 .GroupBy(n => n).FirstOrDefault(g => g.Count() > 1) is { } sameNumber)

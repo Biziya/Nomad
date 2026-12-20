@@ -37,7 +37,7 @@ export function toView(
           team: unit?.name ?? '',
           surname: e.surname,
           givenName: e.givenName,
-          workerId: e.workerId,
+          workerId: e.workerId ?? '',
           registerNo: e.registerNo ?? '',
           phone: e.workPhone ?? '',
           jobTitle: e.jobTitle ?? '',

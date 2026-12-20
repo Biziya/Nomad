@@ -170,7 +170,7 @@ export function ScheduleTable({
                     </small>
                   )}
                 </th>
-                <td className="reg">{employee.workerId}</td>
+                <td className="reg">{employee.workerId || '—'}</td>
                 <td className="phone" title={employee.phone}>
                   {employee.phone || '—'}
                 </td>

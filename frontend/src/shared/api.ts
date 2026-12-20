@@ -22,7 +22,7 @@ export type ApiRoster = {
     teamId: number
     surname: string
     givenName: string
-    workerId: string
+    workerId: string | null
     workPhone: string | null
     roster: string | null
     cycleStart: string | null
@@ -54,7 +54,7 @@ export type PersonValues = {
   team: string
   surname: string
   givenName: string
-  workerId: string
+  workerId: string | null
   workPhone: string | null
   roster?: string | null
   cycleStart?: string | null
@@ -83,7 +83,7 @@ export type RemovedPerson = {
   id: number
   surname: string
   givenName: string
-  workerId: string
+  workerId: string | null
   workPhone: string | null
   department: string
   team: string

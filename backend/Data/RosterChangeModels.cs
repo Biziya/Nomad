@@ -34,7 +34,7 @@ public sealed record Rename(string Kind, string Department, string From, string 
 /// RegisterNo, when set, is 10 capitals and digits (RosterCheck).
 /// </summary>
 public sealed record PersonValues(
-    string Department, string Team, string Surname, string GivenName, string WorkerId, string? WorkPhone,
+    string Department, string Team, string Surname, string GivenName, string? WorkerId, string? WorkPhone,
     string? Roster = null, string? CycleStart = null, string? JobTitle = null, string? RegisterNo = null);
 
 /// <summary>Key is the screen's temporary id; cells for this person use it as NewKey.</summary>

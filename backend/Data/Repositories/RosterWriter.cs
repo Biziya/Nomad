@@ -15,7 +15,7 @@ internal static class RosterWriter
     private sealed record Owner(string Name, bool Removed);
 
     private sealed record Row(
-        int Id, string Department, string Team, string Surname, string GivenName, string WorkerId, string? WorkPhone,
+        int Id, string Department, string Team, string Surname, string GivenName, string? WorkerId, string? WorkPhone,
         string? Roster, string? CycleStart, string? JobTitle, string? RegisterNo)
     {
         public PersonValues Values =>
@@ -87,7 +87,7 @@ internal static class RosterWriter
             await RefuseRegisterNoAsync(connection, tx, v.RegisterNo, 0);
             var id = await connection.ExecuteScalarAsync<int?>("""
                 INSERT INTO employees (team_id, surname, given_name, worker_id, work_phone, roster, cycle_start, job_title, register_no)
-                SELECT t.id, @Surname, @GivenName, @WorkerId, NULLIF(btrim(@WorkPhone), ''),
+                SELECT t.id, @Surname, @GivenName, NULLIF(btrim(@WorkerId), ''), NULLIF(btrim(@WorkPhone), ''),
                        NULLIF(@Roster, ''), NULLIF(@CycleStart, '')::date, NULLIF(btrim(@JobTitle), ''),
                        NULLIF(upper(btrim(@RegisterNo)), '')
                   FROM teams t JOIN departments d ON d.id = t.department_id
@@ -105,7 +105,7 @@ internal static class RosterWriter
             await RefuseRegisterNoAsync(connection, tx, v.RegisterNo, edit.Id);
             var updated = await connection.ExecuteAsync("""
                 UPDATE employees e
-                   SET team_id = t.id, surname = @Surname, given_name = @GivenName, worker_id = @WorkerId,
+                   SET team_id = t.id, surname = @Surname, given_name = @GivenName, worker_id = NULLIF(btrim(@WorkerId), ''),
                        work_phone = NULLIF(btrim(@WorkPhone), ''), job_title = NULLIF(btrim(@JobTitle), ''),
                        register_no = NULLIF(upper(btrim(@RegisterNo)), ''),
                        roster = NULLIF(@Roster, ''), cycle_start = NULLIF(@CycleStart, '')::date, updated_at = now()
@@ -137,8 +137,10 @@ internal static class RosterWriter
     private static string Norm(string? value) => value ?? "";
 
     // A worker ID can't be reused, not even one of a removed person.
-    private static async Task RefuseRegisterAsync(NpgsqlConnection connection, NpgsqlTransaction tx, string register, int id)
+    private static async Task RefuseRegisterAsync(NpgsqlConnection connection, NpgsqlTransaction tx, string? register, int id)
     {
+        if (string.IsNullOrWhiteSpace(register)) return;
+        register = register.Trim();
         var owner = await connection.QueryFirstOrDefaultAsync<Owner>("""
             SELECT surname || ' ' || given_name AS name, archived_at IS NOT NULL AS removed
               FROM employees WHERE worker_id = @register AND id <> @id
@@ -190,7 +192,7 @@ internal static class RosterWriter
     private static bool Same(PersonValues a, PersonValues b) => Plain(a) == Plain(b);
 
     private static PersonValues Plain(PersonValues v) =>
-        v with { WorkPhone = Text(v.WorkPhone), Roster = Text(v.Roster), CycleStart = Text(v.CycleStart), JobTitle = Text(v.JobTitle),
+        v with { WorkerId = Text(v.WorkerId), WorkPhone = Text(v.WorkPhone), Roster = Text(v.Roster), CycleStart = Text(v.CycleStart), JobTitle = Text(v.JobTitle),
             RegisterNo = Text(v.RegisterNo).ToUpperInvariant() };
 
     private static string Text(string? value) => value?.Trim() ?? "";

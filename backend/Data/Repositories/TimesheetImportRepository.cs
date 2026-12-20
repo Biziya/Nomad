@@ -90,6 +90,7 @@ public sealed class TimesheetImportRepository(Database database, IReadOnlyList<A
             SELECT e.id, e.worker_id AS RegisterNo, e.given_name AS GivenName, e.surname, e.job_title AS JobTitle,
                    d.name AS Department, t.name AS Team, e.archived_at IS NOT NULL AS Removed
               FROM employees e JOIN teams t ON t.id = e.team_id JOIN departments d ON d.id = t.department_id
+             WHERE NULLIF(btrim(e.worker_id), '') IS NOT NULL
             """, transaction: tx);
         var codes = await connection.QueryAsync<KnownCode>(
             "SELECT code, name_mn AS NameMn, name_en AS NameEn, color FROM shift_codes ORDER BY sort_order, code", transaction: tx);

@@ -140,9 +140,11 @@ function workerRegister(
   id: string,
   taken: Set<string>,
   at = '',
+  noSurname = false,
 ) {
-  if (!surname || !givenName || !id)
-    throw Error(at + 'Enter a surname, given name and worker ID.')
+  if ((!surname && !noSurname) || !givenName)
+    throw Error(at + 'Enter a surname and given name.')
+  if (!id) return ''
   const register = id.toUpperCase()
   if (!normalize(register)) throw Error(at + 'Enter a valid worker ID.')
   if (taken.has(normalize(register)))
@@ -181,7 +183,7 @@ export function updateWorker(roster: Roster, worker: Worker, values: string[]) {
       .filter((w) => w.id !== worker.id)
       .map((w) => normalize(w.workerId)),
   )
-  const register = workerRegister(surname, givenName, id, taken)
+  const register = workerRegister(surname, givenName, id, taken, '', !worker.surname)
   const existing = findTeam(roster.teams, department, team)
   const updated = {
     ...worker,
@@ -221,7 +223,7 @@ export function parseTeam(
     positions[4] = columns.findIndex((c) =>
       ['PHONE', 'PHONENUMBER', 'WORKPHONENUMBER'].includes(c),
     )
-  for (let i = 0; i < 4; i++)
+  for (let i = 0; i < 3; i++)
     if (positions[i] < 0)
       throw Error('Add a column named “' + headers[i] + '”.')
   data.slice(1).forEach((row, index) => {

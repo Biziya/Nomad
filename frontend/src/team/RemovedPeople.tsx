@@ -52,7 +52,7 @@ export function RemovedPeople({
     jobTitle: p.jobTitle ?? '',
     givenName: p.givenName,
     surname: p.surname,
-    workerId: p.workerId,
+    workerId: p.workerId ?? '',
     registerNo: p.registerNo ?? '',
     phone: p.workPhone ?? '',
   }))
