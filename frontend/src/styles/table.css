@@ -258,10 +258,12 @@
 }
 
 @layer components {
+  .schedule tr[data-placement='above'] td button,
   .schedule [data-placement='above'],
   .schedule tr[data-placement='above'] > :not(.dept) {
     box-shadow: inset 0 2px var(--color-primary);
   }
+  .schedule tr[data-placement='below'] td button,
   .schedule [data-placement='below'],
   .schedule tr[data-placement='below'] > :not(.dept) {
     box-shadow: inset 0 -2px var(--color-primary);

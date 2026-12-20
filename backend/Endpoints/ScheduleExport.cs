@@ -13,7 +13,8 @@ public sealed record ScheduleExport(int Year, int Month, ScheduleRow[] Rows, Dic
     {
         if (Year is < 2000 or > 2100 || Month is < 1 or > 12) return "Choose a valid month.";
         int count = DateTime.DaysInMonth(Year, Month);
-        if (Rows is not { Length: > 0 and <= 10000 }) return "Export between 1 and 10,000 workers at a time.";
+        if (Rows is not { Length: > 0 }) return "Choose at least one worker to export.";
+        if (Rows.Length > XLHelper.MaxRowNumber - 3) return "There are too many rows for one Excel sheet.";
         if (Rows.Any(r => r?.Days is null || r.Days.Length != count || r.Days.Any(c => c is null || c.Length > 32767)
             || string.IsNullOrWhiteSpace(r.Id) || new[] { r.Department, r.Team, r.JobTitle, r.Name, r.WorkerId, r.Phone }
                 .Any(value => value is null || value.Length > 32767)))
@@ -91,6 +92,9 @@ public sealed record ScheduleExport(int Year, int Month, ScheduleRow[] Rows, Dic
             }
         }
         sheet.Columns(1, 6).AdjustToContents(1, Rows.Length + 3, 18, 60);
+        // AdjustToContents skips merged cells, including the group names.
+        sheet.Column(1).Width = Math.Clamp(Rows.Max(r => r.Department.Length) + 4, 18, 80);
+        sheet.Column(2).Width = Math.Clamp(Rows.Max(r => r.Team.Length) + 4, 18, 80);
         sheet.Columns(7, last).AdjustToContents(2, Rows.Length + 3, 5, 24);
         sheet.SheetView.Freeze(3, 6);
         using var stream = new MemoryStream();

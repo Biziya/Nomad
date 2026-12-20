@@ -18,7 +18,10 @@ export function WorkerFields({ worker }: { worker?: Worker }) {
     <>
       {[1, 2, 3].map((i) => (
         <label key={headers[i]}>
-          <span>{headers[i]}{i === 3 && ' (optional)'}</span>
+          <span>
+            {headers[i]}
+            {i === 3 && ' (optional)'}
+          </span>
           <input
             {...off(headers[i])}
             defaultValue={values[i - 1]}

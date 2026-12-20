@@ -280,4 +280,17 @@ test('order is local to each group and reversible without changing the original'
   assert.deepEqual(transfer.order.after.teams[0].people, ['12', '13'])
   assert.equal(transfer.employeeEdits[0].after.department, 'Field')
   assert.equal(start.workers[1].department, 'GEOLOGY')
+  assert.equal(
+    moveWorkerTo(start, '11', { department: 'Field', name: 'Missing' }, 0),
+    start,
+  )
+  assert.equal(
+    moveWorkerTo(
+      start,
+      '11',
+      { department: 'Field', name: 'general' },
+      0,
+    ).workers.find((w) => w.id === '11').team,
+    'General',
+  )
 })

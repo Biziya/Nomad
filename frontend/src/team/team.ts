@@ -97,15 +97,16 @@ export function moveTeam(roster: Roster, unit: Unit, index: number) {
 
 export function moveWorkerTo(roster: Roster, id: string, unit: Unit, index: number) {
   const person = roster.workers.find((w) => w.id === id)
-  if (!person || !findTeam(roster.teams, unit.department, unit.name)) return roster
-  const here = (w: Worker) => w.department === unit.department && w.team === unit.name
+  const destination = findTeam(roster.teams, unit.department, unit.name)
+  if (!person || !destination) return roster
+  const here = (w: Worker) => w.department === unit.department && w.team === destination.name
   const siblings = roster.workers.filter(here)
   if (here(person) && siblings[index] === person) return roster
   const workers = roster.workers.filter((w) => w !== person)
   const target = workers.filter(here)
   if (index < 0 || index > target.length) return roster
   const at = target[index] ? workers.indexOf(target[index]) : workers.length
-  workers.splice(at, 0, { ...person, department: unit.department, team: unit.name })
+  workers.splice(at, 0, { ...person, department: unit.department, team: destination.name })
   return { ...roster, workers }
 }
 

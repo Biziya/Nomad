@@ -118,7 +118,6 @@ function orderChange(
 ) {
   const before = orderOf(base)
   const after = orderOf(next)
-  const saved = new Set(base.workers.map((w) => w.id))
   if (
     reordered(
       next.departments.map((d) => from.departments.get(d)),
@@ -142,11 +141,10 @@ function orderChange(
       before.teams.find(
         (t) => t.department === old?.department && t.name === old.name,
       )?.people ?? []
+    const members = new Set(previous)
     if (
       reordered(team.people, previous) ||
-      team.people.some(
-        (id) => isSaved(id) && (!saved.has(id) || !previous.includes(id)),
-      )
+      team.people.some((id) => isSaved(id) && !members.has(id))
     )
       return { before, after }
   }

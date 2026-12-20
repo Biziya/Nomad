@@ -83,8 +83,30 @@ export function useArrange(
           if (!event.altKey || !['ArrowUp', 'ArrowDown'].includes(event.key))
             return
           event.preventDefault()
-          const index = peers(roster, item).indexOf(label(item))
-          place(item, item, index + (event.key === 'ArrowUp' ? -1 : 1))
+          // Empty groups have no rows or handles. Skip them in keyboard navigation.
+          const siblings = peers(roster, item)
+          const step = event.key === 'ArrowUp' ? -1 : 1
+          let index = siblings.indexOf(label(item)) + step
+          if (item.kind !== 'person') {
+            const visible = new Set(
+              roster.workers
+                .filter(
+                  (w) =>
+                    item.kind === 'department' ||
+                    w.department === item.unit.department,
+                )
+                .map((w) =>
+                  item.kind === 'department' ? w.department : w.team,
+                ),
+            )
+            while (
+              index >= 0 &&
+              index < siblings.length &&
+              !visible.has(siblings[index])
+            )
+              index += step
+          }
+          place(item, item, index)
           // A team or department handle may move to a different first row.
           const button = event.currentTarget
           const table = button.closest('table')
