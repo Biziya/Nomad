@@ -8,6 +8,7 @@ import {
   ChevronsRight,
 } from 'lucide-react'
 import { allowed, type Route } from '../app/route'
+import { apiUrl } from '../shared/apiBase'
 
 const pages: { route: Route; label: string; icon: ReactNode }[] = [
   { route: 'schedule', label: 'Schedule', icon: <CalendarDays /> },
@@ -77,7 +78,8 @@ function BackendStatus() {
     const controller = new AbortController()
     async function check() {
       try {
-        const response = await fetch('/api/health', {
+        const response = await fetch(apiUrl('/api/health'), {
+          credentials: 'include',
           cache: 'no-store',
           redirect: 'error',
           signal: AbortSignal.any([

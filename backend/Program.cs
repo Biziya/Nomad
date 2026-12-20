@@ -15,11 +15,16 @@ builder.Services.AddRequestTimeouts();
 // The allowance rules for timesheets (backend/Timesheet/README.md).
 builder.Services.Configure<TimesheetOptions>(builder.Configuration.GetSection(TimesheetOptions.Section));
 builder.AddNomadSignIn();
+// The website's address on the server, which differs from the API's (SiteOrigins.cs).
+builder.AddSiteOrigins();
 
 var app = builder.Build();
 app.LogAccessGroups();
+app.LogSiteOrigins();
 await app.MigrateNomadDatabaseAsync();
 
+// First, so the browser's CORS pre-check is answered before sign-in is asked for.
+app.UseCors();
 app.UseDatabaseErrors();
 app.UseRequestTimeouts();
 // Windows sign-in, then the AD group check and role (backend/Auth/README.md).

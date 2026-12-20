@@ -42,9 +42,12 @@ type Saved = {
 
 export const ACCESS_KEY = 'nomad.access'
 
-/** Asks the API who is signed in. Throws when offline, signed out (401) or failing (5xx). */
-export async function fetchMe(): Promise<Me> {
-  const response = await fetch('/api/me', {
+/**
+ * Asks the API who is signed in. Throws when offline, signed out (401) or failing (5xx).
+ * `base` is the API origin (src/shared/apiBase.ts); "" is the same origin.
+ */
+export async function fetchMe(base = ''): Promise<Me> {
+  const response = await fetch(base + '/api/me', {
     credentials: 'include',
     cache: 'no-store',
     redirect: 'error',
@@ -118,8 +121,8 @@ export function accessScreen(access: WebsiteAccess | null) {
 }
 
 /** The backend's answer, else the saved one, else unverified. Never throws. */
-export async function checkWebsiteAccess(): Promise<WebsiteAccess> {
-  const me = await fetchMe().catch(() => null)
+export async function checkWebsiteAccess(base = ''): Promise<WebsiteAccess> {
+  const me = await fetchMe(base).catch(() => null)
   if (me) {
     save(me)
     return { status: me.isAuthorized ? 'allowed' : 'denied', me, source: 'backend' }

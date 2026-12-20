@@ -5,6 +5,7 @@ import type {
   TimesheetSaveResult,
 } from '../import/timesheet'
 import type { Edits } from '../import/edits'
+import { apiUrl } from './apiBase'
 
 function upload(file: File, fields: Record<string, string> = {}) {
   const form = new FormData()
@@ -154,8 +155,10 @@ async function request<T>(
 ): Promise<T> {
   let response: Response
   try {
-    response = await fetch(path, {
+    response = await fetch(apiUrl(path), {
       ...init,
+      // The API may be on another origin (the server); send the Windows sign-in there too.
+      credentials: 'include',
       cache: 'no-store',
       redirect: 'error',
       signal: AbortSignal.timeout(seconds * 1000),
@@ -219,7 +222,7 @@ export const api = {
       60,
     ),
   /** The blank timesheet, starting on the coming 21st. */
-  timesheetTemplateUrl: '/api/import/timesheet/template',
+  timesheetTemplateUrl: apiUrl('/api/import/timesheet/template'),
   saveChanges: (body: ChangeSet) =>
     request<SaveResult>(
       '/api/changes',

@@ -47,6 +47,14 @@ internal static partial class Log
     [LoggerMessage(Level = LogLevel.Warning, Message = "Sign-in refused: {User} is in none of Nomad's groups")]
     public static partial void SignInRefused(this ILogger logger, string user);
 
+    [LoggerMessage(Level = LogLevel.Information, Message = "Websites allowed to call the API: {Origins}")]
+    public static partial void SiteOrigins(this ILogger logger, IReadOnlyList<string> origins);
+
+    [LoggerMessage(Level = LogLevel.Error,
+        Message = "Cors:AllowedOrigins is empty: a site on another address cannot call the API. "
+            + "Set it to the site's address, e.g. http://10.27.27.140:5175 (see README).")]
+    public static partial void NoSiteOrigins(this ILogger logger);
+
     [LoggerMessage(Level = LogLevel.Warning,
         Message = "DEV AUTH BYPASS ENABLED — do not use outside local development. "
             + "Requests from this computer are signed in as Local Developer ({Role}); others use Windows sign-in.")]

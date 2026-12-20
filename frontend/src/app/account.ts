@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { API_BASE } from '../shared/apiBase'
 import { checkWebsiteAccess, type Me, type WebsiteAccess } from './websiteAccess'
 
 export type { Me, WebsiteAccess }
@@ -13,7 +14,7 @@ const listeners = new Set<() => void>()
 
 /** Asks the API again; callers at the same time share one request. */
 export function refreshAccess() {
-  loading ??= checkWebsiteAccess().then((result) => {
+  loading ??= checkWebsiteAccess(API_BASE).then((result) => {
     access = result
     loading = null
     listeners.forEach((listener) => listener())
