@@ -5,6 +5,7 @@ import type {
   TimesheetSaveResult,
 } from '../import/timesheet'
 import type { Edits } from '../import/edits'
+import type { scheduleExport } from '../schedule/export'
 import { apiUrl } from './apiBase'
 
 function upload(file: File, fields: Record<string, string> = {}) {
@@ -153,11 +154,11 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(
+async function responseFor(
   path: string,
   init: RequestInit = {},
   seconds = 15,
-): Promise<T> {
+): Promise<Response> {
   let response: Response
   try {
     response = await fetch(apiUrl(path), {
@@ -181,10 +182,30 @@ async function request<T>(
       problem?.problems ?? [],
     )
   }
-  return (await response.json()) as T
+  return response
+}
+
+async function request<T>(
+  path: string,
+  init?: RequestInit,
+  seconds?: number,
+): Promise<T> {
+  return (await responseFor(path, init, seconds)).json()
 }
 
 export const api = {
+  async exportSchedule(body: ReturnType<typeof scheduleExport>) {
+    const result = await responseFor(
+      '/api/schedule/export',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      },
+      60,
+    )
+    return result.blob()
+  },
   roster: () => request<ApiRoster>('/api/roster'),
   removed: () => request<RemovedPerson[]>('/api/roster/removed'),
   /** Removed people → Delete for good: them and their past schedule, straight away. */

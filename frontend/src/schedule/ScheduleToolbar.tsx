@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight, GripVertical, Search } from 'lucide-react'
 import { DepartmentFilter } from './DepartmentFilter'
+import { ExportButton } from './ExportButton'
 import { MonthPicker } from './MonthPicker'
 import { today, thisYear, firstYear, lastYear, stepMonth } from './calendar'
 type Props = {
@@ -114,6 +115,7 @@ export function ScheduleToolbar({
             filter(next.length === names.length ? null : next)
           }}
         />
+        <ExportButton />
       </div>
     </div>
   )

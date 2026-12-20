@@ -1,3 +1,5 @@
+using ClosedXML.Excel;
+using Nomad.Api.Endpoints;
 using System.Net;
 using System.Net.Http.Json;
 using Dapper;
@@ -40,6 +42,35 @@ public class AccessTests
         var change = new ChangeSet(2026, [], [], new RosterChanges(Order: new(order, order)));
         using var response = await api.As(Person, [Devs]).PostAsJsonAsync("/api/changes", change);
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [DatabaseFact]
+    public async Task Guest_can_export_screen_values_with_merged_groups_and_colours()
+    {
+        var (database, api, _) = await StartAsync(GroupsSet);
+        await using var _db = database;
+        using var _api = api;
+        var days = Enumerable.Repeat("", 31).ToArray();
+        days[0] = "XX";
+        days[1] = "NEW";
+        var row = new ScheduleRow("new", "Ops", "East", "Surveyor", "T.One", "—", "01234567", days);
+        var export = new ScheduleExport(2026, 12, [row, row with { Id = "2" }, row with { Id = "3", Department = "Field" }],
+            new() { ["NEW"] = "#987654" });
+        using var response = await api.As(Person, [Users]).PostAsJsonAsync("/api/schedule/export", export);
+        response.EnsureSuccessStatusCode();
+        Assert.Contains("Nomad-Schedule-2026-12.xlsx", response.Content.Headers.ContentDisposition!.FileName);
+        using var book = new XLWorkbook(await response.Content.ReadAsStreamAsync());
+        var sheet = book.Worksheet(1);
+        Assert.Equal("01234567", sheet.Cell("F4").GetString());
+        Assert.Equal("Tu", sheet.Cell("G2").GetString());
+        Assert.Equal(XLColor.FromHtml("#123456"), sheet.Cell("G4").Style.Fill.BackgroundColor);
+        Assert.Equal(XLColor.FromHtml("#987654"), sheet.Cell("H4").Style.Fill.BackgroundColor);
+        Assert.NotEqual(sheet.Cell("K4").Style.Fill.BackgroundColor, sheet.Cell("J4").Style.Fill.BackgroundColor);
+        Assert.True(sheet.Cell("A5").IsMerged());
+        Assert.True(sheet.Cell("B5").IsMerged());
+        Assert.False(sheet.Cell("B6").IsMerged());
+        Assert.Equal(3, sheet.SheetView.SplitRow);
+        Assert.Equal(6, sheet.SheetView.SplitColumn);
     }
 
     // Request, account (null = anonymous), the groups it carries, then the answer with AccessGroups empty and set.

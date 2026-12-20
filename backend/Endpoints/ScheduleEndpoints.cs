@@ -22,6 +22,18 @@ public static class ScheduleEndpoints
                 ? Results.Ok(await codes.ListAsync(cancel))
                 : DatabaseErrors.Unavailable());
 
+        app.MapPost("/api/schedule/export", async (ScheduleExport request, HttpContext context, CancellationToken cancel) =>
+        {
+            if (request.Problem() is { } problem)
+                return Results.Problem(title: problem, statusCode: 400);
+            if (DatabaseErrors.Get<CodeRepository>(context) is not { } codes)
+                return DatabaseErrors.Unavailable();
+            var colors = (await codes.ListAsync(cancel)).ToDictionary(c => c.Code, c => c.Color);
+            return Results.File(request.Build(colors),
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                $"Nomad-Schedule-{request.Year}-{request.Month:00}.xlsx");
+        });
+
         app.MapGet("/api/schedule", async (int year, HttpContext context, CancellationToken cancel) =>
         {
             if (year is < 2000 or > 2100)
