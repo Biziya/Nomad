@@ -182,7 +182,10 @@
       @apply text-[9px];
     }
   }
-  .schedule td button:hover,
+  .schedule td button:disabled {
+    opacity: 1;
+  }
+  .schedule td button:enabled:hover,
   .schedule td button:focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: -2px;

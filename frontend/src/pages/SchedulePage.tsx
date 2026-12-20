@@ -4,6 +4,7 @@ import { scrollToToday } from '../app/shortcuts'
 import { ScheduleToolbar } from '../schedule/ScheduleToolbar'
 import { useGridClipboard } from '../schedule/useRange'
 import { useArrange } from '../schedule/useArrange'
+import { scheduleMode } from '../schedule/mode'
 import { ScheduleTable } from '../schedule/ScheduleTable'
 import { SelectionBar } from '../schedule/SelectionBar'
 import { CodePicker, pickerTitle } from '../schedule/CodePicker'
@@ -13,7 +14,6 @@ import { dateOf, months, today, thisYear } from '../schedule/calendar'
 export function SchedulePage() {
   const w = useWorkspace()
   const { grid, guest, month, year } = w
-  useGridClipboard(grid, guest, Object.keys(w.lookup), w.notify)
   const frame = useRef<HTMLDivElement>(null)
   const jumpToToday = () => scrollToToday(frame.current)
   const restart = useRestart()
@@ -22,7 +22,12 @@ export function SchedulePage() {
     !!w.query.trim() ||
     w.selected !== w.roster.departments ||
     w.columnFilters.active
-  const active = w.manager && arranging && !filtered
+  const { active, canEdit, canEditPeople, toggleTitle } = scheduleMode(
+    w.role,
+    filtered,
+    arranging,
+  )
+  useGridClipboard(grid, !canEdit, Object.keys(w.lookup), w.notify)
   if (arranging && !active) setArranging(false)
   const arrange = useArrange(w.roster, w.team.drag, (next) => {
     if (active && !w.saver.saving)
@@ -39,6 +44,7 @@ export function SchedulePage() {
           w.manager
             ? {
                 active,
+                title: toggleTitle,
                 disabled: filtered,
                 toggle: () => {
                   grid.reset()
@@ -77,7 +83,8 @@ export function SchedulePage() {
         month={month}
         groups={w.groups}
         days={w.days}
-        manager={w.manager}
+        canEditPeople={canEditPeople}
+        canEdit={canEdit}
         guest={guest}
         drag={w.team.drag}
         grid={grid}
@@ -90,7 +97,7 @@ export function SchedulePage() {
         exceptions={w.view.exceptions}
         filters={w.columnFilters}
       />
-      {!guest && grid.editing && (
+      {canEdit && grid.editing && (
         <CodePicker
           title={pickerTitle(grid.range, grid.count, w.rows, months[month])}
           entries={w.entries}

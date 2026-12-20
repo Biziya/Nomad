@@ -210,13 +210,13 @@ export function useRange(
 // Native copy/paste events carry clipboard text even on the HTTP deployment.
 export function useGridClipboard(
   grid: ReturnType<typeof useRange>,
-  guest: boolean,
+  disabled: boolean,
   codes: string[],
   notify: Notify,
 ) {
   const remembered = useRef<string[][] | null>(null)
   useEffect(() => {
-    if (guest || !grid.range || grid.editing) return
+    if (disabled || !grid.range || grid.editing) return
     function ignore(event: Event) {
       return (
         event.defaultPrevented ||
@@ -255,5 +255,5 @@ export function useGridClipboard(
       window.removeEventListener('paste', paste)
       window.removeEventListener('keydown', escape)
     }
-  }, [grid, guest, codes, notify])
+  }, [grid, disabled, codes, notify])
 }
