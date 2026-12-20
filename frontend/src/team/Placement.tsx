@@ -1,6 +1,7 @@
 import { Dropdown } from '../components/Dropdown'
 import { useState } from 'react'
 import { type Roster, type Worker } from './team'
+import { autofillOff, newSeed } from '../shared/formFields'
 
 /** Department and team pickers; outside Edit they can also start a new one. */
 export function Placement({
@@ -17,6 +18,7 @@ export function Placement({
   const [dept, setDept] = useState(current || roster.departments[0] || '')
   const options = roster.teams.filter((t) => t.department === dept)
   const [team, setTeam] = useState(worker?.team || options[0]?.name || '')
+  const [seed] = useState(newSeed)
   return (
     <>
       <label>
@@ -40,7 +42,7 @@ export function Placement({
         <label>
           <span>New department name</span>
           <input type="hidden" name="newDepartment" value="yes" />
-          <input name="Department" required autoComplete="off" />
+          <input {...autofillOff('Department', seed, 0)} required />
         </label>
       )}
       {mode !== 'Team' && options.length > 0 && (
@@ -61,7 +63,7 @@ export function Placement({
         <label>
           <span>New team name</span>
           <input type="hidden" name="newTeam" value="yes" />
-          <input name="Team" required autoComplete="off" />
+          <input {...autofillOff('Team', seed, 5)} required />
         </label>
       )}
     </>

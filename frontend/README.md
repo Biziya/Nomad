@@ -112,7 +112,9 @@ every column sorts (click its name) and filters (its ▾ arrow): an Excel-style 
 column's values that follows the other filters. The header checkbox ticks every row shown.
 The Schedule has the same filter on its Department, Team, Job title, Employee name and Worker ID
 columns; they hide people and stay until you clear them (sessionStorage). Worker form fields
-have made-up names so browsers don't offer saved personal info. Removed people (red) restores ticked
+get new random names each time the form opens and stay read-only until clicked, so browsers
+don't offer saved personal info (shared/formFields.ts; forms read them back by data-field).
+Removed people (red) restores ticked
 people to their old team or a team you pick, or deletes them for good: that deletes them and
 their past schedule straight away and can't be undone. Back up the database before using it.
 

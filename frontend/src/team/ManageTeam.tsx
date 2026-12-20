@@ -10,6 +10,7 @@ import { AllWorkers } from './AllWorkers'
 import { useWorkerSelection } from './useWorkerSelection'
 import { useTableState } from './peopleView'
 import type { Notify } from '../shared/toasts'
+import { readFields } from '../shared/formFields'
 
 const tabs = ['Departments & teams', 'All workers', 'Removed people']
 
@@ -122,9 +123,8 @@ export function ManageTeam({
               onSubmit={(e) => {
                 e.preventDefault()
                 const form = new FormData(e.currentTarget)
-                const values = headers.map((h) =>
-                  String(form.get(h) ?? '').trim(),
-                )
+                const get = readFields(e.currentTarget)
+                const values = headers.map((h) => get(h))
                 const [department, , , , , team] = values
                 if (
                   form.has('newDepartment') &&
