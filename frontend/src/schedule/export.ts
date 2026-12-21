@@ -27,7 +27,7 @@ export function scheduleExport(
       jobTitle: w.jobTitle || '—',
       name: w.short,
       workerId: w.workerId || '—',
-      phone: w.phone || '—',
+      phone: w.phone || '',
       days: days.map(
         (d) => changes[w.id + '-' + d.index] ?? w.days[d.index] ?? '',
       ),

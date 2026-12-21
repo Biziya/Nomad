@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  workerInput,
   autofillOff,
   newSeed,
   pickFields,
@@ -13,7 +14,11 @@ test('each form gets new field names the browser has never seen', () => {
   const b = autofillOff('Work phone', 'xyz789', 4)
   assert.notEqual(a.name, b.name)
   assert.equal(a.name, a.id)
-  assert.equal(a.name, a.autoComplete)
+  assert.equal(a.autoComplete, 'off')
+  const given = workerInput('Given name', 'abc123', 2)
+  assert.equal(given['aria-label'], 'Worker field 2')
+  assert.equal(given['aria-describedby'], given.id + '-hint')
+  assert.equal(given['data-field'], 'Given name')
   assert.doesNotMatch(a.name, /phone|name|tel/i)
   assert.equal(a['data-field'], 'Work phone')
 })

@@ -1,5 +1,33 @@
-import { type Roster, displayName, shortName } from '../team/team'
-import { passes, type Columns, type Filters } from '../shared/columnFilters'
+import { type Roster, displayName, shortName } from '../team/team.ts'
+import { passes, type Columns, type Filters } from '../shared/columnFilters.ts'
+// Accept saved filters from both previous display formats.
+export function restoreNames(
+  filters: Filters,
+  workers: Roster['workers'],
+): Filters {
+  if (!Array.isArray(filters.name) || !filters.name.length) return filters
+  const names = new Set(workers.map(shortName))
+  const chosen = new Set(filters.name.filter((name) => !names.has(name)))
+  if (!chosen.size) return filters
+  const matched = workers
+    .filter((w) => {
+      const surname = w.surname.trim()
+      const prefix = surname.endsWith('.') ? surname : surname.slice(0, 1) + '.'
+      return (
+        chosen.has(displayName(w)) ||
+        (surname && chosen.has(prefix + w.givenName))
+      )
+    })
+    .map(shortName)
+  if (!matched.length) return filters
+  return {
+    ...filters,
+    name: [
+      ...new Set([...filters.name.filter((n) => names.has(n)), ...matched]),
+    ],
+  }
+}
+
 export function groupWorkers(
   roster: Roster,
   selected: string[],
@@ -27,7 +55,15 @@ export function groupWorkers(
               days: daysOf(worker.id) ?? blank,
             }))
             .filter((e) =>
-              [e.name, e.workerId, e.registerNo ?? '', e.phone, e.team, e.jobTitle ?? '']
+              [
+                e.name,
+                e.short,
+                e.workerId,
+                e.registerNo ?? '',
+                e.phone,
+                e.team,
+                e.jobTitle ?? '',
+              ]
                 .join(' ')
                 .toLowerCase()
                 .includes(term),
@@ -42,7 +78,9 @@ export function groupWorkers(
     }))
 }
 
-export type Employee = ReturnType<typeof groupWorkers>[number]['employees'][number]
+export type Employee = ReturnType<
+  typeof groupWorkers
+>[number]['employees'][number]
 
 /** The Schedule page's filterable columns (useScheduleFilters.ts). */
 export const scheduleColumns: Columns<Employee> = {

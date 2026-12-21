@@ -6,6 +6,7 @@ export function useRowWindow(
   frame: RefObject<HTMLDivElement | null>,
   count: number,
   month: number,
+  blocks: readonly unknown[],
 ) {
   const [full, setFull] = useState(false)
   const enabled = count > 150 && !full
@@ -14,15 +15,15 @@ export function useRowWindow(
     const box = frame.current
     if (!enabled || !box) return
     const table = box.querySelector('table')!
-    const rows = table.rows
-    const offset = table.tHead!.rows.length
+    // Empty teams have no grid index. Re-measure after reordering too.
+    const rows = table.querySelectorAll('tr[data-worker-index]')
     let current: ReturnType<typeof visibleRows> | undefined
     function update() {
       if (!box) return
       const { top, bottom } = box.getBoundingClientRect()
       const next = visibleRows(
         count,
-        (i) => rows[i + offset].getBoundingClientRect(),
+        (i) => rows[i].getBoundingClientRect(),
         top,
         bottom,
         current,
@@ -52,7 +53,7 @@ export function useRowWindow(
       window.removeEventListener('keydown', keyboard, true)
       window.removeEventListener('beforeprint', expand)
     }
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a new month or row count must re-measure the rows
-  }, [enabled, frame, count, month])
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- remeasure on month or roster changes
+  }, [enabled, frame, count, month, blocks])
   return enabled ? range : null
 }

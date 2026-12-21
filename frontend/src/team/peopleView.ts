@@ -31,7 +31,7 @@ export const personColumns: { key: keyof PersonRow; label: string }[] = [
   { key: 'surname', label: 'Surname' },
   { key: 'workerId', label: 'Worker ID' },
   { key: 'registerNo', label: 'Register No' },
-  { key: 'phone', label: 'Phone number' },
+  { key: 'phone', label: 'Phone' },
 ]
 
 export const personValues: Columns<PersonRow> = Object.fromEntries(

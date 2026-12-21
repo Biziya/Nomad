@@ -14,6 +14,14 @@ export function renameDepartment(
     throw Error('Choose a unique department name.')
   const rename = (n: string) => (n === old ? name : n)
   return {
+    ...roster,
+    moves: roster.moves?.map((m) =>
+      m.kind === 'department'
+        ? { ...m, name: rename(m.name) }
+        : m.kind === 'team'
+          ? { ...m, unit: { ...m.unit, department: rename(m.unit.department) } }
+          : m,
+    ),
     departments: roster.departments.map(rename),
     teams: roster.teams.map((t) => ({
       ...t,
@@ -39,6 +47,13 @@ export function renameTeam(roster: Roster, unit: Unit, name: string): Roster {
     throw Error('Choose a unique team name in this department.')
   return {
     ...roster,
+    moves: roster.moves?.map((m) =>
+      m.kind === 'team' &&
+      m.unit.department === unit.department &&
+      m.unit.name === unit.name
+        ? { ...m, unit: { ...unit, name } }
+        : m,
+    ),
     teams: roster.teams.map((t) =>
       t.department === unit.department && t.name === unit.name
         ? { ...t, name }

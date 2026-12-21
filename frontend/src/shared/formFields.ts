@@ -1,13 +1,3 @@
-/**
- * Keeping browser autofill ("Saved info" in Edge and Chrome) off a form.
- *
- * Browsers match fields by name, id, label and placeholder, and learn the
- * names they have seen. So each form gets a random seed when it opens, and
- * every input's name, id and autocomplete become nmd-<seed>-<n>: names the
- * browser has never seen and can't guess. The input's real meaning sits in
- * data-field, and readFields reads the form back through it.
- */
-
 /** A short random seed, new for every form that opens. */
 export const newSeed = () => Math.random().toString(36).slice(2, 8)
 
@@ -17,13 +7,24 @@ export function autofillOff(field: string, seed: string, n: number) {
   return {
     name,
     id: name,
-    autoComplete: name,
+    autoComplete: 'off',
     'data-field': field,
     'data-lpignore': 'true',
     'data-1p-ignore': 'true',
     'data-form-type': 'other',
     readOnly: true,
     onFocus: unlock,
+  }
+}
+
+// Keep the visible label as an accessible description without exposing
+// personal field names in the identifiers or autocomplete hints.
+export function workerInput(field: string, seed: string, n: number) {
+  const props = autofillOff(field, seed, n)
+  return {
+    ...props,
+    'aria-label': 'Worker field ' + n,
+    'aria-describedby': props.id + '-hint',
   }
 }
 

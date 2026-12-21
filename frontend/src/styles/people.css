@@ -100,8 +100,42 @@
       background: #fff3c4;
     }
   }
-  .add-worker {
-    @apply grid gap-[14px];
+  dialog:has(.add-worker) {
+    width: min(628px, 94vw);
+  }
+  .add-worker,
+  .worker-placement,
+  .worker-details {
+    @apply grid gap-3.5;
+  }
+  .add-worker .worker-placement,
+  .add-worker .worker-details {
+    @apply grid-cols-2 items-start max-[600px]:grid-cols-1;
+  }
+  .add-worker .worker-placement {
+    @apply rounded-xl border border-solid border-line bg-panel p-3;
+  }
+  .add-worker :is(input, label, .worker-field, .dropdown) {
+    min-width: 0;
+  }
+  .add-worker :is(label, .worker-field) > span {
+    @apply text-[12px] font-medium text-muted;
+  }
+  :is(.add-worker, .add-group) input:focus {
+    outline: 2px solid var(--color-primary-line);
+    border-color: var(--color-primary);
+  }
+  .add-worker .roster-fields {
+    @apply gap-3.5;
+  }
+  .add-actions {
+    @apply mt-1 flex justify-end gap-2 border-0 border-t border-solid border-line pt-4;
+  }
+  .add-actions button {
+    @apply px-4;
+  }
+  .add-worker[hidden] {
+    display: none;
   }
   .people-table {
     @apply max-h-[64vh] overflow-auto rounded-[10px] border border-solid border-line bg-white;

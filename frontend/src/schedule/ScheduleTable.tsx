@@ -1,19 +1,24 @@
-import { Pencil } from 'lucide-react'
-import { bounds, includes, type Range } from './range'
+import { unitKey, type touchedGroups } from '../app/rosterChanges'
+import type { Roster } from '../team/team'
+import { scheduleBlocks } from './blocks'
+import type { AddTarget } from './ScheduleAdd'
+import { Pencil, Plus } from 'lucide-react'
+import { DayCells, rowRange } from './DayCells'
 import { columnCodes, renderDays } from './window'
 import { useRowWindow } from './useRowWindow'
-import { memo, useMemo, useState, type RefObject } from 'react'
-import { months, type monthDays } from './calendar'
+import { useMemo, useState, type RefObject } from 'react'
+import { type monthDays } from './calendar'
 import type { groupWorkers } from './groups'
 import type { useRange } from './useRange'
-import type { useWorkerDrag } from '../team/useWorkerDrag'
 import type { EditTarget } from '../team/RosterDialog'
 import type { Entry } from '../data'
-import { codeStyle } from '../components/Badge'
 import { ScheduleHead } from './ScheduleHead'
 import type { ScheduleFilters } from './useScheduleFilters'
 import type { useArrange } from './useArrange'
-type Props = {
+export type ScheduleTableProps = {
+  mode?: string
+  roster?: Roster
+  add?: (target: AddTarget) => void
   arrange?: ReturnType<typeof useArrange>
   frame: RefObject<HTMLDivElement | null>
   month: number
@@ -22,13 +27,13 @@ type Props = {
   canEditPeople: boolean
   canEdit: boolean
   guest: boolean
-  drag: ReturnType<typeof useWorkerDrag>
   grid: ReturnType<typeof useRange>
   edit: (t: EditTarget) => void
   changes: Record<string, string>
   lookup: Record<string, Entry>
   selected: string[]
   /** People added or edited and not saved yet. */
+  marked: ReturnType<typeof touchedGroups>
   touched: Set<string>
   /** Cells ("id-day") someone else changed first; outlined in red. */
   conflicts: Set<string>
@@ -38,7 +43,10 @@ type Props = {
   filters: ScheduleFilters
 }
 export function ScheduleTable({
+  mode,
   arrange,
+  roster,
+  add,
   frame,
   month,
   groups,
@@ -46,19 +54,20 @@ export function ScheduleTable({
   canEditPeople,
   canEdit,
   guest,
-  drag,
   grid,
   edit,
   changes,
   lookup,
   selected,
+  marked,
   touched,
   conflicts,
   exceptions,
   filters,
-}: Props) {
+}: ScheduleTableProps) {
   const workers = useMemo(() => groups.flatMap((g) => g.employees), [groups])
-  const range = useRowWindow(frame, workers.length, month)
+  const blocks = useMemo(() => scheduleBlocks(groups, roster), [groups, roster])
+  const range = useRowWindow(frame, workers.length, month, blocks)
   const windowed = !!range
   const widths = useMemo(
     () => (windowed ? columnCodes(workers, days, changes) : null),
@@ -75,6 +84,9 @@ export function ScheduleTable({
     <div className="frame min-h-[150px]" ref={frame} key={month}>
       <table
         className="schedule"
+        data-mode={mode === 'view' ? undefined : mode}
+        onMouseMove={add ? showAddButtons : undefined}
+        onMouseLeave={clearAddButtons}
         onFocus={pin}
         onGotPointerCapture={pin}
         {...(canEdit ? grid.events : {})}
@@ -85,144 +97,199 @@ export function ScheduleTable({
           widths={widths}
           filters={filters}
         />
-        {groups.map((g) => (
+        {blocks.map((g) => (
           <tbody key={g.name} className={'group' + g.index}>
-            {g.employees.map((employee, i) => (
+            {g.rows.map(({ employee, unit, span }, i) => (
               <tr
-                key={employee.id}
-                data-worker-index={employee.row}
-                {...(arrange
-                  ? arrange.destination({
-                      kind: 'person',
-                      worker: employee.worker,
-                    })
-                  : drag.destination(employee.unit))}
+                key={employee?.id ?? 'empty-' + unit.name}
+                data-worker-index={employee?.row}
+                {...arrange?.row(unit, employee?.worker)}
               >
                 {!i && (
                   <th
-                    rowSpan={g.employees.length}
+                    rowSpan={g.rows.length}
                     className="dept"
+                    data-unsaved={
+                      (!guest && marked.departments.has(g.name)) || undefined
+                    }
                     {...arrange?.destination({
                       kind: 'department',
                       name: g.name,
                     })}
                   >
-                    {arrange?.handle({ kind: 'department', name: g.name })}
                     <span>
                       {canEditPeople ? (
                         <button
                           className="rename"
+                          {...arrange?.handle({
+                            kind: 'department',
+                            name: g.name,
+                          })}
                           aria-label={'Rename department ' + g.name}
                           onClick={() =>
                             edit({ kind: 'department', name: g.name })
                           }
                         >
                           {g.name}
-                          <Pencil />
+                          {!arrange && <Pencil />}
                         </button>
                       ) : (
                         g.name
                       )}
                     </span>
+                    {add && (
+                      <button
+                        className="add-edge"
+                        aria-label={'Add in ' + g.name}
+                        onClick={() =>
+                          add({
+                            kind: 'menu',
+                            unit: g.rows[g.rows.length - 1].unit,
+                          })
+                        }
+                      >
+                        <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
+                      </button>
+                    )}
                   </th>
                 )}
-                {g.employees[i - 1]?.team !== employee.team && (
+                {span > 0 && (
                   <th
                     className="dept team-col"
+                    title={unit.name}
+                    data-unsaved={
+                      (!guest &&
+                        marked.teams.has(unitKey(g.name, unit.name))) ||
+                      undefined
+                    }
                     {...arrange?.destination({
                       kind: 'team',
-                      unit: employee.unit,
+                      unit,
                     })}
-                    rowSpan={
-                      g.employees.filter((w) => w.team === employee.team).length
-                    }
+                    rowSpan={span}
                   >
-                    {arrange?.handle({ kind: 'team', unit: employee.unit })}
                     <span>
                       {canEditPeople ? (
                         <button
                           className="rename"
+                          {...arrange?.handle({ kind: 'team', unit })}
                           aria-label={
-                            'Rename team ' + employee.team + ' in ' + g.name
+                            'Rename team ' + unit.name + ' in ' + g.name
                           }
-                          onClick={() =>
-                            edit({ kind: 'team', unit: employee.unit })
-                          }
+                          onClick={() => edit({ kind: 'team', unit })}
                         >
-                          {employee.team}
-                          <Pencil />
+                          {unit.name}
+                          {!arrange && <Pencil />}
                         </button>
                       ) : (
-                        employee.team
+                        unit.name
                       )}
                     </span>
+                    {add && (
+                      <button
+                        className="add-edge"
+                        aria-label={
+                          'New worker in ' + unit.name + ' in ' + g.name
+                        }
+                        onClick={() => add({ kind: 'Worker', unit })}
+                      >
+                        <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
+                      </button>
+                    )}
                   </th>
                 )}
-                <td className="title" title={employee.jobTitle || undefined}>
-                  {employee.jobTitle || '—'}
-                </td>
-                <th
-                  className="name"
-                  title={employee.name}
-                  data-unsaved={touched.has(employee.id) || undefined}
-                >
-                  {arrange?.handle({ kind: 'person', worker: employee.worker })}
-                  {canEditPeople ? (
-                    <button
-                      className="rename"
-                      {...drag.source(employee)}
-                      aria-label={'Edit worker ' + employee.name}
-                      onClick={() =>
-                        edit({
-                          kind: 'worker',
-                          worker: employee.worker,
-                        })
-                      }
-                    >
-                      <span>{employee.short}</span>
-                      <Pencil />
-                    </button>
-                  ) : (
-                    <span aria-label={employee.name}>{employee.short}</span>
-                  )}
-                  {employee.worker.roster && (
-                    <small
-                      className="roster-tag"
-                      title={'Roster ' + employee.worker.roster}
-                    >
-                      {employee.worker.roster}
-                    </small>
-                  )}
-                </th>
-                <td className="reg">{employee.workerId || '—'}</td>
-                <td className="phone" title={employee.phone}>
-                  {employee.phone || '—'}
-                </td>
-                {!renderDays(employee.row, workers.length, range, pinned) ? (
-                  <td colSpan={days.length} aria-hidden="true">
-                    <div className="day-spacer" />
+                {!employee ? (
+                  <td
+                    className="h-[38px] text-left pl-2 text-muted"
+                    colSpan={days.length + 4}
+                  >
+                    No workers
                   </td>
                 ) : (
-                  <DayCells
-                    employee={employee}
-                    month={month}
-                    days={days}
-                    lookup={lookup}
-                    guest={guest}
-                    canEdit={canEdit}
-                    changes={changes}
-                    conflicts={conflicts}
-                    exceptions={exceptions}
-                    selection={rowRange(grid.range, employee.row)}
-                    drop={rowRange(grid.target, employee.row)}
-                  />
+                  <>
+                    <td
+                      className="title"
+                      title={employee.jobTitle || undefined}
+                    >
+                      <span>{employee.jobTitle || '—'}</span>
+                    </td>
+                    <th
+                      className="name"
+                      title={employee.name}
+                      data-unsaved={
+                        (!guest && touched.has(employee.id)) || undefined
+                      }
+                    >
+                      <div className="flex items-center gap-[3px]">
+                        {canEditPeople ? (
+                          <button
+                            className="rename"
+                            {...arrange?.handle({
+                              kind: 'person',
+                              worker: employee.worker,
+                            })}
+                            aria-label={'Edit worker ' + employee.name}
+                            onClick={() =>
+                              edit({
+                                kind: 'worker',
+                                worker: employee.worker,
+                              })
+                            }
+                          >
+                            <span>{employee.short}</span>
+                            {!arrange && <Pencil />}
+                          </button>
+                        ) : (
+                          <span>{employee.short}</span>
+                        )}
+                        {employee.worker.roster && (
+                          <small
+                            className="roster-tag"
+                            title={'Roster ' + employee.worker.roster}
+                          >
+                            {employee.worker.roster}
+                          </small>
+                        )}
+                      </div>
+                    </th>
+                    <td className="reg" title={employee.workerId}>
+                      {employee.workerId || '—'}
+                    </td>
+                    <td className="phone" title={employee.phone}>
+                      {employee.phone}
+                    </td>
+                    {!renderDays(
+                      employee.row,
+                      workers.length,
+                      range,
+                      pinned,
+                    ) ? (
+                      <td colSpan={days.length} aria-hidden="true">
+                        <div className="day-spacer" />
+                      </td>
+                    ) : (
+                      <DayCells
+                        employee={employee}
+                        month={month}
+                        days={days}
+                        lookup={lookup}
+                        guest={guest}
+                        canEdit={canEdit}
+                        changes={changes}
+                        conflicts={conflicts}
+                        exceptions={exceptions}
+                        selection={rowRange(grid.range, employee.row)}
+                        drop={rowRange(grid.target, employee.row)}
+                      />
+                    )}
+                  </>
                 )}
               </tr>
             ))}
           </tbody>
         ))}
       </table>
-      {!groups.length && (
+      {!blocks.length && (
         <p className="empty">
           {selected.length
             ? 'No employees match your filters.'
@@ -233,97 +300,18 @@ export function ScheduleTable({
   )
 }
 
-function rowRange(range: Range | null, row: number) {
-  if (!range) return null
-  const { top, bottom } = bounds(range)
-  return row >= top && row <= bottom ? range : null
+function clearAddButtons(e: React.MouseEvent<HTMLTableElement>) {
+  e.currentTarget
+    .querySelectorAll('[data-near]')
+    .forEach((el) => el.removeAttribute('data-near'))
 }
-type CellProps = Pick<
-  Props,
-  | 'days'
-  | 'lookup'
-  | 'changes'
-  | 'conflicts'
-  | 'exceptions'
-  | 'guest'
-  | 'month'
-  | 'canEdit'
-> & {
-  employee: Props['groups'][number]['employees'][number]
-  selection: Range | null
-  drop: Range | null
+function showAddButtons(e: React.MouseEvent<HTMLTableElement>) {
+  const body = (e.target as Element).closest('tbody')
+  clearAddButtons(e)
+  if (!body) return
+  for (const cell of body.querySelectorAll('th.dept')) {
+    const { bottom, top } = cell.getBoundingClientRect()
+    if (e.clientY >= Math.max(top, bottom - 25) && e.clientY <= bottom)
+      cell.setAttribute('data-near', '')
+  }
 }
-const DayCells = memo(
-  function DayCells({
-    days,
-    employee,
-    month,
-    lookup,
-    changes,
-    conflicts,
-    exceptions,
-    guest,
-    canEdit,
-    selection,
-    drop,
-  }: CellProps) {
-    return days.map((d) => {
-      const key = employee.id + '-' + d.index
-      const code = changes[key] ?? employee.days[d.index]
-      const item = lookup[code]
-      const label = employee.name + ' · ' + months[month] + ' ' + d.day
-      const unsaved = !guest && code !== (employee.days[d.index] ?? '')
-      return (
-        <td key={key} className={d.css}>
-          <button
-            className={code.length > 3 ? 'long' : ''}
-            style={codeStyle(item?.color)}
-            title={item?.en || (canEdit ? 'Assign code' : 'No shift')}
-            aria-label={
-              label + ' ' + (code || 'Empty') + (unsaved ? ', unsaved' : '')
-            }
-            data-unsaved={unsaved || undefined}
-            data-conflict={conflicts.has(key) || undefined}
-            data-exception={exceptions.has(key) || undefined}
-            disabled={!canEdit}
-            {...(!canEdit
-              ? {}
-              : {
-                  'data-row': employee.row,
-                  'data-col': d.day - 1,
-                  'aria-pressed': includes(selection, {
-                    row: employee.row,
-                    col: d.day - 1,
-                  }),
-                  'data-drop':
-                    includes(drop, { row: employee.row, col: d.day - 1 }) ||
-                    undefined,
-                })}
-          >
-            {code}
-          </button>
-        </td>
-      )
-    })
-  },
-  (prev, next) => {
-    if (
-      prev.employee !== next.employee ||
-      prev.days !== next.days ||
-      prev.month !== next.month ||
-      prev.lookup !== next.lookup ||
-      prev.guest !== next.guest ||
-      prev.canEdit !== next.canEdit ||
-      prev.conflicts !== next.conflicts ||
-      prev.exceptions !== next.exceptions ||
-      prev.selection !== next.selection ||
-      prev.drop !== next.drop
-    )
-      return false
-    if (prev.changes === next.changes) return true
-    return next.days.every((day) => {
-      const key = next.employee.id + '-' + day.index
-      return prev.changes[key] === next.changes[key]
-    })
-  },
-)

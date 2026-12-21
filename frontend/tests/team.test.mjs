@@ -117,9 +117,9 @@ test('a roster needs a cycle start, and no roster clears it', () => {
 test('the schedule shows the surname as an initial and the given name in full', () => {
   assert.equal(
     shortName({ surname: 'BATBAATAR', givenName: 'Munkh-Erdene' }),
-    'B.Munkh-Erdene',
+    'Munkh-Erdene.B',
   )
-  assert.equal(shortName({ surname: 'S.', givenName: 'Example' }), 'S.Example')
+  assert.equal(shortName({ surname: 'S.', givenName: 'Example' }), 'Example.S')
   assert.equal(
     shortName({ surname: '', givenName: 'Nurbolat.S' }),
     'Nurbolat.S',

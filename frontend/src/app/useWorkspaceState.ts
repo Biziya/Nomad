@@ -79,7 +79,7 @@ export function useWorkspaceState({
     () => Object.fromEntries(entries.map((c) => [c.code, c])),
     [entries],
   )
-  const columns = useScheduleFilters()
+  const columns = useScheduleFilters(roster.workers)
   // Everyone the search and departments show, then the column filters.
   const pool = useMemo(
     () =>

@@ -30,9 +30,9 @@
     @apply justify-center;
   }
   nav a {
-    @apply gap-3 rounded-[8px] mb-[5px];
+    @apply gap-[10px] rounded-[8px] mb-[5px] whitespace-nowrap;
     justify-content: start;
-    padding: 12px 14px;
+    padding: 12px 10px 12px 14px;
     color: var(--color-muted);
     font-weight: 650;
   }

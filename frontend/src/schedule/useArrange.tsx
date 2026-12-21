@@ -1,10 +1,11 @@
-import { GripVertical } from 'lucide-react'
-import { useState, type DragEvent } from 'react'
+import { useState, type KeyboardEvent, type DragEvent } from 'react'
 import {
   moveDepartment,
   moveTeam,
   moveWorkerTo,
   type Roster,
+  type Unit,
+  type Worker,
 } from '../team/team'
 import type { Item, useWorkerDrag } from '../team/useWorkerDrag'
 
@@ -67,75 +68,66 @@ export function useArrange(
   }
 
   function handle(item: Item) {
-    const name = item.kind === 'person' ? item.worker.givenName : label(item)
-    return (
-      <button
-        type="button"
-        aria-label={'Move ' + item.kind + ' ' + name}
-        title="Drag or use Alt + ↑ / ↓"
-        className="cursor-grab p-0 text-primary active:cursor-grabbing"
-        {...drag.grip(item)}
-        onDragEnd={() => {
-          drag.clear()
-          setLine(null)
-        }}
-        onKeyDown={(event) => {
-          if (!event.altKey || !['ArrowUp', 'ArrowDown'].includes(event.key))
-            return
-          event.preventDefault()
-          // Empty groups have no rows or handles. Skip them in keyboard navigation.
-          const siblings = peers(roster, item)
-          const step = event.key === 'ArrowUp' ? -1 : 1
-          let index = siblings.indexOf(label(item)) + step
-          if (item.kind !== 'person') {
-            const visible = new Set(
-              roster.workers
-                .filter(
-                  (w) =>
-                    item.kind === 'department' ||
-                    w.department === item.unit.department,
-                )
-                .map((w) =>
-                  item.kind === 'department' ? w.department : w.team,
-                ),
-            )
-            while (
-              index >= 0 &&
-              index < siblings.length &&
-              !visible.has(siblings[index])
-            )
-              index += step
-          }
-          place(item, item, index)
-          // A team or department handle may move to a different first row.
-          const button = event.currentTarget
-          const table = button.closest('table')
-          const key = button.dataset.grip
-          requestAnimationFrame(() => {
-            const moved = Array.from(
-              table?.querySelectorAll<HTMLButtonElement>('[data-grip]') ?? [],
-            ).find((b) => b.dataset.grip === key)
-            moved?.focus()
-          })
-        }}
-        data-grip={keyOf(item)}
-      >
-        <GripVertical size={16} />
-      </button>
-    )
+    // Native draggable uses the Windows drag threshold and suppresses
+    // click after a drag. A stationary press still opens the dialog.
+    return {
+      ...drag.grip(item),
+      'data-move': keyOf(item),
+      onDragEnd() {
+        drag.clear()
+        setLine(null)
+      },
+      onKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
+        if (!event.altKey || !['ArrowUp', 'ArrowDown'].includes(event.key))
+          return
+        event.preventDefault()
+        const siblings = peers(roster, item)
+        const step = event.key === 'ArrowUp' ? -1 : 1
+        const index = siblings.indexOf(label(item)) + step
+        place(item, item, index)
+        // A team or department handle may move to a different first row.
+        const button = event.currentTarget
+        const table = button.closest('table')
+        const key = button.dataset.move
+        requestAnimationFrame(() => {
+          const moved = Array.from(
+            table?.querySelectorAll<HTMLButtonElement>('[data-move]') ?? [],
+          ).find((b) => b.dataset.move === key)
+          moved?.focus()
+        })
+      },
+    }
   }
 
   function destination(target: Item) {
     const source = drag.item
-    if (!source || !compatible(source, target)) return {}
+    if (!source) return {}
+    const transfer =
+      source.kind === 'person' &&
+      target.kind === 'team' &&
+      (source.worker.team !== target.unit.name ||
+        source.worker.department !== target.unit.department)
+    if (!transfer && !compatible(source, target)) return {}
+    if (keyOf(source) === keyOf(target)) return {}
     const key = keyOf(target)
 
+    // The next team's label is at its top. Dropping there should
+    // move past that team even when the pointer is on its first row.
+    function placement(event: DragEvent): Edge {
+      if (transfer) return 'below'
+      if (source?.kind !== 'team') return edge(event)
+      const list = peers(roster, target)
+      return list.indexOf(label(source)) < list.indexOf(label(target))
+        ? 'below'
+        : 'above'
+    }
     return {
       'data-placement': line?.key === key ? line.edge : undefined,
       onDragOver(e: DragEvent) {
         e.preventDefault()
+        e.stopPropagation()
         e.dataTransfer.dropEffect = 'move'
-        const side = edge(e)
+        const side = placement(e)
         if (line?.key !== key || line.edge !== side)
           setLine({ key, edge: side })
       },
@@ -148,15 +140,31 @@ export function useArrange(
       },
       onDrop(e: DragEvent) {
         e.preventDefault()
+        e.stopPropagation()
         drag.clear()
         setLine(null)
+        if (transfer && source.kind === 'person' && target.kind === 'team') {
+          const { unit } = target
+          const count = roster.workers.filter(
+            (w) => w.department === unit.department && w.team === unit.name,
+          ).length
+          const next = moveWorkerTo(roster, source.worker.id, unit, count)
+          if (next !== roster) apply(next)
+          return
+        }
         const list = peers(roster, target).filter((id) => id !== label(source))
         const at = list.indexOf(label(target))
-        if (at >= 0) place(source, target, at + Number(edge(e) === 'below'))
+        if (at >= 0)
+          place(source, target, at + Number(placement(e) === 'below'))
       },
     }
   }
-  return { handle, destination }
+  function row(unit: Unit, worker?: Worker) {
+    if (!worker || drag.item?.kind === 'team')
+      return destination({ kind: 'team', unit })
+    return destination({ kind: 'person', worker })
+  }
+  return { handle, destination, row }
 }
 
 function edge(e: DragEvent): Edge {

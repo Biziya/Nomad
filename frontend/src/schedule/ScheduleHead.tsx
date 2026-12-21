@@ -3,6 +3,21 @@ import { ColumnFilter } from '../components/ColumnFilter'
 import { months, type monthDays } from './calendar'
 import type { ScheduleFilters } from './useScheduleFilters'
 
+// Keep the next sticky column flush with the widest visible job title.
+function trackTitleWidth(cell: HTMLTableCellElement | null) {
+  const table = cell?.closest('table')
+  if (!cell || !table) return
+  const update = () =>
+    table.style.setProperty(
+      '--title',
+      cell.getBoundingClientRect().width + 'px',
+    )
+  update()
+  const observer = new ResizeObserver(update)
+  observer.observe(cell)
+  return () => observer.disconnect()
+}
+
 /** One filterable column name, with the shared filter menu (Show all / Hide all). */
 function Filtered({
   column,
@@ -32,7 +47,7 @@ function Filtered({
 
 /**
  * The schedule's header rows: Department | Team | Job title | Employee name |
- * Worker ID | Phone number, each with a filter (except the phone), then the
+ * Worker ID | Phone, each with a filter (except the phone), then the
  * month, weekday letters and day numbers (with the codes used that day when
  * rows are windowed).
  */
@@ -59,7 +74,7 @@ export function ScheduleHead({
             Team
           </Filtered>
         </th>
-        <th rowSpan={3} className="title">
+        <th rowSpan={3} className="title" ref={trackTitleWidth}>
           <Filtered column="jobTitle" label="Job title" {...props}>
             Job title
           </Filtered>
@@ -75,7 +90,7 @@ export function ScheduleHead({
           </Filtered>
         </th>
         <th rowSpan={3} className="phone">
-          Phone number
+          Phone
         </th>
         <th className="month" colSpan={days.length}>
           {months[month]}

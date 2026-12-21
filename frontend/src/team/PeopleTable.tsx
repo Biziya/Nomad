@@ -13,7 +13,7 @@ export type { PersonRow } from './peopleView'
 
 /**
  * | Checkbox | Department | Team | Job title | Given name | Surname |
- * Worker ID | Register No | Phone number |, for All workers and Removed
+ * Worker ID | Register No | Phone |, for All workers and Removed
  * people. Every column sorts (click its name) and filters (its funnel).
  * The header checkbox ticks every row shown, or clears them when all are
  * ticked. Clicking a row (not its checkbox) opens it, when onOpen is given.

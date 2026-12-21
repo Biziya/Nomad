@@ -6,6 +6,8 @@ import {
   rosterChanges,
   rosterCount,
   touchedPeople,
+  touchedGroups,
+  unitKey,
 } from '../src/app/rosterChanges.ts'
 import { toChangeSet } from '../src/app/pending.ts'
 import {
@@ -267,14 +269,14 @@ test('order is local to each group and reversible without changing the original'
   assert.equal(rosterCount(rosterChanges(start, back, [])), 0)
   const ordered = moveTeam(moveDepartment(first, 'Field', 0), start.teams[1], 0)
   const changes = rosterChanges(start, ordered, [])
-  assert.equal(rosterCount(changes), 1)
+  assert.equal(rosterCount(changes), 3)
   assert.deepEqual(changes.order.after.departments, ['Field', 'GEOLOGY'])
   assert.deepEqual(
     changes.order.after.teams.map((t) => t.name),
     ['General', 'Drilling', 'General'],
   )
   assert.deepEqual(changes.order.after.teams[2].people, ['12', '11'])
-  assert.ok(touchedPeople(changes).has('11'))
+  assert.deepEqual([...touchedPeople(changes)], ['12'])
   const moved = moveWorkerTo(ordered, '12', start.teams[2], 0)
   const transfer = rosterChanges(start, moved, [])
   assert.deepEqual(transfer.order.after.teams[0].people, ['12', '13'])
@@ -293,4 +295,98 @@ test('order is local to each group and reversible without changing the original'
     ).workers.find((w) => w.id === '11').team,
     'General',
   )
+})
+
+test('moving a team keeps its members in order and stays in department', () => {
+  const start = {
+    ...base,
+    departments: [...base.departments, 'Other'],
+    teams: [...base.teams, { department: 'Other', name: 'General' }],
+    workers: [
+      altan,
+      { ...altan, id: '12' },
+      { ...altan, id: '13', team: 'Drilling' },
+    ],
+  }
+  const next = moveTeam(start, { ...start.teams[0] }, 1)
+  assert.deepEqual(next.teams, [start.teams[1], start.teams[0], start.teams[2]])
+  assert.deepEqual(
+    rosterChanges(start, next, []).order.after.teams.map((t) => t.people),
+    [['13'], ['11', '12'], []],
+  )
+  assert.equal(moveTeam(next, start.teams[0], 2), next)
+  const changes = rosterChanges(start, next, [])
+  assert.equal(rosterCount(changes), 1)
+  assert.deepEqual(
+    [...touchedGroups(changes).teams],
+    [unitKey('GEOLOGY', 'General')],
+  )
+  assert.equal(touchedPeople(changes).size, 0)
+  assert.equal(
+    rosterCount(rosterChanges(start, moveTeam(next, start.teams[0], 0), [])),
+    0,
+  )
+})
+
+test('only the moved worker is marked, including adjacent swaps and transfers', () => {
+  const start = {
+    ...base,
+    workers: [altan, { ...altan, id: '12' }, { ...altan, id: '13' }],
+  }
+  for (const [team, index] of [
+    [0, 1],
+    [0, 2],
+    [1, 0],
+  ]) {
+    const next = moveWorkerTo(start, '11', start.teams[team], index)
+    const set = rosterChanges(start, next, [])
+    assert.equal(rosterCount(set), 1)
+    assert.deepEqual([...touchedPeople(set)], ['11'])
+    assert.equal(set.employeeEdits.length, team)
+    const back = rosterChanges(
+      start,
+      moveWorkerTo(next, '11', start.teams[0], 0),
+      [],
+    )
+    assert.equal(rosterCount(back), 0)
+    assert.equal(touchedPeople(back).size, 0)
+  }
+})
+
+test('inserting a department below another saves its first empty team in order', () => {
+  const start = { ...base, departments: ['GEOLOGY', 'Last'] }
+  const batch = {
+    departments: ['New'],
+    teams: [{ department: 'New', name: 'East' }],
+    workers: [],
+  }
+  const next = mergeRoster(start, batch, 'GEOLOGY')
+  const set = rosterChanges(start, next, [])
+  assert.deepEqual(set.order.after.departments, ['GEOLOGY', 'New', 'Last'])
+  assert.deepEqual(set.order.after.teams.at(-1).people, [])
+  assert.deepEqual([...touchedGroups(set).departments], ['New'])
+  assert.throws(() => mergeRoster(start, { ...batch, teams: [] }, 'GEOLOGY'))
+})
+
+test('an empty team accepts its first transfer and marks one worker', () => {
+  const next = moveWorkerTo(base, '11', base.teams[1], 0)
+  const set = rosterChanges(base, next, [])
+  assert.deepEqual(
+    set.order.after.teams.map((t) => t.people),
+    [[], ['11']],
+  )
+  assert.equal(rosterCount(set), 1)
+  assert.deepEqual([...touchedPeople(set)], ['11'])
+})
+
+test('an adjacent swap marks the last mover after earlier moves were reversed', () => {
+  const start = { ...base, workers: [altan, { ...altan, id: '12' }] }
+  const unit = base.teams[0]
+  const swapped = moveWorkerTo(start, '11', unit, 1)
+  const reset = moveWorkerTo(swapped, '12', unit, 1)
+  assert.equal(rosterCount(rosterChanges(start, reset, [])), 0)
+  const again = moveWorkerTo(reset, '11', unit, 1)
+  const changes = rosterChanges(start, again, [])
+  assert.equal(rosterCount(changes), 1)
+  assert.deepEqual([...touchedPeople(changes)], ['11'])
 })
