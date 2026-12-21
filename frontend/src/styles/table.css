@@ -304,7 +304,7 @@
     cursor: grabbing;
   }
   .schedule .add-edge {
-    @apply absolute grid place-items-center left-0.5 bottom-px size-5 p-0 rounded-full bg-primary text-white text-base shadow opacity-0 pointer-events-none;
+    @apply absolute grid place-items-center left-1/2 -translate-x-1/2 bottom-px size-5 p-0 rounded-full bg-primary text-white text-base shadow opacity-0 pointer-events-none;
   }
   .schedule [data-near] .add-edge,
   .schedule .add-edge:focus-visible {
