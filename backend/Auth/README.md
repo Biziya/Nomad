@@ -31,20 +31,20 @@ database. `app_users` keeps only the name and `last_seen`; its `role` column is 
 ## Temporary: open to everyone
 
 Until the AD groups can be created, `appsettings.json` uses Windows' built-in
-**Authenticated Users** group, SID `S-1-5-11`, as both the access and the Developer group:
+**Authenticated Users** group, SID `S-1-5-11`, as the access, Developer and Manager group:
 
 ```json
 "Auth": {
   "AccessGroups":    [ "S-1-5-11" ],
   "DeveloperGroups": [ "S-1-5-11" ],
-  "ManagerGroups":   []
+  "ManagerGroups":   [ "S-1-5-11" ]
 }
 ```
 
-- Everyone signed in to Windows gets in as **Developer**, so they can read and edit shifts.
+- Everyone signed in to Windows gets in as **Manager** (Manager wins over Developer), so they can edit shifts, people, imports and the schedule order. The role switch on the site can still preview the Developer or Guest view.
 - Windows sign-in still runs, so saves still record the account (`BDOM\name`). People with no
   Windows sign-in still get `401`.
-- Nobody is Manager, because `ManagerGroups` is empty.
+- The server checks the real role, so everyone can save everything, whichever view they preview.
 
 To go back once the groups exist:
 1. Ask IT to create the groups in AD (security groups, Global scope) and add the people.

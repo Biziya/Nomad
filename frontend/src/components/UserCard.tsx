@@ -46,32 +46,25 @@ export function UserCard({
           <dd>{me?.account ?? '—'}</dd>
           <dt>Domain</dt>
           <dd>{me?.domain || '—'}</dd>
-          <dt>
-            {ROLE_PREVIEW && choices.length > 1 ? (
-              <label htmlFor="access-level">Access level</label>
-            ) : (
-              'Access level'
-            )}
-          </dt>
-          <dd className="access-level">
-            {ROLE_PREVIEW && choices.length > 1 ? (
-              <Dropdown
-                id="access-level"
-                align="right"
-                value={role}
-                options={choices.map((r) => ({ value: r }))}
-                onChange={(r) => {
-                  document
-                    .getElementById('access-level')
-                    ?.closest<HTMLElement>('[popover]')
-                    ?.hidePopover()
-                  setRole(r)
-                }}
-              />
-            ) : (
-              role
-            )}
-          </dd>
+          <dt>Access level</dt>
+          <dd>{me?.role ?? '—'}</dd>
+          {ROLE_PREVIEW && choices.length > 1 && (
+            <>
+              <dt><label htmlFor="preview-role">Preview as</label></dt>
+              <dd className="access-level">
+                <Dropdown
+                  id="preview-role"
+                  align="right"
+                  value={role}
+                  options={choices.map((r) => ({ value: r }))}
+                  onChange={(r) => {
+                    document.getElementById('account')?.hidePopover()
+                    setRole(r)
+                  }}
+                />
+              </dd>
+            </>
+          )}
           <dt>Last verified</dt>
           <dd>{verified}</dd>
         </dl>

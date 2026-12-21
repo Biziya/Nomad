@@ -45,6 +45,25 @@ public class AccessTests
     }
 
     [DatabaseFact]
+    public async Task A_manager_also_in_the_developer_group_can_save_and_reload_schedule_order()
+    {
+        var (database, api, _) = await StartAsync(GroupsSet);
+        await using var _db = database;
+        using var _api = api;
+        using var client = api.As(Person, Devs, Bosses);
+        Assert.Equal("Manager", (await client.GetFromJsonAsync<Me>("/api/me"))!.Role);
+
+        var before = new RosterOrder(["GEOLOGY", "GEOPHYSIC"],
+            [new("GEOLOGY", "General", ["1"]), new("GEOLOGY", "Drilling", ["2"]), new("GEOPHYSIC", "General", ["3"])]);
+        var after = before with { Teams = [before.Teams[1], before.Teams[0], before.Teams[2]] };
+        var change = new ChangeSet(2026, [], [], new RosterChanges(Order: new(before, after)));
+        using var response = await client.PostAsJsonAsync("/api/changes", change);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var roster = await new RosterRepository(database).GetAsync();
+        Assert.Equal("Drilling", roster.Teams.First(t => t.DepartmentId == 1).Name);
+    }
+
+    [DatabaseFact]
     public async Task Guest_can_export_screen_values_with_merged_groups_and_colours()
     {
         var (database, api, _) = await StartAsync(GroupsSet);
