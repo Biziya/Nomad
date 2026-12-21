@@ -71,14 +71,12 @@
     --dept: 32px;
     --team: 60px;
     /* Sized for "Senior geologist", "B.Munkh-Erdene", "INTERN-0001" and 8 digits. */
-    --title: 74px;
     --name: 138px;
     --reg: 93px;
     --phone: 73px;
   }
   @media (min-width: 1500px) {
     .schedule {
-      --title: 118px;
       --name: 160px;
     }
   }

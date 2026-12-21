@@ -70,10 +70,15 @@
   }
   /* Department | Team | Job title | Employee name | Worker ID | Phone, then the days. */
   .schedule .title {
-    width: var(--title);
-    min-width: var(--title);
-    max-width: var(--title);
+    width: 88px;
+    min-width: 88px;
     left: calc(var(--dept) + var(--team));
+  }
+  .schedule .title > span {
+    white-space: nowrap;
+  }
+  .schedule tbody .title > span {
+    @apply block w-max max-w-[25vw] overflow-x-auto;
   }
   .schedule .name {
     width: var(--name);

@@ -211,7 +211,7 @@ export function ScheduleTable({
                       className="title"
                       title={employee.jobTitle || undefined}
                     >
-                      {employee.jobTitle || '—'}
+                      <span>{employee.jobTitle || '—'}</span>
                     </td>
                     <th
                       className="name"
