@@ -2,19 +2,19 @@
 const roles = ['Guest', 'Developer', 'Manager']
 
 /**
- * The roles a development preview may show. Only a Developer gets the
+ * The roles a development preview may show. A Developer or Manager gets the
  * switch, to check what each role sees; it changes only the screen, as the
- * server still decides with the real role. Anyone else has just their own.
+ * server still decides with the real role. A Guest has just their own.
  */
 export function previewRoles(real: string | undefined) {
-  if (real === 'Developer') return roles
+  if (real === 'Developer' || real === 'Manager') return roles
   return roles.includes(real ?? '') ? [real as string] : ['Guest']
 }
 
 type Env = { DEV?: boolean; VITE_ROLE_PREVIEW?: string }
 
 /**
- * Whether a Developer gets the role switch: always in `npm run dev`, and in a
+ * Whether a Developer or Manager gets the role switch: always in `npm run dev`, and in a
  * built site when VITE_ROLE_PREVIEW=true (temporary on the server, see
  * .env.production). It only changes the screen.
  */

@@ -31,13 +31,14 @@ test('filters skip arranging and non-managers cannot enter manager modes', () =>
   }
 })
 
-test('only a developer may preview other roles', () => {
+test('a developer or manager may preview other roles', () => {
   assert.deepEqual(previewRoles('Developer'), ['Guest', 'Developer', 'Manager'])
-  assert.deepEqual(previewRoles('Manager'), ['Manager'])
+  assert.deepEqual(previewRoles('Manager'), ['Guest', 'Developer', 'Manager'])
   assert.deepEqual(previewRoles('Guest'), ['Guest'])
   assert.equal(shownRole('Developer', 'Manager'), 'Manager')
   assert.equal(shownRole('Developer', null), 'Developer')
-  assert.equal(shownRole('Manager', 'Guest'), 'Manager')
+  assert.equal(shownRole('Manager', 'Guest'), 'Guest')
+  assert.equal(shownRole('Manager', 'Developer'), 'Developer')
   assert.equal(shownRole('Developer', 'Guest'), 'Guest')
   assert.equal(shownRole('Guest', 'Manager'), 'Guest')
 })

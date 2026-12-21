@@ -62,7 +62,7 @@ public sealed class RoleTests
     }
 
     [Fact]
-    public void For_now_the_server_settings_let_every_Windows_user_in_as_Developer()
+    public void For_now_the_server_settings_let_every_Windows_user_in_as_Manager()
     {
         // Temporary (Auth/README.md): S-1-5-11 is Authenticated Users, in every Windows sign-in.
         var settings = new ConfigurationBuilder()
@@ -73,7 +73,7 @@ public sealed class RoleTests
 
         Assert.True(groups.CheckIsOn);
         Assert.True(groups.IsMember(anyone));
-        Assert.Equal("Developer", groups.RoleOf(anyone));
+        Assert.Equal("Manager", groups.RoleOf(anyone));
         Assert.False(groups.IsMember(new ClaimsPrincipal(new ClaimsIdentity())));
     }
 

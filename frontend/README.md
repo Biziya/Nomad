@@ -68,9 +68,9 @@ In `npm run dev`, a Developer can switch the view to any role from the user card
 others see. That only changes the screen; the API still treats them as a Developer.
 
 **Temporary on the server:** `.env.production` sets `VITE_ROLE_PREVIEW=true`, so the built site
-shows the switch too, while everyone signs in as Developer (backend/Auth/README.md, "Temporary:
-open to everyone"). The API lets a Developer save everything, so picking Manager really allows
-People & teams and Import. Once the AD groups exist, remove that line and run `.\publish.ps1`.
+shows the switch too, while everyone signs in as Manager (backend/Auth/README.md, "Temporary:
+open to everyone"). The server sees everyone as Manager, so saves work whichever view you pick,
+including the schedule order. Once the AD groups exist, remove that line and run `.\publish.ps1`.
 
 ## Folders
 
