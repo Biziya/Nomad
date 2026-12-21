@@ -26,17 +26,20 @@ export function ScheduleAdd({
   target: AddTarget
   choose: (t: AddTarget | null) => void
 }) {
-  const { roster, team, saver } = useWorkspace()
+  const { roster, team, saver, columnFilters } = useWorkspace()
   const [error, setError] = useState('')
   const { unit, kind } = target
   const close = () => choose(null)
   function apply(batch: Roster, message: string) {
     if (saver.saving) return false
-    return team.updateRoster(
+    const added = team.updateRoster(
       mergeRoster(roster, batch, unit.department),
       message,
       message,
     )
+    // A new team or department has no workers to match an active filter.
+    if (added && columnFilters.active) columnFilters.clear()
+    return added
   }
   if (kind === 'Worker')
     return (

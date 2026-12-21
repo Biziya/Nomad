@@ -1,5 +1,33 @@
-import { type Roster, displayName } from '../team/team'
-import { passes, type Columns, type Filters } from '../shared/columnFilters'
+import { type Roster, displayName, shortName } from '../team/team.ts'
+import { passes, type Columns, type Filters } from '../shared/columnFilters.ts'
+// Accept saved filters from both previous display formats.
+export function restoreNames(
+  filters: Filters,
+  workers: Roster['workers'],
+): Filters {
+  if (!Array.isArray(filters.name) || !filters.name.length) return filters
+  const names = new Set(workers.map(shortName))
+  const chosen = new Set(filters.name.filter((name) => !names.has(name)))
+  if (!chosen.size) return filters
+  const matched = workers
+    .filter((w) => {
+      const surname = w.surname.trim()
+      const prefix = surname.endsWith('.') ? surname : surname.slice(0, 1) + '.'
+      return (
+        chosen.has(displayName(w)) ||
+        (surname && chosen.has(prefix + w.givenName))
+      )
+    })
+    .map(shortName)
+  if (!matched.length) return filters
+  return {
+    ...filters,
+    name: [
+      ...new Set([...filters.name.filter((n) => names.has(n)), ...matched]),
+    ],
+  }
+}
+
 export function groupWorkers(
   roster: Roster,
   selected: string[],
@@ -23,11 +51,13 @@ export function groupWorkers(
               worker,
               unit,
               name: displayName(worker),
+              short: shortName(worker),
               days: daysOf(worker.id) ?? blank,
             }))
             .filter((e) =>
               [
                 e.name,
+                e.short,
                 e.workerId,
                 e.registerNo ?? '',
                 e.phone,
@@ -57,7 +87,7 @@ export const scheduleColumns: Columns<Employee> = {
   department: (e) => e.department,
   team: (e) => e.team,
   jobTitle: (e) => e.jobTitle ?? '',
-  name: (e) => e.name,
+  name: (e) => e.short,
   workerId: (e) => e.workerId,
 }
 

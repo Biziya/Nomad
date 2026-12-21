@@ -236,11 +236,11 @@ export function ScheduleTable({
                               })
                             }
                           >
-                            <span>{employee.name}</span>
+                            <span>{employee.short}</span>
                             {!arrange && <Pencil />}
                           </button>
                         ) : (
-                          <span>{employee.name}</span>
+                          <span>{employee.short}</span>
                         )}
                         {employee.worker.roster && (
                           <small

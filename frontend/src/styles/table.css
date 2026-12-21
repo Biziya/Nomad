@@ -63,7 +63,7 @@
     @apply text-left text-[12px];
     padding: 0 3px;
   }
-  /* Long headers ("Phone number") wrap instead of being cut. */
+  /* Long headers wrap instead of being cut. */
   .schedule thead :is(.title, .name, .reg, .phone) {
     @apply whitespace-normal;
     line-height: 1.25;

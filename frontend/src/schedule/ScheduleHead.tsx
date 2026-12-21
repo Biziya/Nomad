@@ -32,7 +32,7 @@ function Filtered({
 
 /**
  * The schedule's header rows: Department | Team | Job title | Employee name |
- * Worker ID | Phone number, each with a filter (except the phone), then the
+ * Worker ID | Phone, each with a filter (except the phone), then the
  * month, weekday letters and day numbers (with the codes used that day when
  * rows are windowed).
  */
@@ -75,7 +75,7 @@ export function ScheduleHead({
           </Filtered>
         </th>
         <th rowSpan={3} className="phone">
-          Phone number
+          Phone
         </th>
         <th className="month" colSpan={days.length}>
           {months[month]}

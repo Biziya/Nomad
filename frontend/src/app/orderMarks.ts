@@ -32,10 +32,18 @@ function markMoves(
   history: string[],
   result: Set<string>,
 ) {
-  const rank = new Map(before.map((key, i) => [key, i]))
-  const keys = after.filter((key) => rank.has(key))
+  const original = new Set(before)
+  const keys = after.filter((key) => original.has(key))
   if (!reordered(keys, before)) return
-  const candidates = new Set(history.filter((key) => keys.includes(key)))
+  // Try discarding the oldest moves first. Repeated swaps must use the
+  // last time each person or group moved, even after a round trip.
+  const present = new Set(keys)
+  const candidates = new Set<string>()
+  for (const key of history) {
+    if (!present.has(key)) continue
+    candidates.delete(key)
+    candidates.add(key)
+  }
   const moved = new Set(candidates)
   for (const key of candidates) {
     moved.delete(key)

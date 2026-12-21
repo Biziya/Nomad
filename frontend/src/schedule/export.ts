@@ -25,7 +25,7 @@ export function scheduleExport(
       department: w.department,
       team: w.team,
       jobTitle: w.jobTitle || '—',
-      name: w.name,
+      name: w.short,
       workerId: w.workerId || '—',
       phone: w.phone || '',
       days: days.map(

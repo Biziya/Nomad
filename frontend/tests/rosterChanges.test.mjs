@@ -378,3 +378,15 @@ test('an empty team accepts its first transfer and marks one worker', () => {
   assert.equal(rosterCount(set), 1)
   assert.deepEqual([...touchedPeople(set)], ['11'])
 })
+
+test('an adjacent swap marks the last mover after earlier moves were reversed', () => {
+  const start = { ...base, workers: [altan, { ...altan, id: '12' }] }
+  const unit = base.teams[0]
+  const swapped = moveWorkerTo(start, '11', unit, 1)
+  const reset = moveWorkerTo(swapped, '12', unit, 1)
+  assert.equal(rosterCount(rosterChanges(start, reset, [])), 0)
+  const again = moveWorkerTo(reset, '11', unit, 1)
+  const changes = rosterChanges(start, again, [])
+  assert.equal(rosterCount(changes), 1)
+  assert.deepEqual([...touchedPeople(changes)], ['11'])
+})

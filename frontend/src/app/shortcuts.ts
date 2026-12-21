@@ -11,6 +11,7 @@ export function useUndoShortcuts(
         !(e.ctrlKey || e.metaKey) ||
         e.altKey ||
         disabled ||
+        document.querySelector('dialog[open]') ||
         e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLTextAreaElement ||
         e.target instanceof HTMLSelectElement
@@ -34,7 +35,7 @@ export function useSaveShortcut(disabled: boolean, save: () => void) {
         return
       // Stops the browser's own "Save page as" either way.
       e.preventDefault()
-      if (!disabled) save()
+      if (!disabled && !document.querySelector('dialog[open]')) save()
     }
     window.addEventListener('keydown', shortcut)
     return () => window.removeEventListener('keydown', shortcut)

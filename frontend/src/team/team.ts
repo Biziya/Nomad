@@ -34,11 +34,11 @@ export type Roster = {
 const defaultTeam = 'General'
 export const displayName = (w: Worker) =>
   w.surname + (w.surname.endsWith('.') ? '' : ' ') + w.givenName
-/** The schedule's short form: surname initial, then the given name ("B.Munkh-Erdene"). */
+/** The schedule shows the given name followed by the surname initial. */
 export function shortName(w: Pick<Worker, 'surname' | 'givenName'>) {
-  const surname = w.surname.trim()
-  if (!surname) return w.givenName
-  return (surname.endsWith('.') ? surname : surname[0] + '.') + w.givenName
+  const given = w.givenName.trim()
+  const initial = Array.from(w.surname.trim())[0]?.toUpperCase()
+  return initial && given ? given + '.' + initial : given || w.surname.trim()
 }
 /** Full name as written: "BATBAATAR Munkh-Erdene". */
 export const fullName = (w: Pick<Worker, 'surname' | 'givenName'>) =>

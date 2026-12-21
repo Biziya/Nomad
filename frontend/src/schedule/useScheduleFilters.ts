@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { setFilter, valuesFor, type Filters } from '../shared/columnFilters'
-import { scheduleColumns, type Employee } from './groups'
+import type { Worker } from '../team/team'
+import { restoreNames, scheduleColumns, type Employee } from './groups'
 
 const key = 'nomad.scheduleFilters'
 
@@ -20,8 +21,10 @@ function stored(): Filters {
  * name, Worker ID). They hide people, never days, and stay in sessionStorage,
  * so going to another page (or reloading) keeps them.
  */
-export function useScheduleFilters() {
-  const [filters, setFilters] = useState<Filters>(stored)
+export function useScheduleFilters(workers: Worker[]) {
+  const [filters, setFilters] = useState<Filters>(() =>
+    restoreNames(stored(), workers),
+  )
   useEffect(() => {
     if (Object.keys(filters).length)
       sessionStorage.setItem(key, JSON.stringify(filters))
