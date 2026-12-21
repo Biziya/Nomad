@@ -8,20 +8,28 @@ test('manager switches between editing and arranging without overlapping control
   assert.ok(edit.canEdit && edit.canEditPeople && !edit.active)
   assert.equal(edit.toggleTitle, 'Switch to Arrange mode')
   const arrange = scheduleMode('Manager', false, !edit.active)
-  assert.ok(arrange.active && !arrange.canEdit && !arrange.canEditPeople)
+  assert.ok(
+    arrange.active &&
+      !arrange.canEdit &&
+      arrange.canEditPeople &&
+      arrange.canMove &&
+      edit.canMove,
+  )
   assert.equal(arrange.toggleTitle, 'Switch to Edit mode')
   assert.deepEqual(scheduleMode('Manager', false, !arrange.active), edit)
 })
 
 test('filters exit Arrange mode and role changes preserve edit permissions', () => {
   const filtered = scheduleMode('Manager', true, true)
-  assert.ok(filtered.canEdit && !filtered.active)
+  assert.ok(filtered.canEdit && !filtered.active && !filtered.canMove)
   assert.equal(filtered.toggleTitle, 'Clear search and filters to arrange')
   const developer = scheduleMode('Developer', false, true)
   assert.ok(developer.canEdit && !developer.canEditPeople && !developer.active)
   for (const role of ['Guest', 'Unknown']) {
     const view = scheduleMode(role, false, true)
-    assert.ok(!view.canEdit && !view.canEditPeople && !view.active)
+    assert.ok(
+      !view.canMove && !view.canEdit && !view.canEditPeople && !view.active,
+    )
   }
 })
 
@@ -51,4 +59,12 @@ test('the role switch is on in dev, or in a build with VITE_ROLE_PREVIEW=true', 
   assert.equal(rolePreviewOn({ DEV: false, VITE_ROLE_PREVIEW: 'false' }), false)
   assert.equal(rolePreviewOn({ DEV: false, VITE_ROLE_PREVIEW: '' }), false)
   assert.equal(rolePreviewOn(undefined), false)
+})
+
+test('only manager modes change the schedule header', () => {
+  assert.equal(scheduleMode('Manager', false, false).mode, 'edit')
+  assert.equal(scheduleMode('Manager', false, true).mode, 'arrange')
+  assert.equal(scheduleMode('Manager', true, true).mode, 'edit')
+  for (const role of ['Guest', 'Developer'])
+    assert.equal(scheduleMode(role, false, true).mode, undefined)
 })

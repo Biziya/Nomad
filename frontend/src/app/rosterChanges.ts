@@ -1,5 +1,13 @@
-import type { PersonValues, RosterChangeSet, RosterOrder } from '../shared/api'
+import type { PersonValues, RosterOrder } from '../shared/api'
 import type { Roster, Unit, Worker } from '../team/team'
+import {
+  unitKey,
+  reordered,
+  marks,
+  orderMarks,
+  type Marked,
+} from './orderMarks.ts'
+export { unitKey, touchedGroups } from './orderMarks.ts'
 // A copy of pending.ts's isSaved: Node's test runner can't follow a runtime import without its extension.
 const isSaved = (id: string) => /^\d+$/.test(id)
 
@@ -10,9 +18,6 @@ export type RenameRecord = {
   from: string
   to: string
 }
-
-const unitKey = (department: string, name: string) =>
-  department + '\u0000' + name
 
 /** The rename a dialog just made, found by position (renames keep order). */
 export function renameOf(
@@ -99,18 +104,6 @@ function orderOf(roster: Roster): RosterOrder {
   }
 }
 
-// Removals keep relative order. Newly created items normally append.
-function reordered<T>(items: T[], original: T[]) {
-  const rank = new Map(original.map((v, i) => [v, i]))
-  let last = -1
-  return items.some((item) => {
-    const i = rank.get(item) ?? original.length
-    const changed = i < last
-    last = i
-    return changed
-  })
-}
-
 function orderChange(
   base: Roster,
   next: Roster,
@@ -155,7 +148,7 @@ export function rosterChanges(
   base: Roster,
   next: Roster | null,
   renames: RenameRecord[],
-): RosterChangeSet {
+): Marked {
   const empty = {
     departments: [],
     teams: [],
@@ -172,8 +165,10 @@ export function rosterChanges(
   const saved = new Map(base.workers.map((w) => [w.id, w]))
   const kept = new Set(next.workers.map((w) => w.id))
   const units = new Set(next.teams.map((t) => unitKey(t.department, t.name)))
+  const order = orderChange(base, next, from)
   return {
-    order: orderChange(base, next, from),
+    order,
+    ...(order ? { [marks]: orderMarks(base, next, from) } : {}),
     // A saved id the database didn't list is a removed person coming back.
     restoredEmployees: next.workers
       .filter((w) => isSaved(w.id) && !saved.has(w.id))
@@ -243,19 +238,23 @@ export function rosterChanges(
 }
 
 /** Rows to mark as unsaved in the grid: new people (by key) and edited ones. */
-export function touchedPeople(set: RosterChangeSet) {
-  const before = set.order?.before.teams.flatMap((t) => t.people) ?? []
-  const after = set.order?.after.teams.flatMap((t) => t.people) ?? []
+export function touchedPeople(set: Marked) {
   return new Set([
-    ...after.filter((id, i) => before[i] !== id),
+    ...(set[marks]?.people ?? []),
     ...set.newEmployees.map((e) => e.key),
     ...set.employeeEdits.map((e) => String(e.id)),
   ])
 }
 
-export function rosterCount(set: RosterChangeSet) {
+export function rosterCount(set: Marked) {
+  const moved = set[marks]
+  const edits = new Set(set.employeeEdits.map((e) => String(e.id)))
   return (
-    (set.order ? 1 : 0) +
+    (moved
+      ? moved.departments.size +
+        moved.teams.size +
+        [...moved.people].filter((id) => !edits.has(id)).length
+      : 0) +
     set.departments.length +
     set.teams.length +
     set.renames.length +

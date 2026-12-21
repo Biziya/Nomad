@@ -84,10 +84,14 @@
   }
 }
 
-/* The schedule's Department and Team headers are written sideways: turn
+/* The schedule's Department header is written sideways: turn
    their arrows back so ▾ still points down. */
 @layer components {
-  .schedule thead .dept .column-filter svg {
+  .schedule .header-cell {
+    white-space: normal;
+    max-width: 100%;
+  }
+  .schedule thead .dept:not(.team-col) .column-filter svg {
     rotate: 180deg;
   }
 }

@@ -13,16 +13,19 @@ export function WorkerForm({
   roster,
   worker,
   current,
+  initialTeam,
 }: {
   roster: Roster
   /** The person being edited; none when adding. */
   worker?: Worker
   /** The department to start in when adding. */
   current: string
+  initialTeam?: string
 }) {
   return (
     <>
       <Placement
+        initialTeam={initialTeam}
         mode={worker ? 'Edit' : 'Worker'}
         roster={roster}
         current={worker?.department ?? current}

@@ -91,10 +91,15 @@ public sealed record ScheduleExport(int Year, int Month, ScheduleRow[] Rows, Dic
                     cell.Style.Fill.BackgroundColor = XLColor.FromHtml(color);
             }
         }
-        sheet.Columns(1, 6).AdjustToContents(1, Rows.Length + 3, 18, 60);
-        // AdjustToContents skips merged cells, including the group names.
-        sheet.Column(1).Width = Math.Clamp(Rows.Max(r => r.Department.Length) + 4, 18, 80);
-        sheet.Column(2).Width = Math.Clamp(Rows.Max(r => r.Team.Length) + 4, 18, 80);
+        // Excel widths use character units. Keep the six frozen columns compact.
+        double[] widths = [6, 9, 12, 20, 14, 11];
+        for (int i = 0; i < widths.Length; i++) sheet.Column(i + 1).Width = widths[i];
+        sheet.Range(1, 1, 3, 1).Style.Alignment.TextRotation = 90;
+        var groups = sheet.Range(4, 1, Rows.Length + 3, 2);
+        groups.Style.Alignment.TextRotation = 90;
+        groups.Style.Alignment.Vertical = XLAlignmentVerticalValues.Top;
+        groups.Style.Alignment.ShrinkToFit = true;
+        sheet.Range(4, 3, Rows.Length + 3, 3).Style.Alignment.WrapText = true;
         sheet.Columns(7, last).AdjustToContents(2, Rows.Length + 3, 5, 24);
         sheet.SheetView.Freeze(3, 6);
         using var stream = new MemoryStream();

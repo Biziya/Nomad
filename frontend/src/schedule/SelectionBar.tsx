@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
-import { Eraser, Tags, Users, X } from 'lucide-react'
+import { Pencil, ArrowDownUp, Eraser, Tags, Users, X } from 'lucide-react'
 
 /** The action bar above the grid. Keeps its height so the table never jumps. */
 export function SelectionBar({
+  arrange,
   guest,
   controls,
   employees,
@@ -12,6 +13,12 @@ export function SelectionBar({
   clear,
   deselect,
 }: {
+  arrange?: {
+    active: boolean
+    title: string
+    disabled: boolean
+    toggle: () => void
+  }
   guest: boolean
   controls: ReactNode
   employees: number
@@ -37,7 +44,7 @@ export function SelectionBar({
       ) : (
         selecting && (
           <div
-            className="selection-actions"
+            className="selection-actions ml-auto"
             role="toolbar"
             aria-label="Selected cells"
           >
@@ -60,6 +67,25 @@ export function SelectionBar({
             </button>
           </div>
         )
+      )}
+      {arrange && (
+        <div className="mode-buttons flex justify-end">
+          <button
+            className={
+              'control h-8 min-w-[146px] font-semibold ' +
+              (arrange.active ? 'arrange' : 'edit')
+            }
+            role="switch"
+            aria-label="Arrange mode"
+            aria-checked={arrange.active}
+            disabled={arrange.disabled}
+            title={arrange.title}
+            onClick={arrange.toggle}
+          >
+            {arrange.active ? <ArrowDownUp /> : <Pencil />}
+            {arrange.active ? 'Arrange mode' : 'Edit mode'}
+          </button>
+        </div>
       )}
     </div>
   )

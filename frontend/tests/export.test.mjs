@@ -31,6 +31,7 @@ test('export keeps visible order, month offsets, unsaved values and colors', () 
     ],
   )
   assert.equal(result.rows[0].phone, '01111111')
+  assert.equal(result.rows[1].phone, '')
   assert.equal(result.rows[1].workerId, '—')
   assert.deepEqual(result.colors, { X: '#123456' })
 })

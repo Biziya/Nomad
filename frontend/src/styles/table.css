@@ -54,13 +54,14 @@
     @apply sticky left-0;
     z-index: 2;
     min-width: var(--dept);
+    width: var(--dept);
   }
   .schedule .title,
   .schedule .name,
   .schedule .phone,
   .schedule .reg {
     @apply text-left text-[12px] whitespace-nowrap;
-    padding: 0 5px;
+    padding: 0 3px;
   }
   /* Long headers ("Phone number") wrap instead of being cut. */
   .schedule thead :is(.title, .name, .reg, .phone) {
@@ -70,21 +71,30 @@
   /* Department | Team | Job title | Employee name | Worker ID | Phone, then the days. */
   .schedule .title {
     @apply overflow-hidden text-ellipsis;
+    width: var(--title);
     min-width: var(--title);
     max-width: var(--title);
     left: calc(var(--dept) + var(--team));
   }
   .schedule .name {
+    width: var(--name);
     min-width: var(--name);
+    max-width: var(--name);
     left: calc(var(--dept) + var(--team) + var(--title));
   }
   .schedule .reg {
+    width: var(--reg);
     min-width: var(--reg);
+    max-width: var(--reg);
     left: calc(var(--dept) + var(--team) + var(--title) + var(--name));
   }
   .schedule .phone {
+    width: var(--phone);
     min-width: var(--phone);
-    left: calc(var(--dept) + var(--team) + var(--title) + var(--name) + var(--reg));
+    max-width: var(--phone);
+    left: calc(
+      var(--dept) + var(--team) + var(--title) + var(--name) + var(--reg)
+    );
     box-shadow: 2px 0 3px #22385009;
   }
   tbody {
@@ -110,10 +120,26 @@
     font-weight: 650;
     letter-spacing: 1.4px;
   }
+  .schedule tbody :is(.reg, .phone) {
+    @apply overflow-hidden text-ellipsis;
+  }
+  .schedule tbody .name {
+    font-size: 11px;
+  }
+  .schedule .name > :is(span, .rename) {
+    @apply inline-block align-middle overflow-hidden text-ellipsis max-w-full;
+  }
+  .schedule .name:has(.roster-tag) > :is(span, .rename) {
+    max-width: calc(100% - 38px);
+  }
+  .schedule .name .roster-tag {
+    margin-left: 3px;
+    padding-inline: 2px;
+  }
   .schedule .rename {
     font-weight: inherit;
   }
-  .dept span {
+  .dept:not(.team-col) span {
     writing-mode: vertical-rl;
     transform: rotate(180deg);
     padding: 6px 0;
@@ -121,13 +147,13 @@
   tbody .dept {
     vertical-align: top;
   }
-  tbody .dept span {
+  tbody .dept:not(.team-col) span {
     @apply sticky;
     top: 100px;
     margin-top: 18px;
   }
-  tbody .dept[rowspan='1'] span,
-  tbody .dept[rowspan='2'] span {
+  tbody .dept:not(.team-col)[rowspan='1'] span,
+  tbody .dept:not(.team-col)[rowspan='2'] span {
     margin-top: 0;
   }
   tbody .title,
@@ -191,7 +217,7 @@
     outline-offset: -2px;
   }
   /* A person added or edited and still saving: an amber bar on the left. */
-  .schedule th.name[data-unsaved] {
+  .schedule th[data-unsaved] {
     box-shadow: inset 3px 0 0 var(--color-unsaved);
   }
   /* Edited and still saving: an amber bar along the bottom of the cell. */
@@ -271,8 +297,52 @@
   .schedule tr[data-placement='below'] > :not(.dept) {
     box-shadow: inset 0 -2px var(--color-primary);
   }
-  .schedule .dept [data-grip] {
-    @apply sticky top-[90px] mx-auto flex;
-    z-index: 1;
+  .schedule [data-move] {
+    cursor: grab;
+  }
+  .schedule [data-move]:active {
+    cursor: grabbing;
+  }
+  .schedule .add-edge {
+    @apply absolute grid place-items-center left-0.5 bottom-px size-5 p-0 rounded-full bg-primary text-white text-base shadow opacity-0 pointer-events-none;
+  }
+  .schedule [data-near] .add-edge,
+  .schedule .add-edge:focus-visible {
+    @apply opacity-100 pointer-events-auto;
+  }
+  .mode-buttons .control svg {
+    color: inherit;
+  }
+  .schedule .add-edge svg {
+    @apply block size-3.5 m-0;
+  }
+  .schedule[data-mode='edit'] thead th:not(.today),
+  .mode-buttons button.control[role='switch'].edit {
+    background: #105244;
+    color: white;
+    border-color: #387667;
+  }
+  .schedule[data-mode='edit'] thead th.weekend {
+    background: #264d60;
+    color: #e3f5ff;
+  }
+  .schedule[data-mode='edit']
+    thead
+    .column-filter:not(:hover, [aria-expanded='true']) {
+    color: white;
+  }
+  .schedule[data-mode='arrange'] thead th:not(.today),
+  .mode-buttons button.control[role='switch'].arrange {
+    background: #fff0cc;
+    color: #623b08;
+    border-color: #ebd4a2;
+  }
+  .schedule[data-mode='arrange'] thead th.weekend {
+    background: #f6ddb1;
+  }
+  .schedule[data-mode] thead th.today {
+    background: var(--color-primary);
+    color: white;
+    box-shadow: inset 0 0 0 1px #9cf4cb;
   }
 }

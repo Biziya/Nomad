@@ -8,8 +8,10 @@ export function scheduleMode(
   const active = manager && !filtered && arranging
   return {
     active,
+    mode: manager ? (active ? 'arrange' : 'edit') : undefined,
     canEdit: (manager || role === 'Developer') && !active,
-    canEditPeople: manager && !active,
+    canEditPeople: manager,
+    canMove: manager && !filtered,
     toggleTitle: filtered
       ? 'Clear search and filters to arrange'
       : active

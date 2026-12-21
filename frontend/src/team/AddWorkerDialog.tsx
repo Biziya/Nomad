@@ -19,11 +19,13 @@ import { readWorkerForm, WorkerForm } from './WorkerForm'
 export function AddWorkerDialog({
   roster,
   current,
+  initialTeam,
   apply,
   close,
 }: {
   roster: Roster
   current: string
+  initialTeam?: string
   /** Adds the new department / team / worker; false if it didn't. */
   apply: (batch: Roster, message: string) => boolean
   /** Closes the pop-up, with the new worker after a save. */
@@ -45,8 +47,13 @@ export function AddWorkerDialog({
   }
 
   function save(target: HTMLFormElement) {
-    const { values, roster: kind, cycleStart, newDepartment, newTeam } =
-      readWorkerForm(target)
+    const {
+      values,
+      roster: kind,
+      cycleStart,
+      newDepartment,
+      newTeam,
+    } = readWorkerForm(target)
     const [department, surname, givenName, , , team] = values
     const names = roster.departments
     if (
@@ -92,7 +99,11 @@ export function AddWorkerDialog({
           save(e.currentTarget)
         }}
       >
-        <WorkerForm roster={roster} current={current} />
+        <WorkerForm
+          initialTeam={initialTeam}
+          roster={roster}
+          current={current}
+        />
         {problem && <p role="alert">{problem}</p>}
         <div className="line">
           <button type="button" className="control ml-auto" onClick={leave}>
@@ -102,7 +113,11 @@ export function AddWorkerDialog({
         </div>
       </form>
       {asking && (
-        <div role="alertdialog" aria-label="Discard new worker?" className="grid gap-[14px]">
+        <div
+          role="alertdialog"
+          aria-label="Discard new worker?"
+          className="grid gap-[14px]"
+        >
           <p>Discard new worker? What you typed will be lost.</p>
           <div className="line justify-end">
             <button
@@ -113,7 +128,11 @@ export function AddWorkerDialog({
             >
               Keep editing
             </button>
-            <button type="button" className="primary danger" onClick={() => close()}>
+            <button
+              type="button"
+              className="primary danger"
+              onClick={() => close()}
+            >
               Discard
             </button>
           </div>

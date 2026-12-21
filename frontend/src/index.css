@@ -69,12 +69,12 @@
       sans-serif;
     color: var(--color-ink);
     --dept: 32px;
-    --team: 36px;
+    --team: 60px;
     /* Sized for "Senior geologist", "B.Munkh-Erdene", "INTERN-0001" and 8 digits. */
-    --title: 128px;
-    --name: 140px;
-    --reg: 96px;
-    --phone: 78px;
+    --title: 74px;
+    --name: 138px;
+    --reg: 93px;
+    --phone: 73px;
   }
   body,
   h1,

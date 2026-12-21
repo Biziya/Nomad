@@ -2,13 +2,25 @@
 @layer components {
   /* Team directory and worker transfers */
   .schedule .dept.team-col {
-    @apply text-[10px];
+    @apply text-center text-[11px];
+    width: var(--team);
+    max-width: var(--team);
     left: var(--dept);
     min-width: var(--team);
   }
   tbody .team-col {
     background: color-mix(in srgb, var(--tint) 65%, white);
-    letter-spacing: 0.6px;
+    letter-spacing: normal;
+  }
+  .schedule tbody .team-col > span {
+    @apply sticky top-[86px];
+    padding: 5px 0;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    white-space: nowrap;
+  }
+  .schedule thead .team-col .header-cell {
+    white-space: nowrap;
   }
   .dept .rename {
     @apply p-0;

@@ -52,12 +52,17 @@
     min-width: 54px;
   }
   form,
+  .worker-field,
   form label {
     @apply grid gap-2 text-[13px];
   }
   form {
     @apply gap-4;
   }
+  .worker-field > span::before {
+    content: attr(data-label);
+  }
+  .worker-field:has(:required) > span::after,
   form label:has(:required) > span::after,
   .file-label:has(+ :required)::after {
     @apply font-bold;

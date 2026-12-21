@@ -27,6 +27,7 @@ export function RosterFields({ worker }: { worker?: Worker }) {
           <span>Cycle start (first site day)</span>
           <input
             type="date"
+            autoComplete="off"
             name="Cycle start"
             required
             defaultValue={worker?.cycleStart ?? ''}
