@@ -1,6 +1,29 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { previewRoles, rolePreviewOn, shownRole } from '../src/app/roles.ts'
+import { scheduleMode } from '../src/schedule/mode.ts'
+
+test('manager switches between editing and arranging without overlapping controls', () => {
+  const edit = scheduleMode('Manager', false, false)
+  assert.ok(edit.canEdit && edit.canEditPeople && !edit.active)
+  assert.equal(edit.toggleTitle, 'Switch to Arrange mode')
+  const arrange = scheduleMode('Manager', false, !edit.active)
+  assert.ok(arrange.active && !arrange.canEdit && !arrange.canEditPeople)
+  assert.equal(arrange.toggleTitle, 'Switch to Edit mode')
+  assert.deepEqual(scheduleMode('Manager', false, !arrange.active), edit)
+})
+
+test('filters exit Arrange mode and role changes preserve edit permissions', () => {
+  const filtered = scheduleMode('Manager', true, true)
+  assert.ok(filtered.canEdit && !filtered.active)
+  assert.equal(filtered.toggleTitle, 'Clear search and filters to arrange')
+  const developer = scheduleMode('Developer', false, true)
+  assert.ok(developer.canEdit && !developer.canEditPeople && !developer.active)
+  for (const role of ['Guest', 'Unknown']) {
+    const view = scheduleMode(role, false, true)
+    assert.ok(!view.canEdit && !view.canEditPeople && !view.active)
+  }
+})
 
 test('only a developer may preview other roles', () => {
   assert.deepEqual(previewRoles('Developer'), ['Guest', 'Developer', 'Manager'])

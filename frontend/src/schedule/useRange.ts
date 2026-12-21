@@ -5,6 +5,7 @@ import {
   blockFromRange,
   pasteBlock,
   readBlock,
+  writeBlock,
   affectedRows,
   shiftRange,
   bounds,
@@ -209,13 +210,13 @@ export function useRange(
 // Native copy/paste events carry clipboard text even on the HTTP deployment.
 export function useGridClipboard(
   grid: ReturnType<typeof useRange>,
-  guest: boolean,
+  disabled: boolean,
   codes: string[],
   notify: Notify,
 ) {
   const remembered = useRef<string[][] | null>(null)
   useEffect(() => {
-    if (guest || !grid.range || grid.editing) return
+    if (disabled || !grid.range || grid.editing) return
     function ignore(event: Event) {
       return (
         event.defaultPrevented ||
@@ -230,10 +231,7 @@ export function useGridClipboard(
       if (!block) return
       event.preventDefault()
       remembered.current = block
-      event.clipboardData?.setData(
-        'text/plain',
-        block.map((row) => row.join('\t')).join('\n') + '\n',
-      )
+      event.clipboardData?.setData('text/plain', writeBlock(block))
     }
     function paste(event: ClipboardEvent) {
       if (ignore(event)) return
@@ -257,5 +255,5 @@ export function useGridClipboard(
       window.removeEventListener('paste', paste)
       window.removeEventListener('keydown', escape)
     }
-  }, [grid, guest, codes, notify])
+  }, [grid, disabled, codes, notify])
 }

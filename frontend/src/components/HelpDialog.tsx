@@ -28,6 +28,7 @@ export function HelpDialog({
                 ['Extend selection', 'Shift + click'],
                 ['Move shifts', 'Drag selected cells'],
                 ['Copy shifts', 'Ctrl + drag'],
+                ['Copy and paste cells', 'Ctrl + C / Ctrl + V'],
                 ['Clear shifts', 'Delete or Backspace'],
                 ['Deselect', 'Esc'],
                 ['Undo', 'Ctrl + Z'],
@@ -43,6 +44,13 @@ export function HelpDialog({
               On Mac, use ⌘ for Ctrl. You can undo up to 100 changes until you
               reload the page.
             </p>
+            {manager && (
+              <p>
+                Click <strong>Edit mode</strong> to arrange rows. Drag a handle
+                or focus it and press Alt + ↑ or ↓. Click <strong>Arrange mode</strong> to
+                return to editing shifts.
+              </p>
+            )}
             <details>
               <summary>Why can’t I save a shift?</summary>
               <p>

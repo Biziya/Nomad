@@ -19,7 +19,8 @@ type Props = {
   month: number
   groups: ReturnType<typeof groupWorkers>
   days: ReturnType<typeof monthDays>
-  manager: boolean
+  canEditPeople: boolean
+  canEdit: boolean
   guest: boolean
   drag: ReturnType<typeof useWorkerDrag>
   grid: ReturnType<typeof useRange>
@@ -42,7 +43,8 @@ export function ScheduleTable({
   month,
   groups,
   days,
-  manager,
+  canEditPeople,
+  canEdit,
   guest,
   drag,
   grid,
@@ -75,7 +77,7 @@ export function ScheduleTable({
         className="schedule"
         onFocus={pin}
         onGotPointerCapture={pin}
-        {...(guest ? {} : grid.events)}
+        {...(canEdit ? grid.events : {})}
       >
         <ScheduleHead
           month={month}
@@ -107,7 +109,7 @@ export function ScheduleTable({
                   >
                     {arrange?.handle({ kind: 'department', name: g.name })}
                     <span>
-                      {manager ? (
+                      {canEditPeople ? (
                         <button
                           className="rename"
                           aria-label={'Rename department ' + g.name}
@@ -137,7 +139,7 @@ export function ScheduleTable({
                   >
                     {arrange?.handle({ kind: 'team', unit: employee.unit })}
                     <span>
-                      {manager ? (
+                      {canEditPeople ? (
                         <button
                           className="rename"
                           aria-label={
@@ -165,10 +167,10 @@ export function ScheduleTable({
                   data-unsaved={touched.has(employee.id) || undefined}
                 >
                   {arrange?.handle({ kind: 'person', worker: employee.worker })}
-                  {manager ? (
+                  {canEditPeople ? (
                     <button
                       className="rename"
-                      {...(arrange ? {} : drag.source(employee))}
+                      {...drag.source(employee)}
                       aria-label={'Edit worker ' + employee.name}
                       onClick={() =>
                         edit({
@@ -207,6 +209,7 @@ export function ScheduleTable({
                     days={days}
                     lookup={lookup}
                     guest={guest}
+                    canEdit={canEdit}
                     changes={changes}
                     conflicts={conflicts}
                     exceptions={exceptions}
@@ -237,7 +240,14 @@ function rowRange(range: Range | null, row: number) {
 }
 type CellProps = Pick<
   Props,
-  'days' | 'lookup' | 'changes' | 'conflicts' | 'exceptions' | 'guest' | 'month'
+  | 'days'
+  | 'lookup'
+  | 'changes'
+  | 'conflicts'
+  | 'exceptions'
+  | 'guest'
+  | 'month'
+  | 'canEdit'
 > & {
   employee: Props['groups'][number]['employees'][number]
   selection: Range | null
@@ -253,6 +263,7 @@ const DayCells = memo(
     conflicts,
     exceptions,
     guest,
+    canEdit,
     selection,
     drop,
   }: CellProps) {
@@ -267,15 +278,15 @@ const DayCells = memo(
           <button
             className={code.length > 3 ? 'long' : ''}
             style={codeStyle(item?.color)}
-            title={item?.en || (guest ? 'No shift' : 'Assign code')}
+            title={item?.en || (canEdit ? 'Assign code' : 'No shift')}
             aria-label={
               label + ' ' + (code || 'Empty') + (unsaved ? ', unsaved' : '')
             }
             data-unsaved={unsaved || undefined}
             data-conflict={conflicts.has(key) || undefined}
             data-exception={exceptions.has(key) || undefined}
-            disabled={guest}
-            {...(guest
+            disabled={!canEdit}
+            {...(!canEdit
               ? {}
               : {
                   'data-row': employee.row,
@@ -302,6 +313,7 @@ const DayCells = memo(
       prev.month !== next.month ||
       prev.lookup !== next.lookup ||
       prev.guest !== next.guest ||
+      prev.canEdit !== next.canEdit ||
       prev.conflicts !== next.conflicts ||
       prev.exceptions !== next.exceptions ||
       prev.selection !== next.selection ||
