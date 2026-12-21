@@ -1,21 +1,29 @@
-/** Only a manager with the full roster visible can switch to arranging. */
+export type ScheduleMode = 'edit' | 'arrange' | 'view'
+export const modeLabels = {
+  edit: 'Edit mode',
+  arrange: 'Arrange mode',
+  view: 'View mode',
+}
+
+/** Only managers cycle modes. Reordering needs the complete roster. */
 export function scheduleMode(
   role: string,
   filtered: boolean,
-  arranging: boolean,
+  requested: ScheduleMode,
 ) {
   const manager = role === 'Manager'
-  const active = manager && !filtered && arranging
+  const mode = manager
+    ? filtered && requested === 'arrange'
+      ? 'edit'
+      : requested
+    : undefined
+  const next: ScheduleMode =
+    mode === 'view' ? 'edit' : mode === 'edit' && !filtered ? 'arrange' : 'view'
   return {
-    active,
-    mode: manager ? (active ? 'arrange' : 'edit') : undefined,
-    canEdit: (manager || role === 'Developer') && !active,
-    canEditPeople: manager,
-    canMove: manager && !filtered,
-    toggleTitle: filtered
-      ? 'Clear search and filters to arrange'
-      : active
-        ? 'Switch to Edit mode'
-        : 'Switch to Arrange mode',
+    mode,
+    next,
+    canEdit: mode === 'edit' || role === 'Developer',
+    canEditPeople: manager && mode !== 'view',
+    canMove: manager && !filtered && mode !== 'view',
   }
 }

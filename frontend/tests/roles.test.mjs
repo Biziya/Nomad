@@ -3,33 +3,31 @@ import assert from 'node:assert/strict'
 import { previewRoles, rolePreviewOn, shownRole } from '../src/app/roles.ts'
 import { scheduleMode } from '../src/schedule/mode.ts'
 
-test('manager switches between editing and arranging without overlapping controls', () => {
-  const edit = scheduleMode('Manager', false, false)
-  assert.ok(edit.canEdit && edit.canEditPeople && !edit.active)
-  assert.equal(edit.toggleTitle, 'Switch to Arrange mode')
-  const arrange = scheduleMode('Manager', false, !edit.active)
-  assert.ok(
-    arrange.active &&
-      !arrange.canEdit &&
-      arrange.canEditPeople &&
-      arrange.canMove &&
-      edit.canMove,
-  )
-  assert.equal(arrange.toggleTitle, 'Switch to Edit mode')
-  assert.deepEqual(scheduleMode('Manager', false, !arrange.active), edit)
+test('one manager button cycles Edit, Arrange, guest view and back', () => {
+  const edit = scheduleMode('Manager', false, 'edit')
+  assert.ok(edit.canEdit && edit.canMove && edit.canEditPeople)
+  const arrange = scheduleMode('Manager', false, edit.next)
+  assert.equal(arrange.mode, 'arrange')
+  assert.ok(arrange.canMove && arrange.canEditPeople && !arrange.canEdit)
+  const view = scheduleMode('Manager', false, arrange.next)
+  assert.equal(view.mode, 'view')
+  assert.ok(!view.canEdit && !view.canMove && !view.canEditPeople)
+  assert.deepEqual(scheduleMode('Manager', false, view.next), edit)
 })
 
-test('filters exit Arrange mode and role changes preserve edit permissions', () => {
-  const filtered = scheduleMode('Manager', true, true)
-  assert.ok(filtered.canEdit && !filtered.active && !filtered.canMove)
-  assert.equal(filtered.toggleTitle, 'Clear search and filters to arrange')
-  const developer = scheduleMode('Developer', false, true)
-  assert.ok(developer.canEdit && !developer.canEditPeople && !developer.active)
-  for (const role of ['Guest', 'Unknown']) {
-    const view = scheduleMode(role, false, true)
-    assert.ok(
-      !view.canMove && !view.canEdit && !view.canEditPeople && !view.active,
-    )
+test('filters skip arranging and non-managers cannot enter manager modes', () => {
+  const filtered = scheduleMode('Manager', true, 'arrange')
+  assert.equal(filtered.mode, 'edit')
+  assert.equal(filtered.next, 'view')
+  assert.equal(scheduleMode('Manager', true, 'view').next, 'edit')
+  assert.ok(!filtered.canMove)
+  for (const role of ['Developer', 'Guest', 'Unknown']) {
+    for (const mode of ['edit', 'arrange', 'view']) {
+      const result = scheduleMode(role, false, mode)
+      assert.equal(result.mode, undefined)
+      assert.equal(result.canEdit, role === 'Developer')
+      assert.ok(!result.canMove && !result.canEditPeople)
+    }
   }
 })
 
@@ -59,12 +57,4 @@ test('the role switch is on in dev, or in a build with VITE_ROLE_PREVIEW=true', 
   assert.equal(rolePreviewOn({ DEV: false, VITE_ROLE_PREVIEW: 'false' }), false)
   assert.equal(rolePreviewOn({ DEV: false, VITE_ROLE_PREVIEW: '' }), false)
   assert.equal(rolePreviewOn(undefined), false)
-})
-
-test('only manager modes change the schedule header', () => {
-  assert.equal(scheduleMode('Manager', false, false).mode, 'edit')
-  assert.equal(scheduleMode('Manager', false, true).mode, 'arrange')
-  assert.equal(scheduleMode('Manager', true, true).mode, 'edit')
-  for (const role of ['Guest', 'Developer'])
-    assert.equal(scheduleMode(role, false, true).mode, undefined)
 })

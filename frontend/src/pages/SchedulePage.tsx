@@ -5,7 +5,6 @@ import { scrollToToday } from '../app/shortcuts'
 import { ScheduleToolbar } from '../schedule/ScheduleToolbar'
 import { useGridClipboard } from '../schedule/useRange'
 import { useArrange } from '../schedule/useArrange'
-import { scheduleMode } from '../schedule/mode'
 import { ScheduleAdd, type AddTarget } from '../schedule/ScheduleAdd'
 import { ScheduleTable } from '../schedule/ScheduleTable'
 import { SelectionBar } from '../schedule/SelectionBar'
@@ -20,18 +19,11 @@ export function SchedulePage() {
   const jumpToToday = () => scrollToToday(frame.current)
   const restart = useRestart()
   const [adding, setAdding] = useState<AddTarget | null>(null)
-  const [arranging, setArranging] = useState(false)
-  const filtered =
-    !!w.query.trim() ||
-    w.selected !== w.roster.departments ||
-    w.columnFilters.active
-  const { mode, active, canEdit, canEditPeople, canMove, toggleTitle } =
-    scheduleMode(w.role, filtered, arranging)
+  const { mode, next, canEdit, canEditPeople, canMove } = w.schedule
   useGridClipboard(grid, !canEdit, Object.keys(w.lookup), w.notify)
-  if (arranging && !active) setArranging(false)
-  const arrange = useArrange(w.roster, w.team.drag, (next) => {
+  const arrange = useArrange(w.roster, w.team.drag, (roster) => {
     if (canMove && !w.saver.saving)
-      w.team.updateRoster(next, 'Order updated.', 'schedule order')
+      w.team.updateRoster(roster, 'Order updated.', 'schedule order')
   })
   useEffect(() => {
     if (year === thisYear && month === today.getMonth()) jumpToToday()
@@ -42,7 +34,16 @@ export function SchedulePage() {
       <ScheduleToolbar
         month={month}
         year={year}
-        go={w.years.go}
+        go={(to) => {
+          if (mode === 'view' && to.year !== year && w.unsaved.count) {
+            w.notify(
+              'warning',
+              'Return to Edit mode to review your changes before switching years.',
+            )
+            return
+          }
+          w.years.go(to)
+        }}
         reset={grid.reset}
         jumpToToday={jumpToToday}
         query={w.query}
@@ -55,19 +56,7 @@ export function SchedulePage() {
         }
       />
       <SelectionBar
-        arrange={
-          w.manager
-            ? {
-                active,
-                title: toggleTitle,
-                disabled: filtered,
-                toggle: () => {
-                  grid.reset()
-                  setArranging(!active)
-                },
-              }
-            : undefined
-        }
+        cycle={mode ? { mode, next, toggle: w.cycleMode } : undefined}
         guest={guest}
         controls={w.controls}
         employees={w.rows.length}

@@ -50,9 +50,15 @@ export function Placement({
       )}
       {!dept && (
         <label>
-          <span>New department name</span>
+          <span>
+            {mode === 'Department' ? 'Department name' : 'New department name'}
+          </span>
           <input type="hidden" name="newDepartment" value="yes" />
-          <input {...autofillOff('Department', seed, 0)} required />
+          <input
+            {...autofillOff('Department', seed, 0)}
+            data-autofocus={mode === 'Department' || undefined}
+            required
+          />
         </label>
       )}
       {mode !== 'Team' && mode !== 'TeamHere' && options.length > 0 && (
@@ -71,9 +77,19 @@ export function Placement({
       )}
       {(!team || mode === 'Team' || mode === 'TeamHere') && (
         <label>
-          <span>New team name</span>
+          <span>
+            {mode === 'Department'
+              ? 'First team name'
+              : mode === 'TeamHere'
+                ? 'Team name'
+                : 'New team name'}
+          </span>
           <input type="hidden" name="newTeam" value="yes" />
-          <input {...autofillOff('Team', seed, 5)} required />
+          <input
+            {...autofillOff('Team', seed, 5)}
+            data-autofocus={mode === 'TeamHere' || undefined}
+            required
+          />
         </label>
       )}
     </>

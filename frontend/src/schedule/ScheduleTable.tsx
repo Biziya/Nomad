@@ -84,7 +84,7 @@ export function ScheduleTable({
     <div className="frame min-h-[150px]" ref={frame} key={month}>
       <table
         className="schedule"
-        data-mode={mode}
+        data-mode={mode === 'view' ? undefined : mode}
         onMouseMove={add ? showAddButtons : undefined}
         onMouseLeave={clearAddButtons}
         onFocus={pin}
@@ -109,7 +109,9 @@ export function ScheduleTable({
                   <th
                     rowSpan={g.rows.length}
                     className="dept"
-                    data-unsaved={marked.departments.has(g.name) || undefined}
+                    data-unsaved={
+                      (!guest && marked.departments.has(g.name)) || undefined
+                    }
                     {...arrange?.destination({
                       kind: 'department',
                       name: g.name,
@@ -156,7 +158,9 @@ export function ScheduleTable({
                     className="dept team-col"
                     title={unit.name}
                     data-unsaved={
-                      marked.teams.has(unitKey(g.name, unit.name)) || undefined
+                      (!guest &&
+                        marked.teams.has(unitKey(g.name, unit.name))) ||
+                      undefined
                     }
                     {...arrange?.destination({
                       kind: 'team',
@@ -212,7 +216,9 @@ export function ScheduleTable({
                     <th
                       className="name"
                       title={employee.name}
-                      data-unsaved={touched.has(employee.id) || undefined}
+                      data-unsaved={
+                        (!guest && touched.has(employee.id)) || undefined
+                      }
                     >
                       {canEditPeople ? (
                         <button

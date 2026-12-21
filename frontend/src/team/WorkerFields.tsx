@@ -17,6 +17,7 @@ export function WorkerFields({ worker }: { worker?: Worker }) {
           />
           <input
             {...off(headers[i])}
+            data-autofocus={(!worker && i === 1) || undefined}
             defaultValue={values[i - 1]}
             required={i === 2 || (i === 1 && worker?.surname !== '')}
             type="text"
@@ -26,7 +27,7 @@ export function WorkerFields({ worker }: { worker?: Worker }) {
       <div className="worker-field">
         <span
           id={off(headers[7]).id + '-hint'}
-          data-label={headers[7] + ' (optional · 10 letters and digits)'}
+          data-label={headers[7] + ' · 10 letters and digits'}
         />
         <input
           {...off(headers[7])}
@@ -40,7 +41,7 @@ export function WorkerFields({ worker }: { worker?: Worker }) {
       <div className="worker-field">
         <span
           id={off(headers[4]).id + '-hint'}
-          data-label={headers[4] + ' (optional · 8 digits)'}
+          data-label={headers[4] + ' · 8 digits'}
         />
         <input
           {...off(headers[4])}

@@ -105,11 +105,11 @@ export function AddWorkerDialog({
           current={current}
         />
         {problem && <p role="alert">{problem}</p>}
-        <div className="line">
-          <button type="button" className="control ml-auto" onClick={leave}>
+        <div className="add-actions">
+          <button type="button" className="control" onClick={leave}>
             Cancel
           </button>
-          <button className="primary">Save</button>
+          <button className="primary">Add worker</button>
         </div>
       </form>
       {asking && (

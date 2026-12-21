@@ -54,7 +54,7 @@ export const DayCells = memo(
               label + ' ' + (code || 'Empty') + (unsaved ? ', unsaved' : '')
             }
             data-unsaved={unsaved || undefined}
-            data-conflict={conflicts.has(key) || undefined}
+            data-conflict={(!guest && conflicts.has(key)) || undefined}
             data-exception={exceptions.has(key) || undefined}
             disabled={!canEdit}
             {...(!canEdit

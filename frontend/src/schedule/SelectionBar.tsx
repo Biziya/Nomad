@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react'
-import { Pencil, ArrowDownUp, Eraser, Tags, Users, X } from 'lucide-react'
+import { modeLabels, type ScheduleMode } from './mode'
+import { Eye, Pencil, ArrowDownUp, Eraser, Tags, Users, X } from 'lucide-react'
 
 /** The action bar above the grid. Keeps its height so the table never jumps. */
 export function SelectionBar({
-  arrange,
+  cycle,
   guest,
   controls,
   employees,
@@ -13,10 +14,9 @@ export function SelectionBar({
   clear,
   deselect,
 }: {
-  arrange?: {
-    active: boolean
-    title: string
-    disabled: boolean
+  cycle?: {
+    mode: ScheduleMode
+    next: ScheduleMode
     toggle: () => void
   }
   guest: boolean
@@ -28,6 +28,12 @@ export function SelectionBar({
   clear: () => void
   deselect: () => void
 }) {
+  const Icon =
+    cycle?.mode === 'view'
+      ? Eye
+      : cycle?.mode === 'arrange'
+        ? ArrowDownUp
+        : Pencil
   return (
     <div className="line mb-2 min-h-10 flex-wrap gap-y-2 text-[13px]">
       <div className="actions gap-3">
@@ -38,7 +44,7 @@ export function SelectionBar({
         </span>
       </div>
       {guest ? (
-        <span className="rounded-full bg-hover px-3 py-1 text-muted">
+        <span className="ml-auto rounded-full bg-hover px-3 py-1 text-muted">
           Guest · View only
         </span>
       ) : (
@@ -68,22 +74,18 @@ export function SelectionBar({
           </div>
         )
       )}
-      {arrange && (
+      {cycle && (
         <div className="mode-buttons flex justify-end">
           <button
-            className={
-              'control h-8 min-w-[146px] font-semibold ' +
-              (arrange.active ? 'arrange' : 'edit')
+            className={'control h-8 min-w-[146px] font-semibold ' + cycle.mode}
+            title={'Switch to ' + modeLabels[cycle.next]}
+            aria-label={
+              modeLabels[cycle.mode] + '. Switch to ' + modeLabels[cycle.next]
             }
-            role="switch"
-            aria-label="Arrange mode"
-            aria-checked={arrange.active}
-            disabled={arrange.disabled}
-            title={arrange.title}
-            onClick={arrange.toggle}
+            onClick={cycle.toggle}
           >
-            {arrange.active ? <ArrowDownUp /> : <Pencil />}
-            {arrange.active ? 'Arrange mode' : 'Edit mode'}
+            <Icon />
+            {modeLabels[cycle.mode]}
           </button>
         </div>
       )}

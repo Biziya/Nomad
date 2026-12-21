@@ -317,7 +317,7 @@
     @apply block size-3.5 m-0;
   }
   .schedule[data-mode='edit'] thead th:not(.today),
-  .mode-buttons button.control[role='switch'].edit {
+  .mode-buttons button.control.edit {
     background: #105244;
     color: white;
     border-color: #387667;
@@ -332,7 +332,7 @@
     color: white;
   }
   .schedule[data-mode='arrange'] thead th:not(.today),
-  .mode-buttons button.control[role='switch'].arrange {
+  .mode-buttons button.control.arrange {
     background: #fff0cc;
     color: #623b08;
     border-color: #ebd4a2;

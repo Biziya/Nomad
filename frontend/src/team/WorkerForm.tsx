@@ -24,14 +24,18 @@ export function WorkerForm({
 }) {
   return (
     <>
-      <Placement
-        initialTeam={initialTeam}
-        mode={worker ? 'Edit' : 'Worker'}
-        roster={roster}
-        current={worker?.department ?? current}
-        worker={worker}
-      />
-      <WorkerFields worker={worker} />
+      <div className="worker-placement">
+        <Placement
+          initialTeam={initialTeam}
+          mode={worker ? 'Edit' : 'Worker'}
+          roster={roster}
+          current={worker?.department ?? current}
+          worker={worker}
+        />
+      </div>
+      <div className="worker-details">
+        <WorkerFields worker={worker} />
+      </div>
       <RosterFields worker={worker} />
     </>
   )
