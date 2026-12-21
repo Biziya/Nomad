@@ -60,7 +60,7 @@
   .schedule .name,
   .schedule .phone,
   .schedule .reg {
-    @apply text-left text-[12px] whitespace-nowrap;
+    @apply text-left text-[12px];
     padding: 0 3px;
   }
   /* Long headers ("Phone number") wrap instead of being cut. */
@@ -70,7 +70,6 @@
   }
   /* Department | Team | Job title | Employee name | Worker ID | Phone, then the days. */
   .schedule .title {
-    @apply overflow-hidden text-ellipsis;
     width: var(--title);
     min-width: var(--title);
     max-width: var(--title);
@@ -120,21 +119,17 @@
     font-weight: 650;
     letter-spacing: 1.4px;
   }
-  .schedule tbody :is(.reg, .phone) {
-    @apply overflow-hidden text-ellipsis;
+  .schedule tbody :is(.title, .name, .reg, .phone) {
+    @apply py-0.5 leading-[14px] wrap-anywhere;
   }
   .schedule tbody .name {
     font-size: 11px;
   }
-  .schedule .name > :is(span, .rename) {
-    @apply inline-block align-middle overflow-hidden text-ellipsis max-w-full;
-  }
-  .schedule .name:has(.roster-tag) > :is(span, .rename) {
-    max-width: calc(100% - 38px);
+  .schedule .name .rename {
+    @apply min-w-0 text-left;
   }
   .schedule .name .roster-tag {
-    margin-left: 3px;
-    padding-inline: 2px;
+    @apply ml-0 shrink-0 px-0.5;
   }
   .schedule .rename {
     font-weight: inherit;

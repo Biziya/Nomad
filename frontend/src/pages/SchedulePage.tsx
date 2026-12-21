@@ -5,6 +5,7 @@ import { scrollToToday } from '../app/shortcuts'
 import { ScheduleToolbar } from '../schedule/ScheduleToolbar'
 import { useGridClipboard } from '../schedule/useRange'
 import { useArrange } from '../schedule/useArrange'
+import { scheduleMode, type ScheduleMode } from '../schedule/mode'
 import { ScheduleAdd, type AddTarget } from '../schedule/ScheduleAdd'
 import { ScheduleTable } from '../schedule/ScheduleTable'
 import { SelectionBar } from '../schedule/SelectionBar'
@@ -19,7 +20,21 @@ export function SchedulePage() {
   const jumpToToday = () => scrollToToday(frame.current)
   const restart = useRestart()
   const [adding, setAdding] = useState<AddTarget | null>(null)
-  const { mode, next, canEdit, canEditPeople, canMove } = w.schedule
+  const [requested, setMode] = useState<ScheduleMode>('edit')
+  const filtered =
+    !!w.query.trim() ||
+    w.selected !== w.roster.departments ||
+    w.columnFilters.active
+  const { mode, next, canEdit, canEditPeople, canMove } = scheduleMode(
+    w.role,
+    filtered,
+    requested,
+  )
+  if (requested !== (mode ?? 'edit')) setMode(mode ?? 'edit')
+  function cycleMode() {
+    grid.reset()
+    setMode(next)
+  }
   useGridClipboard(grid, !canEdit, Object.keys(w.lookup), w.notify)
   const arrange = useArrange(w.roster, w.team.drag, (roster) => {
     if (canMove && !w.saver.saving)
@@ -34,16 +49,7 @@ export function SchedulePage() {
       <ScheduleToolbar
         month={month}
         year={year}
-        go={(to) => {
-          if (mode === 'view' && to.year !== year && w.unsaved.count) {
-            w.notify(
-              'warning',
-              'Return to Edit mode to review your changes before switching years.',
-            )
-            return
-          }
-          w.years.go(to)
-        }}
+        go={w.years.go}
         reset={grid.reset}
         jumpToToday={jumpToToday}
         query={w.query}
@@ -56,7 +62,7 @@ export function SchedulePage() {
         }
       />
       <SelectionBar
-        cycle={mode ? { mode, next, toggle: w.cycleMode } : undefined}
+        cycle={mode ? { mode, next, toggle: cycleMode } : undefined}
         guest={guest}
         controls={w.controls}
         employees={w.rows.length}
@@ -82,7 +88,7 @@ export function SchedulePage() {
         days={w.days}
         canEditPeople={canEditPeople}
         canEdit={canEdit}
-        guest={guest}
+        guest={guest || mode === 'view'}
         grid={grid}
         edit={w.team.setTarget}
         changes={w.cells}

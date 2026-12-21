@@ -99,7 +99,7 @@ public sealed record ScheduleExport(int Year, int Month, ScheduleRow[] Rows, Dic
         groups.Style.Alignment.TextRotation = 90;
         groups.Style.Alignment.Vertical = XLAlignmentVerticalValues.Top;
         groups.Style.Alignment.ShrinkToFit = true;
-        sheet.Range(4, 3, Rows.Length + 3, 3).Style.Alignment.WrapText = true;
+        sheet.Range(4, 3, Rows.Length + 3, 6).Style.Alignment.WrapText = true;
         sheet.Columns(7, last).AdjustToContents(2, Rows.Length + 3, 5, 24);
         sheet.SheetView.Freeze(3, 6);
         using var stream = new MemoryStream();

@@ -64,6 +64,7 @@ public class AccessTests
         Assert.InRange(sheet.Column(2).Width, 8, 10);
         Assert.Equal(0, sheet.Cell("B1").Style.Alignment.TextRotation);
         Assert.Equal(90, sheet.Cell("B4").Style.Alignment.TextRotation);
+        Assert.True(sheet.Cell("D4").Style.Alignment.WrapText);
         Assert.InRange(sheet.Column(6).Width, 10, 12);
         Assert.Equal("01234567", sheet.Cell("F4").GetString());
         Assert.Equal("Tu", sheet.Cell("G2").GetString());

@@ -76,6 +76,12 @@
     --reg: 93px;
     --phone: 73px;
   }
+  @media (min-width: 1500px) {
+    .schedule {
+      --title: 118px;
+      --name: 160px;
+    }
+  }
   body,
   h1,
   h2,

@@ -7,7 +7,7 @@ test('export keeps visible order, month offsets, unsaved values and colors', () 
     id: '3',
     department: 'Ops',
     team: 'West',
-    short: 'T.One',
+    name: 'Test One',
     days: ['', 'S', 'R'],
   }
   const result = scheduleExport(
@@ -23,6 +23,7 @@ test('export keeps visible order, month offsets, unsaved values and colors', () 
     [{ code: 'S', color: '#abcdef' }],
   )
   assert.equal(result.month, 2)
+  assert.equal(result.rows[0].name, 'Test One')
   assert.deepEqual(
     result.rows.map((r) => [r.id, r.days]),
     [

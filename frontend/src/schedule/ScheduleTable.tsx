@@ -220,36 +220,37 @@ export function ScheduleTable({
                         (!guest && touched.has(employee.id)) || undefined
                       }
                     >
-                      {canEditPeople ? (
-                        <button
-                          className="rename"
-
-                          {...arrange?.handle({
-                            kind: 'person',
-                            worker: employee.worker,
-                          })}
-                          aria-label={'Edit worker ' + employee.name}
-                          onClick={() =>
-                            edit({
-                              kind: 'worker',
+                      <div className="flex items-center gap-[3px]">
+                        {canEditPeople ? (
+                          <button
+                            className="rename"
+                            {...arrange?.handle({
+                              kind: 'person',
                               worker: employee.worker,
-                            })
-                          }
-                        >
-                          <span>{employee.short}</span>
-                          {!arrange && <Pencil />}
-                        </button>
-                      ) : (
-                        <span aria-label={employee.name}>{employee.short}</span>
-                      )}
-                      {employee.worker.roster && (
-                        <small
-                          className="roster-tag"
-                          title={'Roster ' + employee.worker.roster}
-                        >
-                          {employee.worker.roster}
-                        </small>
-                      )}
+                            })}
+                            aria-label={'Edit worker ' + employee.name}
+                            onClick={() =>
+                              edit({
+                                kind: 'worker',
+                                worker: employee.worker,
+                              })
+                            }
+                          >
+                            <span>{employee.name}</span>
+                            {!arrange && <Pencil />}
+                          </button>
+                        ) : (
+                          <span>{employee.name}</span>
+                        )}
+                        {employee.worker.roster && (
+                          <small
+                            className="roster-tag"
+                            title={'Roster ' + employee.worker.roster}
+                          >
+                            {employee.worker.roster}
+                          </small>
+                        )}
+                      </div>
                     </th>
                     <td className="reg" title={employee.workerId}>
                       {employee.workerId || '—'}

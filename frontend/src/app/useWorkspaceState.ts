@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import { scheduleMode, type ScheduleMode } from '../schedule/mode'
 import { useToast } from '../shared/useToast'
 import { useUndo } from '../shared/useUndo'
 import { filterGroups, groupWorkers } from '../schedule/groups'
@@ -50,8 +49,8 @@ export function useWorkspaceState({
   const toast = useToast()
   const { notify } = toast
   const [role, setRole] = usePreviewRole(notify)
-  const [requested, setMode] = useState<ScheduleMode>('edit')
-  const columns = useScheduleFilters()
+  const guest = role === 'Guest'
+  const manager = role === 'Manager'
   const [help, showHelp] = useState(false)
   const [addingCode, setAddingCode] = useState(false)
   // An edit or delete dialog on Settings is open: undo waits.
@@ -62,14 +61,6 @@ export function useWorkspaceState({
   const [query, search] = useState('')
   const [departmentFilter, filter] = useState<string[] | null>(null)
   const selected = departmentFilter ?? roster.departments
-  const filtered =
-    !!query.trim() ||
-    departmentFilter !== null ||
-    Object.keys(columns.filters).length > 0
-  const schedule = scheduleMode(role, filtered, requested)
-  if (requested !== (schedule.mode ?? 'edit')) setMode(schedule.mode ?? 'edit')
-  const guest = role === 'Guest' || schedule.mode === 'view'
-  const manager = role === 'Manager' && !guest
   const [month, setMonth] = useState(today.getMonth())
   function resetView() {
     search('')
@@ -88,6 +79,7 @@ export function useWorkspaceState({
     () => Object.fromEntries(entries.map((c) => [c.code, c])),
     [entries],
   )
+  const columns = useScheduleFilters()
   // Everyone the search and departments show, then the column filters.
   const pool = useMemo(
     () =>
@@ -129,10 +121,7 @@ export function useWorkspaceState({
     pool.flatMap((g) => g.employees),
     grid.reset,
   )
-  const route = useRoute({ guest, manager }, () => {
-    grid.reset()
-    setMode('edit')
-  })
+  const route = useRoute({ guest, manager }, () => grid.reset())
   const saver = useSave({ unsaved, roster, notify, reload, year, undoStack })
   // The one Save to database (header, Ctrl+S): unsaved edits first; on the
   // Import page, once there are none, the timesheet in the preview.
@@ -184,14 +173,8 @@ export function useWorkspaceState({
     toast,
     notify,
     role,
-    schedule,
-    cycleMode: () => {
-      grid.reset()
-      setMode(schedule.next)
-    },
     setRole: (next: string) => {
       grid.reset()
-      setMode('edit')
       setRole(next)
     },
     guest,

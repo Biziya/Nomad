@@ -1,4 +1,4 @@
-import { type Roster, displayName, shortName } from '../team/team'
+import { type Roster, displayName } from '../team/team'
 import { passes, type Columns, type Filters } from '../shared/columnFilters'
 export function groupWorkers(
   roster: Roster,
@@ -23,11 +23,17 @@ export function groupWorkers(
               worker,
               unit,
               name: displayName(worker),
-              short: shortName(worker),
               days: daysOf(worker.id) ?? blank,
             }))
             .filter((e) =>
-              [e.name, e.workerId, e.registerNo ?? '', e.phone, e.team, e.jobTitle ?? '']
+              [
+                e.name,
+                e.workerId,
+                e.registerNo ?? '',
+                e.phone,
+                e.team,
+                e.jobTitle ?? '',
+              ]
                 .join(' ')
                 .toLowerCase()
                 .includes(term),
@@ -42,14 +48,16 @@ export function groupWorkers(
     }))
 }
 
-export type Employee = ReturnType<typeof groupWorkers>[number]['employees'][number]
+export type Employee = ReturnType<
+  typeof groupWorkers
+>[number]['employees'][number]
 
 /** The Schedule page's filterable columns (useScheduleFilters.ts). */
 export const scheduleColumns: Columns<Employee> = {
   department: (e) => e.department,
   team: (e) => e.team,
   jobTitle: (e) => e.jobTitle ?? '',
-  name: (e) => e.short,
+  name: (e) => e.name,
   workerId: (e) => e.workerId,
 }
 

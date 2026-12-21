@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { previewRoles, rolePreviewOn, shownRole } from '../src/app/roles.ts'
 import { scheduleMode } from '../src/schedule/mode.ts'
 
-test('one manager button cycles Edit, Arrange, guest view and back', () => {
+test('one manager button cycles Edit, Arrange, read-only table and back', () => {
   const edit = scheduleMode('Manager', false, 'edit')
   assert.ok(edit.canEdit && edit.canMove && edit.canEditPeople)
   const arrange = scheduleMode('Manager', false, edit.next)
